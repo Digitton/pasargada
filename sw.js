@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pasargada-v2';
+const CACHE_NAME = 'pasargada-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
