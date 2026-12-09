@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pasargada-v3';
+const CACHE_NAME = 'pasargada-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -29,13 +29,29 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-
-  // Cache-first with background refresh for same-origin files & Google Fonts
   const isSameOrigin = url.origin === self.location.origin;
   const isGoogleFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 
   if (!isSameOrigin && !isGoogleFont) return;
 
+  // Network-first for poemas.json so new catalog updates appear immediately when online,
+  // falling back seamlessly to cache when offline (airplane mode).
+  if (isSameOrigin && url.pathname.endsWith('/poemas.json')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache-first with background refresh for app shell, icons, and fonts
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

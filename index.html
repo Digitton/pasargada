@@ -1140,6 +1140,47 @@
       margin-bottom: 10px;
     }
 
+    /* Update Banner (PWA) */
+    .update-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      z-index: 85;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px 10px 16px;
+      border-radius: 99px;
+      background-color: var(--text-primary);
+      color: var(--bg-page);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      max-width: calc(100vw - 24px);
+    }
+
+    .update-banner.visible {
+      display: inline-flex;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .update-btn {
+      padding: 6px 12px;
+      border-radius: 99px;
+      background-color: var(--accent);
+      color: #FAF6EC;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    [data-theme="escuro"] .update-btn {
+      color: #171513;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -1420,7 +1461,13 @@
           <button type="button" id="btn-export-backup" class="icon-btn">Exportar backup (.json)</button>
         </div>
       </div>
+      <p style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.3.0 • PWA Offline</p>
     </div>
+  </div>
+
+  <div id="update-banner" class="update-banner" role="status" aria-live="polite">
+    <span>Nova versão ou acervo disponível</span>
+    <button type="button" id="btn-apply-update" class="update-btn">Atualizar agora</button>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -2571,9 +2618,45 @@
           }
         } catch (err) {}
       }
+      const updateBanner = document.getElementById('update-banner');
+      const btnApplyUpdate = document.getElementById('btn-apply-update');
+      if (btnApplyUpdate) {
+        btnApplyUpdate.addEventListener('click', () => {
+          window.location.reload();
+        });
+      }
+
       if ('serviceWorker' in navigator) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let bannerShown = false;
+        const showUpdateBanner = () => {
+          if (bannerShown || !updateBanner) return;
+          bannerShown = true;
+          updateBanner.classList.add('visible');
+        };
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController) showUpdateBanner();
+        });
+
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js').then((reg) => {
+            reg.addEventListener('updatefound', () => {
+              const installing = reg.installing;
+              if (!installing) return;
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                  showUpdateBanner();
+                }
+              });
+            });
+            // Check for updates whenever the user returns to the app online
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible' && navigator.onLine) {
+                reg.update().catch(() => {});
+              }
+            });
+          }).catch(() => {});
         });
       }
       loadCatalogJson();
