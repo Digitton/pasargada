@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="sepia">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pasárgada — Antologia de Poesia Clássica</title>
+  <meta name="description" content="Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), 100% offline." />
+  <meta name="theme-color" content="#8B3A2B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pasárgada" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    [data-theme="sepia"] {
+      --bg-page: #F6F1E5;
+      --bg-surface: #EFE7D6;
+      --bg-elevated: #FAF6EC;
+      --bg-hover: #E7DCC6;
+      --bg-active: #E2D4BA;
+      --text-primary: #2C241B;
+      --text-secondary: #685948;
+      --text-muted: #8C7B67;
+      --accent: #8B3A2B;
+      --accent-soft: rgba(139, 58, 43, 0.11);
+      --border: #DED2BC;
+      --border-strong: #CBBBA0;
+      --shadow: 0 8px 28px rgba(44, 36, 27, 0.10);
+      --highlight-bg: rgba(186, 126, 44, 0.24);
+      --verse-mark: rgba(186, 126, 44, 0.22);
+      --verse-mark-border: rgba(139, 58, 43, 0.55);
+    }
+
+    [data-theme="claro"] {
+      --bg-page: #FAF9F6;
+      --bg-surface: #F3F1EC;
+      --bg-elevated: #FFFFFF;
+      --bg-hover: #EAE7DF;
+      --bg-active: #E4DFD4;
+      --text-primary: #1F1D1A;
+      --text-secondary: #5C574F;
+      --text-muted: #827C72;
+      --accent: #7A2E22;
+      --accent-soft: rgba(122, 46, 34, 0.10);
+      --border: #E5E1D8;
+      --border-strong: #CFC9BC;
+      --shadow: 0 8px 28px rgba(24, 22, 18, 0.08);
+      --highlight-bg: rgba(196, 138, 45, 0.22);
+      --verse-mark: rgba(212, 160, 60, 0.20);
+      --verse-mark-border: rgba(122, 46, 34, 0.55);
+    }
+
+    [data-theme="escuro"] {
+      --bg-page: #171513;
+      --bg-surface: #201D1A;
+      --bg-elevated: #282420;
+      --bg-hover: #302B26;
+      --bg-active: #3A332C;
+      --text-primary: #EAE2D0;
+      --text-secondary: #ADA392;
+      --text-muted: #7F7668;
+      --accent: #D69B66;
+      --accent-soft: rgba(214, 155, 102, 0.14);
+      --border: #332E28;
+      --border-strong: #4A4239;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      --highlight-bg: rgba(214, 155, 102, 0.26);
+      --verse-mark: rgba(214, 155, 102, 0.19);
+      --verse-mark-border: rgba(214, 155, 102, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Lora', Georgia, 'Times New Roman', serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; background: none; border: none; }
+
+    /* Focus Mode ("Modo Livro") */
+    body.focus-mode .topbar,
+    body.focus-mode .sidebar,
+    body.focus-mode .reader-toolbar {
+      display: none !important;
+    }
+
+    body.focus-mode .workspace {
+      grid-template-columns: 1fr;
+    }
+
+    body.focus-mode .reader-pane {
+      display: flex !important;
+    }
+
+    body.focus-mode .reader-scroll {
+      padding-top: 56px;
+    }
+
+    .focus-exit-btn {
+      display: none;
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      z-index: 70;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+    }
+
+    .focus-exit-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    body.focus-mode .focus-exit-btn {
+      display: inline-flex;
+    }
+
+    /* Top App Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background-color: var(--accent);
+      color: #FAF6EC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 20px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    [data-theme="escuro"] .brand-mark { color: #171513; }
+
+    .brand-text { display: flex; flex-direction: column; min-width: 0; }
+
+    .brand-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 23px;
+      font-weight: 600;
+      line-height: 1.05;
+    }
+
+    .brand-sub {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn.primary-action {
+      background-color: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .icon-btn.primary-action:hover {
+      background-color: var(--accent);
+      color: #FAF6EC;
+    }
+
+    [data-theme="escuro"] .icon-btn.primary-action:hover { color: #171513; }
+
+    .icon-btn.active-toggle {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* Main Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      min-height: 0;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      min-height: 0;
+      height: calc(100vh - 59px);
+      position: sticky;
+      top: 59px;
+    }
+
+    .search-box { padding: 12px 14px 8px; }
+    .search-wrap { position: relative; display: flex; align-items: center; }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 32px 0 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .search-clear.visible { display: flex; }
+    .search-clear:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 0 14px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      border-radius: 8px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .nav-tab:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+
+    .nav-tab.active {
+      background-color: var(--bg-elevated);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      font-weight: 600;
+    }
+
+    .tab-badge {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background-color: var(--bg-hover);
+      color: var(--text-secondary);
+    }
+
+    .nav-tab.active .tab-badge {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Thematic Trails Strip */
+    .trails-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+
+    .trails-bar::-webkit-scrollbar { display: none; }
+
+    .trail-chip {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    .trail-chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+    .trail-chip.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FAF6EC;
+    }
+
+    [data-theme="escuro"] .trail-chip.active { color: #171513; }
+
+    .filter-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background-color: var(--accent-soft);
+      border-bottom: 1px solid var(--border);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    .filter-banner.visible { display: flex; }
+
+    .filter-clear-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    /* List Scroll */
+    .list-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 24px;
+    }
+
+    /* Poem of the Day Card */
+    .potd-card {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, var(--bg-elevated), var(--bg-page));
+      transition: border-color 0.16s ease, transform 0.16s ease;
+      display: block;
+    }
+
+    .potd-card:hover {
+      border-color: var(--accent);
+    }
+
+    .potd-kicker {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .potd-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .potd-excerpt {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .potd-meta {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .list-meta {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 2px 8px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .poem-item,
+    .author-item,
+    .quote-item {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      margin-bottom: 5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      display: block;
+    }
+
+    .poem-item:hover,
+    .author-item:hover,
+    .quote-item:hover { background-color: var(--bg-hover); }
+
+    .poem-item.active {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .poem-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .poem-item-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 17.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .poem-item.active .poem-item-title { color: var(--accent); }
+
+    .poem-item-indicators {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .indicator-dot { color: var(--accent); display: inline-flex; align-items: center; }
+
+    .poem-item-author {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .poem-item-sub {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .poem-match-snippet {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-left: 2px solid var(--accent);
+      background-color: var(--bg-page);
+      border-radius: 0 6px 6px 0;
+      font-family: 'EB Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .poem-match-snippet mark {
+      background-color: var(--highlight-bg);
+      color: var(--text-primary);
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .quote-item {
+      background-color: var(--bg-elevated);
+      border-color: var(--border);
+      margin-bottom: 8px;
+    }
+
+    .quote-verse {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 17px;
+      font-style: italic;
+      line-height: 1.4;
+      color: var(--text-primary);
+      border-left: 2.5px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    .quote-source {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .saved-subtabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .author-letter-header {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 10px 10px 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .author-item-name {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 18.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .author-item-meta {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .author-item-bio {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-top: 5px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--text-muted);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .empty-state strong {
+      display: block;
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 20px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    /* Reader Pane */
+    .reader-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background-color: var(--bg-page);
+    }
+
+    .reader-toolbar {
+      position: sticky;
+      top: 59px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 24px;
+      background-color: var(--bg-page);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reader-toolbar-left,
+    .reader-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-back-btn { display: none; }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .seg-btn:hover { color: var(--text-primary); }
+
+    .seg-btn.active {
+      background-color: var(--bg-elevated);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .font-indicator {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 5px;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    .fav-btn.is-fav {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Editorial Article */
+    .reader-scroll { flex: 1; padding: 36px 28px 72px; }
+    .poem-sheet { max-width: 650px; margin: 0 auto; }
+
+    .poem-kicker {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .poem-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 600;
+      line-height: 1.18;
+      color: var(--text-primary);
+    }
+
+    .poem-byline {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .author-link {
+      font-weight: 600;
+      color: var(--text-primary);
+      border-bottom: 1px dotted var(--border-strong);
+      padding-bottom: 1px;
+    }
+
+    .author-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .reader-hint {
+      margin-top: 10px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .ornament-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 22px 0 26px;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .ornament-divider::before,
+    .ornament-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border);
+    }
+
+    .poem-body {
+      font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+      font-size: var(--poem-font-size, 21px);
+      line-height: var(--poem-line-height, 1.72);
+      color: var(--text-primary);
+    }
+
+    .poem-stanza { margin-bottom: 1.3em; }
+    .poem-stanza:last-child { margin-bottom: 0; }
+
+    .verse-line {
+      display: block;
+      padding: 1px 6px;
+      margin: 0 -6px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .verse-line:hover {
+      background-color: rgba(139, 58, 43, 0.05);
+    }
+
+    .verse-line.highlighted {
+      background-color: var(--verse-mark);
+      box-shadow: inset 3px 0 0 var(--verse-mark-border);
+    }
+
+    /* Glossary Word */
+    .gloss-word {
+      border-bottom: 1.5px dotted var(--accent);
+      cursor: help;
+      border-radius: 2px;
+      transition: background-color 0.14s ease;
+    }
+
+    .gloss-word:hover {
+      background-color: var(--accent-soft);
+    }
+
+    body.glossary-off .gloss-word {
+      border-bottom: none;
+      cursor: pointer;
+    }
+
+    /* Glossary Popover */
+    .gloss-popover {
+      position: fixed;
+      z-index: 75;
+      max-width: 310px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .gloss-popover.open { display: block; }
+
+    .gloss-pop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .gloss-pop-term {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: capitalize;
+    }
+
+    .gloss-pop-def {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .poem-source-note {
+      margin-top: 30px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .author-card {
+      margin-top: 24px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .author-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .author-card-name {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .author-card-dates {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .author-card-bio {
+      font-size: 14px;
+      line-height: 1.58;
+      color: var(--text-secondary);
+    }
+
+    .notes-card {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .notes-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .notes-title {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notes-status {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .notes-textarea {
+      width: 100%;
+      min-height: 86px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-page);
+      font-family: 'Lora', Georgia, serif;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+    }
+
+    .notes-textarea:focus { border-color: var(--accent); }
+    .notes-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+
+    .text-btn {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .text-btn:hover { background-color: var(--bg-hover); color: var(--accent); }
+
+    .poem-pager {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .pager-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      text-align: left;
+    }
+
+    .pager-btn.next { text-align: right; }
+    .pager-btn:hover { background-color: var(--bg-hover); border-color: var(--border-strong); }
+
+    .pager-label {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .pager-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 17px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(15, 12, 10, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 540px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .modal-desc {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+
+    .modal-section {
+      padding: 13px;
+      border-radius: 10px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .modal-section h3 {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .modal-section p {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .modal-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      overflow-x: auto;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      white-space: pre;
+    }
+
+    .modal-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Share Card Studio */
+    .card-preview-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    #share-canvas {
+      max-width: 100%;
+      max-height: 360px;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-select {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-page);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 80;
+      padding: 10px 16px;
+      border-radius: 99px;
+      background-color: var(--text-primary);
+      color: var(--bg-page);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 880px) {
+      .topbar { padding: 10px 14px; }
+      .brand-sub { display: none; }
+      .btn-label-desktop { display: none; }
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar {
+        height: auto;
+        min-height: calc(100vh - 55px);
+        position: static;
+        border-right: none;
+      }
+      .reader-pane { display: none; }
+      body.mobile-reading .sidebar { display: none; }
+      body.mobile-reading .reader-pane { display: flex; }
+      .mobile-back-btn { display: inline-flex; }
+      .reader-toolbar { top: 55px; padding: 9px 14px; }
+      .reader-scroll { padding: 22px 18px 60px; }
+      .poem-pager { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <button type="button" id="btn-exit-focus" class="focus-exit-btn">✕ Sair do Modo Livro</button>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">P</div>
+      <div class="brand-text">
+        <span class="brand-title">Pasárgada</span>
+        <span class="brand-sub">Poesia Clássica • Domínio Público</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="btn-random" class="icon-btn primary-action" title="Sortear um poema aleatório">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="16 3 21 3 21 8"></polyline>
+          <line x1="4" y1="20" x2="21" y2="3"></line>
+          <polyline points="21 16 21 21 16 21"></polyline>
+          <line x1="15" y1="15" x2="21" y2="21"></line>
+          <line x1="4" y1="4" x2="9" y2="9"></line>
+        </svg>
+        <span class="btn-label-desktop">Poema Aleatório</span>
+      </button>
+
+      <button type="button" id="btn-data-modal" class="icon-btn" title="Acervo JSON e backup local">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span class="btn-label-desktop">Acervo</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Navigation Sidebar -->
+    <aside class="sidebar" aria-label="Índice da antologia">
+      <div class="search-box">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="search-input" class="search-input" placeholder="Buscar título, autor ou verso..." autocomplete="off" />
+          <button type="button" id="search-clear" class="search-clear" aria-label="Limpar busca">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Seções">
+        <button type="button" class="nav-tab active" data-tab="poemas" role="tab" aria-selected="true">
+          Poemas <span class="tab-badge" id="count-poemas">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="autores" role="tab" aria-selected="false">
+          Autores <span class="tab-badge" id="count-autores">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="favoritos" role="tab" aria-selected="false">
+          Salvos <span class="tab-badge" id="count-favoritos">0</span>
+        </button>
+      </nav>
+
+      <!-- Thematic Trails Strip -->
+      <div class="trails-bar" id="trails-bar" role="group" aria-label="Trilhas temáticas">
+        <button type="button" class="trail-chip active" data-trail="todos">Todos</button>
+        <button type="button" class="trail-chip" data-trail="sonetos">Sonetos</button>
+        <button type="button" class="trail-chip" data-trail="amor">Amor</button>
+        <button type="button" class="trail-chip" data-trail="saudade">Saudade &amp; Exílio</button>
+        <button type="button" class="trail-chip" data-trail="noite">Noite &amp; Melancolia</button>
+        <button type="button" class="trail-chip" data-trail="natureza">Natureza</button>
+        <button type="button" class="trail-chip" data-trail="curtos">Curtos</button>
+        <button type="button" class="trail-chip" data-trail="brasil">Brasil</button>
+        <button type="button" class="trail-chip" data-trail="portugal">Portugal</button>
+      </div>
+
+      <div id="filter-banner" class="filter-banner">
+        <span id="filter-banner-text"></span>
+        <button type="button" id="filter-clear" class="filter-clear-btn">Ver todos</button>
+      </div>
+
+      <div class="list-scroll" id="list-container"></div>
+    </aside>
+
+    <!-- Reader Pane -->
+    <section class="reader-pane" aria-label="Leitura do poema">
+      <div class="reader-toolbar">
+        <div class="reader-toolbar-left">
+          <button type="button" id="btn-mobile-back" class="icon-btn mobile-back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Índice
+          </button>
+
+          <div class="segmented" role="group" aria-label="Tema de leitura">
+            <button type="button" class="seg-btn" data-theme-btn="claro">Claro</button>
+            <button type="button" class="seg-btn active" data-theme-btn="sepia">Sépia</button>
+            <button type="button" class="seg-btn" data-theme-btn="escuro">Escuro</button>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Tamanho da fonte">
+            <button type="button" id="btn-font-dec" class="seg-btn" title="Diminuir fonte">A−</button>
+            <span id="font-size-label" class="font-indicator">21px</span>
+            <button type="button" id="btn-font-inc" class="seg-btn" title="Aumentar fonte">A+</button>
+          </div>
+
+          <button type="button" id="btn-spacing" class="icon-btn" title="Alternar espaçamento entre linhas">
+            <span id="spacing-label">Entrelinha</span>
+          </button>
+        </div>
+
+        <div class="reader-toolbar-right">
+          <button type="button" id="btn-speak" class="icon-btn" title="Ouvir declamação do poema">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span id="speak-label" class="btn-label-desktop">Ouvir</span>
+          </button>
+
+          <button type="button" id="btn-glossary" class="icon-btn active-toggle" title="Ativar/desativar notas de vocabulário clássico">
+            <span class="btn-label-desktop">Glossário</span>
+            <span aria-hidden="true">Aa</span>
+          </button>
+
+          <button type="button" id="btn-share-card" class="icon-btn" title="Gerar cartão de versos para compartilhar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span class="btn-label-desktop">Cartão</span>
+          </button>
+
+          <button type="button" id="btn-focus-mode" class="icon-btn" title="Modo Livro (tela cheia)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
+
+          <button type="button" id="btn-favorite" class="icon-btn fav-btn" aria-pressed="false">
+            <svg id="fav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span id="fav-label" class="btn-label-desktop">Favoritar</span>
+          </button>
+
+          <button type="button" id="btn-copy" class="icon-btn" title="Copiar poema">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="reader-scroll" id="reader-scroll">
+        <article class="poem-sheet" id="poem-sheet"></article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Glossary Popover -->
+  <div id="gloss-popover" class="gloss-popover" role="dialog" aria-label="Nota de vocabulário">
+    <div class="gloss-pop-head">
+      <span id="gloss-pop-term" class="gloss-pop-term"></span>
+      <button type="button" id="gloss-pop-close" class="text-btn" aria-label="Fechar nota">✕</button>
+    </div>
+    <p id="gloss-pop-def" class="gloss-pop-def"></p>
+  </div>
+
+  <!-- Share Card Modal -->
+  <div id="share-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="share-heading">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="share-heading" class="modal-title">Cartão de Versos</h2>
+        <button type="button" id="btn-close-share" class="icon-btn">Fechar</button>
+      </div>
+
+      <div class="card-preview-wrap">
+        <canvas id="share-canvas" width="1080" height="1080"></canvas>
+      </div>
+
+      <label for="card-excerpt-select" style="display:block;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;margin-bottom:5px;">Trecho do cartão</label>
+      <select id="card-excerpt-select" class="form-select"></select>
+
+      <div class="modal-row" style="justify-content:space-between;margin-bottom:14px;">
+        <div class="segmented" role="group" aria-label="Formato do cartão">
+          <button type="button" class="seg-btn active" data-card-ratio="square">Quadrado (1:1)</button>
+          <button type="button" class="seg-btn" data-card-ratio="story">Stories (9:16)</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Tema do cartão">
+          <button type="button" class="seg-btn active" data-card-theme="sepia">Sépia</button>
+          <button type="button" class="seg-btn" data-card-theme="claro">Claro</button>
+          <button type="button" class="seg-btn" data-card-theme="escuro">Escuro</button>
+        </div>
+      </div>
+
+      <div class="modal-row">
+        <button type="button" id="btn-download-card" class="icon-btn primary-action">Baixar imagem (.png)</button>
+        <button type="button" id="btn-native-share" class="icon-btn">Compartilhar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data & Backup Modal -->
+  <div id="data-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="modal-heading" class="modal-title">Acervo &amp; Backup Local</h2>
+        <button type="button" id="btn-close-modal" class="icon-btn">Fechar</button>
+      </div>
+      <p class="modal-desc">
+        Importe novos poemas coletados em <strong>.json</strong> (via arquivo ou colando o texto) ou baixe um backup completo dos seus favoritos, versos grifados e anotações pessoais.
+      </p>
+
+      <div class="modal-section">
+        <h3>Importar poemas (JSON)</h3>
+        <div class="modal-row" style="margin-bottom:10px;">
+          <input type="file" id="json-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
+          <button type="button" id="btn-import-json" class="icon-btn primary-action">Importar arquivo .json</button>
+        </div>
+        <textarea id="json-paste-input" class="notes-textarea" style="min-height:74px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;" placeholder="Ou cole aqui o conteúdo do arquivo poemas.json..."></textarea>
+        <div class="modal-row" style="margin-top:8px;">
+          <button type="button" id="btn-import-paste" class="icon-btn">Importar JSON colado</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Favoritos, versos grifados e anotações</h3>
+        <p>Todos os seus dados pessoais ficam salvos apenas no navegador deste dispositivo.</p>
+        <div class="modal-row">
+          <button type="button" id="btn-export-backup" class="icon-btn">Exportar backup (.json)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        theme: 'pasargada_theme_v2',
+        fontSizeIdx: 'pasargada_fontsize_v2',
+        lineHeightIdx: 'pasargada_lineheight_v2',
+        glossaryOn: 'pasargada_glossary_v2',
+        favorites: 'pasargada_favorites_v1',
+        notes: 'pasargada_notes_v1',
+        highlights: 'pasargada_highlights_v2',
+        customPoems: 'pasargada_custom_poems_v1'
+      };
+
+      const FONT_SIZES = [17, 19, 21, 24, 27];
+      const LINE_HEIGHTS = [
+        { val: 1.5, label: 'Compacta' },
+        { val: 1.72, label: 'Clássica' },
+        { val: 2.02, label: 'Ampla' }
+      ];
+
+      const GLOSSARY_MAP = {"abrolhos": "Espinhos ou obstáculos difíceis; metaforicamente, sofrimentos e percalços da vida.", "afã": "Desejo ardente, ânsia intensa ou esforço cansativo.", "almo": "Que alimenta, vivifica ou consola; puro, benfazejo, sublime.", "amavios": "Feitiços de amor, filtros mágicos ou encantamentos sedutores.", "apojadura": "Abundância, plenitude de líquido que transborda.", "arcarias": "Conjunto de arcos arquitetônicos, comuns em claustros e conventos.", "aríete": "Antiga máquina de guerra usada para derrubar muralhas.", "arlequinal": "Relativo a arlequim; feito de retalhos, contrastes, cores e ambiguidades.", "asceta": "Pessoa dedicada à vida austera, espiritual e de renúncia material.", "aziago": "De mau agouro, infeliz, marcado por presságio funesto.", "bulcão": "Nuvem espessa e escura que anuncia tempestade; turbilhão.", "cálido": "Quente, ardente, inflamado.", "cândidas": "Brancas, puras, inocentes.", "cândido": "Branco, puro, ingênuo.", "carpir": "Lamentar com pranto, chorar dolorosamente.", "cicia": "Sussurra suavemente, como o vento passando entre as folhas.", "cismar": "Pensar profundamente, devanear em silêncio e recolhimento.", "clausura": "Recolhimento fechado em convento; isolamento.", "corola": "Conjunto de pétalas de uma flor.", "cresta": "Queima superficialmente, resseca pelo calor intenso.", "derradeiro": "Último, final.", "desatina": "Faz perder o tino ou a razão; enlouquece, perturba.", "dixe": "Pequeno enfeite, berloque ou joia singela.", "ebúrnea": "Da cor ou aparência do marfim; alvíssima.", "epigênesis": "Termo biológico usado por Augusto dos Anjos para designar o desenvolvimento progressivo da vida desde a origem.", "escarcéus": "Ondas grandes e revoltas no mar agitado.", "estertor": "Respiração ofegante e agônica, próxima da morte.", "estro": "Inspiração poética, entusiasmo criador.", "estuoso": "Fervilhante, impetuoso, agitado como mar revolto.", "etéreo": "Relativo ao céu; sutil, puro, quase imaterial.", "fagueiro": "Carinhoso, meigo, suave, acolhedor.", "falerno": "Famoso vinho da Antiguidade romana, muito celebrado por Horácio.", "ferina": "Feroz, cruel, própria de fera.", "gavroche": "Menino de rua travesso e corajoso (referência ao personagem de Victor Hugo).", "harpejo": "Som suave dedilhado em harpa ou instrumento de cordas.", "ignotos": "Desconhecidos, misteriosos, ocultos.", "inorgânica": "Sem vida orgânica; mineral, fria e inerte.", "lânguido": "Mole, frouxo, tomado de doce cansaço ou melancolia.", "lânguida": "Tomada de doce cansaço, abatimento suave ou melancolia.", "látego": "Chicote de couro; instrumento de açoite.", "ledo": "Alegre, contente, risonho.", "lida": "Trabalho árduo, esforço contínuo, labuta.", "lívidos": "Pálidos, arroxeados, sem cor de vida.", "louçã": "Viçosa, florida, graciosa e bela.", "macerado": "Amolecido pelo sofrimento, desgastado pela dor ou penitência.", "malferidos": "Gravemente feridos, magoados.", "merencório": "Melancólico, sombrio, tristonho.", "mortalha": "Pano branco em que se envolve um cadáver para sepultamento.", "nênias": "Cantos fúnebres de lamentação pelos mortos.", "óbolo": "Pequena moeda antiga; esmola modesta.", "pálio": "Dossel ou manto solene usado em procissões; imagem poética do céu estrelado.", "pélago": "Mar alto, oceano profundo e imenso.", "procela": "Tempestade violenta no mar.", "rutilância": "Brilho intenso, resplendor cintilante.", "sólio": "Trono elevado, assento real.", "soturno": "Sombrio, taciturno, escuro e melancólico.", "sudário": "Lençol fúnebre que cobre o corpo de um morto.", "tálamo": "Leito nupcial.", "tugúrio": "Cabana pobre, morada muito humilde.", "tresloucado": "Fora de si, exaltado, tomado de loucura amorosa.", "vórtice": "Redemoinho, turbilhão que arrasta para o centro."};
+      const BUILTIN_POEMS = [{"autor": "Luís de Camões", "datas": "1524–1580", "pais": "Portugal", "movimento_literario": "Classicismo", "biografia": "Maior poeta da língua portuguesa, autor da epopeia Os Lusíadas e de uma extensa lírica reunida postumamente nas Rimas (1595).", "livro": "Rimas", "ano": 1595, "titulo": "Amor é fogo que arde sem se ver", "texto": "Amor é fogo que arde sem se ver;\nÉ ferida que dói, e não se sente;\nÉ um contentamento descontente;\nÉ dor que desatina sem doer;\n\nÉ um não querer mais que bem querer;\nÉ um andar solitário entre a gente;\nÉ nunca contentar-se de contente;\nÉ um cuidar que ganha em se perder;\n\nÉ querer estar preso por vontade;\nÉ servir a quem vence, o vencedor;\nÉ ter com quem nos mata, lealdade.\n\nMas como causar pode seu favor\nNos corações humanos amizade,\nSe tão contrário a si é o mesmo Amor?"}, {"autor": "Bocage", "datas": "1765–1805", "pais": "Portugal", "movimento_literario": "Arcadismo", "biografia": "Manuel Maria Barbosa du Bocage, nascido em Setúbal, foi mestre do soneto lírico e satírico, anunciando a sensibilidade pré-romântica em Portugal.", "livro": "Rimas", "ano": 1805, "titulo": "Já Bocage não sou!... À cova escura", "texto": "Já Bocage não sou!... À cova escura\nMeu estro vai parar desfeito em vento...\nEu aos Céus ultrajei! O meu tormento\nLeve me torne sempre a terra dura.\n\nConheço agora já quão vã figura\nEm prosa e verso fez meu louco intento.\nMusa!... Tivera algum merecimento,\nSe um raio de razão seguisse, pura!\n\nEu me arrependo; a língua quase fria\nBrade em alto pregão à mocidade,\nQue atrás do som fantástico corria:\n\n\"Outro aretino fui... A santidade\nManchei... Oh!, se me creste, gente ímpia,\nRasga meus versos, crê na Eternidade!\""}, {"autor": "Gonçalves Dias", "datas": "1823–1864", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta maranhense da primeira geração romântica, autor de Primeiros Cantos (1846) e referência da lírica indianista e nacional.", "livro": "Primeiros Cantos", "ano": 1846, "titulo": "Canção do Exílio", "texto": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\nAs aves, que aqui gorjeiam,\nNão gorjeiam como lá.\n\nNosso céu tem mais estrelas,\nNossas várzeas têm mais flores,\nNossos bosques têm mais vida,\nNossa vida mais amores.\n\nEm cismar, sozinho, à noite,\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nMinha terra tem primores,\nQue tais não encontro eu cá;\nEm cismar — sozinho, à noite —\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nNão permita Deus que eu morra,\nSem que eu volte para lá;\nSem que desfrute os primores\nQue não encontro por cá;\nSem qu'inda aviste as palmeiras,\nOnde canta o Sabiá."}, {"autor": "Álvares de Azevedo", "datas": "1831–1852", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta paulistano da segunda geração romântica brasileira, autor de Lira dos Vinte Anos, marcado pela melancolia, ironia e imaginação noturna.", "livro": "Obras de Manoel Antonio Alvares de Azevedo", "ano": 1862, "titulo": "Se eu morresse amanhã", "texto": "Se eu morresse amanhã, viria ao menos\nFechar meus olhos minha triste irmã;\nMinha mãe de saudades morreria,\nSe eu morresse amanhã!\n\nQuanta glória pressinto em meu futuro!\nQue aurora de porvir e que manhã!\nEu perdera chorando essas coroas,\nSe eu morresse amanhã!\n\nQue sol! que céu azul! que doce n'alva\nAcorda a natureza mais louçã!\nNão me batera tanto amor no peito,\nSe eu morresse amanhã!\n\nMas essa dor da vida que devora\nA ânsia de glória, o dolorido afã...\nA dor no peito emudecera ao menos,\nSe eu morresse amanhã!"}, {"autor": "Castro Alves", "datas": "1847–1871", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta baiano da terceira geração romântica, autor de Espumas Flutuantes (1870), conhecido pelo lirismo apaixonado e pela poesia abolicionista.", "livro": "Espumas Flutuantes", "ano": 1870, "titulo": "Adormecida", "texto": "Uma noite eu me lembro... Ela dormia\nNuma rede encostada molemente...\nQuase aberto o roupão... solto o cabelo\nE o pé descalço do tapete rente.\n\n'Stava aberta a janela. Um cheiro agreste\nExalavam as silvas da campina...\nE ao longe, num pedaço do horizonte,\nVia-se a noite plácida e divina.\n\nDe um jasmineiro os galhos encurvados,\nIndiscretos entravam pela sala,\nE de leve oscilando ao tom das auras\nIam na face trêmulos — beijá-la.\n\nEra um quadro celeste!... A cada afago\nMesmo em sonhos a moça estremecia...\nQuando ela serenava... a flor beijava-a...\nQuando ela ia beijar-lhe... a flor fugia...\n\nDir-se-ia que naquele doce instante\nBrincavam duas cândidas crianças...\nA brisa, que agitava as folhas verdes,\nFazia-lhe ondear as negras tranças!\n\nE o ramo ora chegava, ora afastava-se...\nMas quando a via despeitada a meio,\nP'ra não zangá-la... sacudia alegre\nUma chuva de pétalas no seio...\n\nEu, fitando esta cena, repetia\nNaquela noite lânguida e sentida:\n\"Ó flor! — tu és a virgem das campinas!\n\"Virgem! tu és a flor da minha vida!...\""}, {"autor": "Machado de Assis", "datas": "1839–1908", "pais": "Brasil", "movimento_literario": "Realismo", "biografia": "Romancista, contista e poeta carioca, fundador da Academia Brasileira de Letras, cuja poesia une contensão clássica e delicadeza afetiva.", "livro": "Relíquias de Casa Velha", "ano": 1906, "titulo": "A Carolina", "texto": "Querida, ao pé do leito derradeiro\nEm que descansas dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.\n\nPulsa-lhe aquele afeto verdadeiro\nQue, a despeito de toda humana lida,\nFez a nossa existência apetecida\nE num recanto pôs um mundo inteiro.\n\nTrago-te flores, — restos arrancados\nDa terra que nos viu passar unidos\nE ora mortos nos deixa e separados.\n\nQue eu, se tenho nos olhos malferidos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos."}, {"autor": "Olavo Bilac", "datas": "1865–1918", "pais": "Brasil", "movimento_literario": "Parnasianismo", "biografia": "Poeta carioca e principal expoente do Parnasianismo brasileiro, autor de Poesias (1888), celebrado pelo apuro métrico e sonoro.", "livro": "Poesias", "ano": 1888, "titulo": "Via Láctea (Soneto XIII)", "texto": "\"Ora (direis) ouvir estrelas! Certo\nPerdeste o senso!\" E eu vos direi, no entanto,\nQue, para ouvi-las, muita vez desperto\nE abro as janelas, pálido de espanto...\n\nE conversamos toda a noite, enquanto\nA via-láctea, como um pálio aberto,\nCintila. E, ao vir do sol, saudoso e em pranto,\nInda as procuro pelo céu deserto.\n\nDireis agora: \"Tresloucado amigo!\nQue conversas com elas? Que sentido\nTem o que dizem, quando estão contigo?\"\n\nE eu vos direi: \"Amai para entendê-las!\nPois só quem ama pode ter ouvido\nCapaz de ouvir e de entender estrelas.\""}, {"autor": "Cruz e Sousa", "datas": "1861–1898", "pais": "Brasil", "movimento_literario": "Simbolismo", "biografia": "Poeta catarinense e principal nome do Simbolismo brasileiro, autor de Broquéis (1893), destacando-se pela musicalidade e intensidade espiritual.", "livro": "Broquéis", "ano": 1893, "titulo": "Acrobata da Dor", "texto": "Gargalha, ri, num riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, num riso absurdo, inflado\nDe uma ironia e de uma dor violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPedem-te bis e um bis não se despreza!\nVamos! retesa os músculos, retesa\nNessas macabras piruetas d'aço...\n\nE embora caias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristíssimo palhaço."}, {"autor": "Augusto dos Anjos", "datas": "1884–1914", "pais": "Brasil", "movimento_literario": "Pré-Modernismo", "biografia": "Poeta paraibano autor de Eu (1912), célebre por fundir vocabulário científico, angústia existencial e rigor formal.", "livro": "Eu", "ano": 1912, "titulo": "Psicologia de um vencido", "texto": "Eu, filho do carbono e do amoníaco,\nMonstro de escuridão e rutilância,\nSofro, desde a epigênesis da infância,\nA influência má dos signos do zodíaco.\n\nProfundissimamente hipocondríaco,\nEste ambiente me causa repugnância...\nSobe-me à boca uma ânsia análoga à ânsia\nQue se escapa da boca de um cardíaco.\n\nJá o verme — este operário das ruínas —\nQue o sangue podre das carnificinas\nCome, e à vida em geral declara guerra,\n\nAnda a espreitar meus olhos para roê-los,\nE há de deixar-me apenas os cabelos,\nNa frialdade inorgânica da terra!"}, {"autor": "Florbela Espanca", "datas": "1894–1930", "pais": "Portugal", "movimento_literario": "Pós-Simbolismo / Modernismo", "biografia": "Poetisa alentejana nascida em Vila Viçosa, reconhecida pela força confessional e perfeição formal de seus sonetos.", "livro": "Livro de Sóror Saudade", "ano": 1923, "titulo": "Fanatismo", "texto": "Minh'alma, de sonhar-te, anda perdida.\nMeus olhos andam cegos de te ver.\nNão és sequer razão do meu viver,\nPois que tu és já toda a minha vida!\n\nNão vejo nada assim enlouquecida...\nPasso no mundo, meu Amor, a ler\nNo misterioso livro do teu ser\nA mesma história tantas vezes lida!...\n\n\"Tudo no mundo é frágil, tudo passa...\"\nQuando me dizem isto, toda a graça\nDuma boca divina fala em mim!\n\nE, olhos postos em ti, digo de rastros:\n\"Ah! podem voar mundos, morrer astros,\nQue tu és como Deus: princípio e fim!...\""}, {"autor": "Fernando Pessoa", "datas": "1888–1935", "pais": "Portugal", "movimento_literario": "Modernismo", "biografia": "Poeta lisboeta e figura central do Modernismo português, criador de uma vasta obra assinada em nome próprio e através de heterônimos.", "livro": "Revista Presença", "ano": 1932, "titulo": "Autopsicografia", "texto": "O poeta é um fingidor.\nFinge tão completamente\nQue chega a fingir que é dor\nA dor que deveras sente.\n\nE os que leem o que escreve,\nNa dor lida sentem bem,\nNão as duas que ele teve,\nMas só a que eles não têm.\n\nE assim nas calhas de roda\nGira, a entreter a razão,\nEsse comboio de corda\nQue se chama coração."}, {"autor": "Mário de Andrade", "datas": "1893–1945", "pais": "Brasil", "movimento_literario": "Modernismo", "biografia": "Escritor, musicólogo e crítico paulistano, autor de Pauliceia Desvairada (1922) e um dos principais articuladores da Semana de Arte Moderna.", "livro": "Pauliceia Desvairada", "ano": 1922, "titulo": "O Trovador", "texto": "Sentimentos em mim do asperamente\ndos homens das primeiras eras...\nAs primaveras de sarcasmo\nintermitentemente no meu coração arlequinal...\nIntermitentemente...\nOutras vezes é um doente, um frio\nna minha alma doente como um longo som redondo...\nCantabona! Cantabona!\nDlorom...\n\nSou um tupi tangendo um alaúde!"}, {"autor": "Oswald de Andrade", "datas": "1890–1954", "pais": "Brasil", "movimento_literario": "Modernismo", "biografia": "Poeta e dramaturgo paulistano, autor de Pau-Brasil (1925), pioneiro na síntese poética, no humor crítico e na valorização da fala brasileira.", "livro": "Pau-Brasil", "ano": 1925, "titulo": "Pronominais", "texto": "Dê-me um cigarro\nDiz a gramática\nDo professor e do aluno\nE do mulato sabido\nMas o bom negro e o bom branco\nDa Nação Brasileira\nDizem todos os dias\nDeixa disso camarada\nMe dá um cigarro"}];
+
+      function safeReadStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // Storage unavailable
+        }
+      }
+
+      function normalizeStr(str) {
+        return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function slugify(str) {
+        return normalizeStr(str).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+      }
+
+      // Build normalized glossary lookup
+      const GLOSSARY_NORM = {};
+      Object.keys(GLOSSARY_MAP).forEach((k) => {
+        GLOSSARY_NORM[normalizeStr(k)] = { term: k, def: GLOSSARY_MAP[k] };
+      });
+
+      const state = {
+        authors: [],
+        poems: [],
+        activeTab: 'poemas',
+        savedSubtab: 'poemas',
+        activeTrail: 'todos',
+        selectedAuthorId: null,
+        selectedPoemId: null,
+        searchQuery: '',
+        theme: safeReadStorage(STORAGE_KEYS.theme, 'sepia'),
+        fontSizeIdx: safeReadStorage(STORAGE_KEYS.fontSizeIdx, 2),
+        lineHeightIdx: safeReadStorage(STORAGE_KEYS.lineHeightIdx, 1),
+        glossaryOn: safeReadStorage(STORAGE_KEYS.glossaryOn, true),
+        favorites: new Set(safeReadStorage(STORAGE_KEYS.favorites, [])),
+        notes: safeReadStorage(STORAGE_KEYS.notes, {}),
+        highlights: safeReadStorage(STORAGE_KEYS.highlights, {}),
+        isSpeaking: false,
+        cardRatio: 'square',
+        cardTheme: 'sepia'
+      };
+
+      if (!['claro', 'sepia', 'escuro'].includes(state.theme)) state.theme = 'sepia';
+      if (typeof state.fontSizeIdx !== 'number' || state.fontSizeIdx < 0 || state.fontSizeIdx >= FONT_SIZES.length) state.fontSizeIdx = 2;
+      if (typeof state.lineHeightIdx !== 'number' || state.lineHeightIdx < 0 || state.lineHeightIdx >= LINE_HEIGHTS.length) state.lineHeightIdx = 1;
+
+      function mergeExternalPoems(items, persist) {
+        let added = 0;
+        const customStore = persist ? safeReadStorage(STORAGE_KEYS.customPoems, []) : [];
+
+        items.forEach((raw) => {
+          if (!raw || !raw.titulo || !raw.texto || !raw.autor) return;
+          const authorId = slugify(raw.autor);
+          if (!state.authors.some((a) => a.id === authorId)) {
+            state.authors.push({
+              id: authorId,
+              nome: String(raw.autor).trim(),
+              datas: String(raw.datas || '').trim(),
+              pais: String(raw.pais || 'Língua Portuguesa').trim(),
+              movimento_literario: String(raw.movimento_literario || 'Clássico').trim(),
+              biografia: String(raw.biografia || 'Poeta clássico de língua portuguesa.').trim()
+            });
+          }
+          const poemId = `${authorId}-${slugify(raw.titulo)}`;
+          if (!state.poems.some((p) => p.id === poemId)) {
+            const rawLivro = String(raw.livro || '').trim();
+            const cleanLivro = (!rawLivro || rawLivro.toLowerCase().startsWith('por '))
+              ? 'Obra em domínio público'
+              : rawLivro;
+            state.poems.push({
+              id: poemId,
+              autorId: authorId,
+              titulo: String(raw.titulo).trim(),
+              livro: cleanLivro,
+              ano: raw.ano || '',
+              texto: String(raw.texto).trim()
+            });
+            added += 1;
+            if (persist) customStore.push(raw);
+          }
+        });
+
+        if (persist && added > 0) {
+          safeWriteStorage(STORAGE_KEYS.customPoems, customStore);
+        }
+        return added;
+      }
+
+      mergeExternalPoems(BUILTIN_POEMS, false);
+      const savedCustom = safeReadStorage(STORAGE_KEYS.customPoems, []);
+      if (Array.isArray(savedCustom) && savedCustom.length > 0) {
+        mergeExternalPoems(savedCustom, false);
+      }
+      if (state.poems.length > 0) {
+        state.selectedPoemId = state.poems[0].id;
+      }
+
+      // DOM References
+      const els = {
+        searchInput: document.getElementById('search-input'),
+        searchClear: document.getElementById('search-clear'),
+        trailsBar: document.getElementById('trails-bar'),
+        listContainer: document.getElementById('list-container'),
+        filterBanner: document.getElementById('filter-banner'),
+        filterBannerText: document.getElementById('filter-banner-text'),
+        filterClear: document.getElementById('filter-clear'),
+        poemSheet: document.getElementById('poem-sheet'),
+        countPoemas: document.getElementById('count-poemas'),
+        countAutores: document.getElementById('count-autores'),
+        countFavoritos: document.getElementById('count-favoritos'),
+        btnRandom: document.getElementById('btn-random'),
+        btnMobileBack: document.getElementById('btn-mobile-back'),
+        btnFontDec: document.getElementById('btn-font-dec'),
+        btnFontInc: document.getElementById('btn-font-inc'),
+        fontSizeLabel: document.getElementById('font-size-label'),
+        btnSpacing: document.getElementById('btn-spacing'),
+        spacingLabel: document.getElementById('spacing-label'),
+        btnSpeak: document.getElementById('btn-speak'),
+        speakLabel: document.getElementById('speak-label'),
+        btnGlossary: document.getElementById('btn-glossary'),
+        btnShareCard: document.getElementById('btn-share-card'),
+        btnFocusMode: document.getElementById('btn-focus-mode'),
+        btnExitFocus: document.getElementById('btn-exit-focus'),
+        btnFavorite: document.getElementById('btn-favorite'),
+        favIcon: document.getElementById('fav-icon'),
+        favLabel: document.getElementById('fav-label'),
+        btnCopy: document.getElementById('btn-copy'),
+        btnDataModal: document.getElementById('btn-data-modal'),
+        dataModal: document.getElementById('data-modal'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnImportJson: document.getElementById('btn-import-json'),
+        jsonFileInput: document.getElementById('json-file-input'),
+        jsonPasteInput: document.getElementById('json-paste-input'),
+        btnImportPaste: document.getElementById('btn-import-paste'),
+        btnExportBackup: document.getElementById('btn-export-backup'),
+        shareModal: document.getElementById('share-modal'),
+        btnCloseShare: document.getElementById('btn-close-share'),
+        shareCanvas: document.getElementById('share-canvas'),
+        cardExcerptSelect: document.getElementById('card-excerpt-select'),
+        btnDownloadCard: document.getElementById('btn-download-card'),
+        btnNativeShare: document.getElementById('btn-native-share'),
+        glossPopover: document.getElementById('gloss-popover'),
+        glossPopTerm: document.getElementById('gloss-pop-term'),
+        glossPopDef: document.getElementById('gloss-pop-def'),
+        glossPopClose: document.getElementById('gloss-pop-close'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2500);
+      }
+
+      function getAuthorById(id) {
+        return state.authors.find((a) => a.id === id) || {
+          id: 'desconhecido',
+          nome: 'Autor desconhecido',
+          datas: '',
+          pais: '',
+          movimento_literario: '',
+          biografia: ''
+        };
+      }
+
+      function getPoemById(id) {
+        return state.poems.find((p) => p.id === id) || state.poems[0];
+      }
+
+      function getPoemLines(poem) {
+        return poem.texto.trim().split('\n').map((l) => l.trim()).filter(Boolean);
+      }
+
+      // Deterministic Poem of the Day based on local calendar date
+      function getPoemOfTheDay() {
+        if (state.poems.length === 0) return null;
+        const d = new Date();
+        const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        return state.poems[seed % state.poems.length];
+      }
+
+      function matchesTrail(poem, author, trail) {
+        if (trail === 'todos') return true;
+        const lines = getPoemLines(poem);
+        const normText = normalizeStr(`${poem.titulo} ${poem.texto}`);
+        if (trail === 'sonetos') return lines.length === 14;
+        if (trail === 'curtos') return lines.length <= 16;
+        if (trail === 'brasil') return normalizeStr(author.pais) === 'brasil';
+        if (trail === 'portugal') return normalizeStr(author.pais) === 'portugal';
+        if (trail === 'amor') return /\b(amor|amar|beijo|paixao|amante|coracao|amada|amado)\b/.test(normText);
+        if (trail === 'saudade') return /\b(saudade|exilio|terra|patria|mar|nau|longe|voltar|adeus)\b/.test(normText);
+        if (trail === 'noite') return /\b(noite|sombra|morte|dor|treva|triste|lagrima|pranto|silencio|luar)\b/.test(normText);
+        if (trail === 'natureza') return /\b(flor|estrela|sol|ceu|vento|mar|bosque|floresta|ave|rosa|jardim|agua)\b/.test(normText);
+        return true;
+      }
+
+      function findMatchingVerse(texto, rawQuery) {
+        const normQ = normalizeStr(rawQuery).trim();
+        if (!normQ) return null;
+        const lines = texto.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          const idx = normalizeStr(line).indexOf(normQ);
+          if (idx !== -1) {
+            return `${escapeHtml(line.slice(0, idx))}<mark>${escapeHtml(line.slice(idx, idx + normQ.length))}</mark>${escapeHtml(line.slice(idx + normQ.length))}`;
+          }
+        }
+        return null;
+      }
+
+      function getFilteredPoems() {
+        const q = normalizeStr(state.searchQuery).trim();
+        return state.poems.filter((poem) => {
+          const author = getAuthorById(poem.autorId);
+          if (state.activeTab === 'favoritos') {
+            const hasNote = Boolean((state.notes[poem.id] || '').trim());
+            const hasHL = Array.isArray(state.highlights[poem.id]) && state.highlights[poem.id].length > 0;
+            if (!state.favorites.has(poem.id) && !hasNote && !hasHL) return false;
+          } else if (state.activeTab === 'poemas') {
+            if (!matchesTrail(poem, author, state.activeTrail)) return false;
+          }
+          if (state.selectedAuthorId && poem.autorId !== state.selectedAuthorId) return false;
+          if (!q) return true;
+          const hay = normalizeStr(`${poem.titulo} ${author.nome} ${poem.livro} ${poem.ano} ${author.movimento_literario} ${author.pais} ${poem.texto}`);
+          return hay.includes(q);
+        });
+      }
+
+      function getAllHighlightedQuotes() {
+        const quotes = [];
+        Object.keys(state.highlights).forEach((poemId) => {
+          const indices = state.highlights[poemId];
+          if (!Array.isArray(indices) || indices.length === 0) return;
+          const poem = state.poems.find((p) => p.id === poemId);
+          if (!poem) return;
+          const author = getAuthorById(poem.autorId);
+          const allLines = getPoemLines(poem);
+          indices.slice().sort((a, b) => a - b).forEach((idx) => {
+            if (allLines[idx]) {
+              quotes.push({ poemId, titulo: poem.titulo, autor: author.nome, lineIdx: idx, text: allLines[idx] });
+            }
+          });
+        });
+        return quotes;
+      }
+
+      function stopSpeech() {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        state.isSpeaking = false;
+        els.btnSpeak.classList.remove('active-toggle');
+        els.speakLabel.textContent = 'Ouvir';
+      }
+
+      function toggleSpeech() {
+        if (!('speechSynthesis' in window)) {
+          showToast('Síntese de voz indisponível neste navegador');
+          return;
+        }
+        if (state.isSpeaking) {
+          stopSpeech();
+          return;
+        }
+        const poem = getPoemById(state.selectedPoemId);
+        if (!poem) return;
+        const author = getAuthorById(poem.autorId);
+        const utter = new SpeechSynthesisUtterance(`${poem.titulo}, de ${author.nome}.\n\n${poem.texto}`);
+        utter.lang = 'pt-BR';
+        utter.rate = 0.88;
+        utter.onend = stopSpeech;
+        utter.onerror = stopSpeech;
+        state.isSpeaking = true;
+        els.btnSpeak.classList.add('active-toggle');
+        els.speakLabel.textContent = 'Parar';
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.themeBtn === state.theme);
+        });
+        safeWriteStorage(STORAGE_KEYS.theme, state.theme);
+      }
+
+      function applyFontSize() {
+        const px = FONT_SIZES[state.fontSizeIdx];
+        document.documentElement.style.setProperty('--poem-font-size', `${px}px`);
+        els.fontSizeLabel.textContent = `${px}px`;
+        els.btnFontDec.disabled = state.fontSizeIdx === 0;
+        els.btnFontInc.disabled = state.fontSizeIdx === FONT_SIZES.length - 1;
+        safeWriteStorage(STORAGE_KEYS.fontSizeIdx, state.fontSizeIdx);
+      }
+
+      function applyLineHeight() {
+        const item = LINE_HEIGHTS[state.lineHeightIdx];
+        document.documentElement.style.setProperty('--poem-line-height', String(item.val));
+        els.spacingLabel.textContent = item.label;
+        safeWriteStorage(STORAGE_KEYS.lineHeightIdx, state.lineHeightIdx);
+      }
+
+      function applyGlossaryToggle() {
+        document.body.classList.toggle('glossary-off', !state.glossaryOn);
+        els.btnGlossary.classList.toggle('active-toggle', state.glossaryOn);
+        safeWriteStorage(STORAGE_KEYS.glossaryOn, state.glossaryOn);
+      }
+
+      function updateCounts() {
+        els.countPoemas.textContent = String(state.poems.length);
+        els.countAutores.textContent = String(state.authors.length);
+        const savedSet = new Set(state.favorites);
+        Object.keys(state.notes).forEach((id) => { if ((state.notes[id] || '').trim()) savedSet.add(id); });
+        Object.keys(state.highlights).forEach((id) => { if (Array.isArray(state.highlights[id]) && state.highlights[id].length > 0) savedSet.add(id); });
+        els.countFavoritos.textContent = String(savedSet.size);
+      }
+
+      function renderList() {
+        updateCounts();
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        els.trailsBar.style.display = state.activeTab === 'poemas' ? 'flex' : 'none';
+        document.querySelectorAll('.trail-chip').forEach((chip) => {
+          chip.classList.toggle('active', chip.dataset.trail === state.activeTrail);
+        });
+
+        if (state.selectedAuthorId && state.activeTab !== 'autores') {
+          els.filterBannerText.textContent = `Poemas de ${getAuthorById(state.selectedAuthorId).nome}`;
+          els.filterBanner.classList.add('visible');
+        } else {
+          els.filterBanner.classList.remove('visible');
+        }
+
+        const q = normalizeStr(state.searchQuery).trim();
+        els.searchClear.classList.toggle('visible', q.length > 0);
+
+        if (state.activeTab === 'autores') {
+          renderAuthorsList(q);
+          return;
+        }
+
+        if (state.activeTab === 'favoritos') {
+          renderSavedTab(q);
+          return;
+        }
+
+        let html = '';
+        // Poem of the Day card when browsing all poems without search/author filter
+        if (!q && !state.selectedAuthorId && state.activeTrail === 'todos') {
+          const potd = getPoemOfTheDay();
+          if (potd) {
+            const pAuthor = getAuthorById(potd.autorId);
+            const firstLine = getPoemLines(potd)[0] || '';
+            html += `
+              <button type="button" class="potd-card" data-poem-id="${escapeHtml(potd.id)}">
+                <div class="potd-kicker">✦ Poema do Dia</div>
+                <div class="potd-title">${escapeHtml(potd.titulo)}</div>
+                <div class="potd-excerpt">“${escapeHtml(firstLine)}”</div>
+                <div class="potd-meta">${escapeHtml(pAuthor.nome)} • ${escapeHtml(pAuthor.pais)}</div>
+              </button>
+            `;
+          }
+        }
+
+        const filtered = getFilteredPoems();
+        if (filtered.length === 0) {
+          els.listContainer.innerHTML = html + '<div class="empty-state"><strong>Nenhum poema encontrado</strong>Tente outro filtro, trilha temática ou termo de busca.</div>';
+          return;
+        }
+
+        const label = filtered.length === 1 ? '1 poema' : `${filtered.length} poemas`;
+        html += `<div class="list-meta"><span>${label}</span><span>Domínio público</span></div>`;
+        html += renderPoemItemsHtml(filtered, q);
+        els.listContainer.innerHTML = html;
+      }
+
+      function renderPoemItemsHtml(list, normQuery) {
+        return list.map((poem) => {
+          const author = getAuthorById(poem.autorId);
+          const isActive = poem.id === state.selectedPoemId;
+          const isFav = state.favorites.has(poem.id);
+          const hasNote = Boolean((state.notes[poem.id] || '').trim());
+          const hasHL = Array.isArray(state.highlights[poem.id]) && state.highlights[poem.id].length > 0;
+          const snippet = normQuery ? findMatchingVerse(poem.texto, state.searchQuery) : null;
+
+          return `
+            <button type="button" class="poem-item ${isActive ? 'active' : ''}" data-poem-id="${escapeHtml(poem.id)}">
+              <div class="poem-item-top">
+                <div class="poem-item-title">${escapeHtml(poem.titulo)}</div>
+                <div class="poem-item-indicators">
+                  ${isFav ? '<span class="indicator-dot" title="Favorito"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></span>' : ''}
+                  ${hasHL ? '<span class="indicator-dot" title="Com versos grifados">✎</span>' : ''}
+                  ${hasNote ? '<span class="indicator-dot" title="Com anotação">¶</span>' : ''}
+                </div>
+              </div>
+              <div class="poem-item-author">${escapeHtml(author.nome)}</div>
+              <div class="poem-item-sub">${escapeHtml(poem.livro)}${poem.ano ? ` (${escapeHtml(poem.ano)})` : ''} • ${escapeHtml(author.pais)}</div>
+              ${snippet ? `<div class="poem-match-snippet">“${snippet}”</div>` : ''}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderSavedTab(normQuery) {
+        const quotes = getAllHighlightedQuotes().filter((qObj) => {
+          if (!normQuery) return true;
+          return normalizeStr(`${qObj.text} ${qObj.titulo} ${qObj.autor}`).includes(normQuery);
+        });
+        const savedPoems = getFilteredPoems();
+
+        let html = `
+          <div class="saved-subtabs">
+            <button type="button" class="trail-chip ${state.savedSubtab === 'poemas' ? 'active' : ''}" data-saved-sub="poemas">Poemas (${savedPoems.length})</button>
+            <button type="button" class="trail-chip ${state.savedSubtab === 'grifos' ? 'active' : ''}" data-saved-sub="grifos">Versos Grifados (${quotes.length})</button>
+          </div>
+        `;
+
+        if (state.savedSubtab === 'grifos') {
+          if (quotes.length === 0) {
+            html += '<div class="empty-state"><strong>Nenhum verso grifado ainda</strong>Toque em qualquer verso durante a leitura para guardá-lo no seu caderno de citações.</div>';
+          } else {
+            html += quotes.map((qObj) => `
+              <button type="button" class="quote-item" data-poem-id="${escapeHtml(qObj.poemId)}">
+                <div class="quote-verse">“${escapeHtml(qObj.text)}”</div>
+                <div class="quote-source">${escapeHtml(qObj.titulo)} — ${escapeHtml(qObj.autor)}</div>
+              </button>
+            `).join('');
+          }
+        } else {
+          if (savedPoems.length === 0) {
+            html += '<div class="empty-state"><strong>Nenhum poema salvo ainda</strong>Favorite poemas, grife versos ou escreva anotações pessoais para encontrá-los aqui.</div>';
+          } else {
+            html += renderPoemItemsHtml(savedPoems, normQuery);
+          }
+        }
+        els.listContainer.innerHTML = html;
+      }
+
+      function renderAuthorsList(normQuery) {
+        const sorted = state.authors
+          .slice()
+          .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+          .filter((author) => {
+            if (!normQuery) return true;
+            return normalizeStr(`${author.nome} ${author.pais} ${author.movimento_literario} ${author.biografia}`).includes(normQuery);
+          });
+
+        if (sorted.length === 0) {
+          els.listContainer.innerHTML = '<div class="empty-state"><strong>Nenhum poeta encontrado</strong>Tente buscar por outro nome, país ou escola literária.</div>';
+          return;
+        }
+
+        const groups = {};
+        sorted.forEach((a) => {
+          const letter = normalizeStr(a.nome).charAt(0).toUpperCase();
+          if (!groups[letter]) groups[letter] = [];
+          groups[letter].push(a);
+        });
+
+        let html = `<div class="list-meta"><span>${sorted.length} poetas (A–Z)</span><span>Brasil &amp; Portugal</span></div>`;
+        Object.keys(groups).sort().forEach((letter) => {
+          html += `<div class="author-letter-header">${escapeHtml(letter)}</div>`;
+          groups[letter].forEach((author) => {
+            const count = state.poems.filter((p) => p.autorId === author.id).length;
+            html += `
+              <button type="button" class="author-item" data-author-select="${escapeHtml(author.id)}">
+                <div class="author-item-name">${escapeHtml(author.nome)}</div>
+                <div class="author-item-meta">${escapeHtml(author.datas)} • ${escapeHtml(author.pais)} • ${escapeHtml(author.movimento_literario)} • ${count === 1 ? '1 poema' : `${count} poemas`}</div>
+                <div class="author-item-bio">${escapeHtml(author.biografia)}</div>
+              </button>
+            `;
+          });
+        });
+        els.listContainer.innerHTML = html;
+      }
+
+      // Annotate glossary words safely inside a single verse line
+      function formatVerseWithGlossary(lineText) {
+        const tokens = lineText.split(/([A-Za-zÀ-ÖØ-öø-ÿ]+)/);
+        return tokens.map((tok) => {
+          if (/^[A-Za-zÀ-ÖØ-öø-ÿ]+$/.test(tok)) {
+            const norm = normalizeStr(tok);
+            if (GLOSSARY_NORM[norm]) {
+              return `<span class="gloss-word" data-gloss="${escapeHtml(norm)}">${escapeHtml(tok)}</span>`;
+            }
+          }
+          return escapeHtml(tok);
+        }).join('');
+      }
+
+      function renderReader() {
+        const poem = getPoemById(state.selectedPoemId);
+        if (!poem) return;
+        const author = getAuthorById(poem.autorId);
+        const isFav = state.favorites.has(poem.id);
+        const noteText = state.notes[poem.id] || '';
+        const poemHL = new Set(state.highlights[poem.id] || []);
+
+        els.btnFavorite.classList.toggle('is-fav', isFav);
+        els.btnFavorite.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+        els.favIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
+        els.favLabel.textContent = isFav ? 'Favorito' : 'Favoritar';
+
+        // Build clickable verses preserving stanzas
+        let globalLineIdx = 0;
+        const stanzasHtml = poem.texto
+          .trim()
+          .split(/\n\s*\n/)
+          .map((stanza) => {
+            const linesHtml = stanza.trim().split('\n').map((rawLine) => {
+              const clean = rawLine.trim();
+              if (!clean) return '';
+              const idx = globalLineIdx++;
+              const isHL = poemHL.has(idx);
+              return `<span class="verse-line ${isHL ? 'highlighted' : ''}" data-verse-idx="${idx}">${formatVerseWithGlossary(clean)}</span>`;
+            }).join('');
+            return `<div class="poem-stanza">${linesHtml}</div>`;
+          })
+          .join('');
+
+        const navList = getFilteredPoems();
+        const activeList = navList.length > 0 && navList.some((p) => p.id === poem.id) ? navList : state.poems;
+        const currentIdx = activeList.findIndex((p) => p.id === poem.id);
+        const prevPoem = activeList[(currentIdx - 1 + activeList.length) % activeList.length];
+        const nextPoem = activeList[(currentIdx + 1) % activeList.length];
+
+        els.poemSheet.innerHTML = `
+          <div class="poem-kicker">
+            <span>${escapeHtml(author.movimento_literario || 'Poesia Clássica')}</span>
+            <span>•</span>
+            <span>${escapeHtml(author.pais || 'Língua Portuguesa')}</span>
+          </div>
+
+          <h1 class="poem-title">${escapeHtml(poem.titulo)}</h1>
+
+          <div class="poem-byline">
+            <span>por</span>
+            <button type="button" class="author-link" data-jump-author="${escapeHtml(author.id)}">${escapeHtml(author.nome)}</button>
+            <span>—</span>
+            <span><em>${escapeHtml(poem.livro)}</em>${poem.ano ? `, ${escapeHtml(poem.ano)}` : ''}</span>
+          </div>
+
+          <div class="reader-hint">Toque em um verso para grifar • Palavras pontilhadas abrem o glossário</div>
+
+          <div class="ornament-divider" aria-hidden="true">❦</div>
+
+          <div class="poem-body">${stanzasHtml}</div>
+
+          <div class="poem-source-note">
+            <span>Obra em domínio público</span>
+            <span>${escapeHtml(author.nome)} (${escapeHtml(author.datas || 'Clássico')})</span>
+          </div>
+
+          <section class="author-card" aria-label="Sobre o poeta">
+            <div class="author-card-head">
+              <div class="author-card-name">${escapeHtml(author.nome)}</div>
+              <div class="author-card-dates">${escapeHtml(author.datas)} • ${escapeHtml(author.pais)}</div>
+            </div>
+            <p class="author-card-bio">${escapeHtml(author.biografia || 'Poeta clássico de língua portuguesa.')}</p>
+          </section>
+
+          <section class="notes-card" aria-label="Anotações pessoais">
+            <div class="notes-header">
+              <label for="poem-note-textarea" class="notes-title">Anotações pessoais</label>
+              <span id="notes-status" class="notes-status">${noteText.trim() ? 'Salvo no dispositivo' : 'Nenhuma nota'}</span>
+            </div>
+            <textarea id="poem-note-textarea" class="notes-textarea" placeholder="Escreva impressões de leitura ou notas de estudo sobre este poema...">${escapeHtml(noteText)}</textarea>
+            <div class="notes-actions">
+              <button type="button" id="btn-clear-note" class="text-btn">Limpar anotação</button>
+            </div>
+          </section>
+
+          ${activeList.length > 1 ? `
+          <nav class="poem-pager" aria-label="Navegar entre poemas">
+            <button type="button" class="pager-btn prev" data-nav-poem="${escapeHtml(prevPoem.id)}">
+              <span class="pager-label">← Poema anterior</span>
+              <span class="pager-title">${escapeHtml(prevPoem.titulo)}</span>
+            </button>
+            <button type="button" class="pager-btn next" data-nav-poem="${escapeHtml(nextPoem.id)}">
+              <span class="pager-label">Próximo poema →</span>
+              <span class="pager-title">${escapeHtml(nextPoem.titulo)}</span>
+            </button>
+          </nav>` : ''}
+        `;
+
+        const textarea = document.getElementById('poem-note-textarea');
+        const statusEl = document.getElementById('notes-status');
+        const clearBtn = document.getElementById('btn-clear-note');
+
+        if (textarea) {
+          textarea.addEventListener('input', () => {
+            const val = textarea.value;
+            if (val.trim()) {
+              state.notes[poem.id] = val;
+              statusEl.textContent = 'Salvo automaticamente';
+            } else {
+              delete state.notes[poem.id];
+              statusEl.textContent = 'Nenhuma nota';
+            }
+            safeWriteStorage(STORAGE_KEYS.notes, state.notes);
+            renderList();
+          });
+        }
+
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            if (textarea) textarea.value = '';
+            delete state.notes[poem.id];
+            safeWriteStorage(STORAGE_KEYS.notes, state.notes);
+            if (statusEl) statusEl.textContent = 'Nenhuma nota';
+            renderList();
+            showToast('Anotação removida');
+          });
+        }
+      }
+
+      // Share Card Canvas Renderer
+      function buildCardOptions() {
+        const poem = getPoemById(state.selectedPoemId);
+        if (!poem) return [];
+        const options = [];
+        const hl = (state.highlights[poem.id] || []).slice().sort((a, b) => a - b);
+        const allLines = getPoemLines(poem);
+        if (hl.length > 0) {
+          const text = hl.map((i) => allLines[i]).filter(Boolean).join('\n');
+          if (text) options.push({ label: `Versos grifados (${hl.length})`, text });
+        }
+        const stanzas = poem.texto.trim().split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+        stanzas.slice(0, 6).forEach((s, idx) => {
+          const preview = s.split('\n')[0].slice(0, 38);
+          options.push({ label: `Estrofe ${idx + 1} — "${preview}..."`, text: s });
+        });
+        return options;
+      }
+
+      function drawShareCard() {
+        const poem = getPoemById(state.selectedPoemId);
+        if (!poem) return;
+        const author = getAuthorById(poem.autorId);
+        const canvas = els.shareCanvas;
+        const isStory = state.cardRatio === 'story';
+        canvas.width = 1080;
+        canvas.height = isStory ? 1920 : 1080;
+        const ctx = canvas.getContext('2d');
+
+        const palettes = {
+          sepia: { bg: '#F6F1E5', frame: '#CBBBA0', text: '#2C241B', muted: '#685948', accent: '#8B3A2B' },
+          claro: { bg: '#FAF9F6', frame: '#D5CFC3', text: '#1F1D1A', muted: '#5C574F', accent: '#7A2E22' },
+          escuro: { bg: '#181614', frame: '#443C33', text: '#EAE2D0', muted: '#A59B8B', accent: '#D69B66' }
+        };
+        const pal = palettes[state.cardTheme] || palettes.sepia;
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Editorial double frame
+        ctx.strokeStyle = pal.frame;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(54, 54, canvas.width - 108, canvas.height - 108);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(66, 66, canvas.width - 132, canvas.height - 132);
+
+        // Word-wrap selected lines
+        const rawText = els.cardExcerptSelect.value || getPoemLines(poem).slice(0, 4).join('\n');
+        const maxWidth = canvas.width - 220;
+        let fontSize = isStory ? 50 : 44;
+        const rawLines = rawText.split('\n').slice(0, 12);
+        if (rawLines.length > 6) fontSize = isStory ? 42 : 34;
+
+        ctx.font = `italic ${fontSize}px "EB Garamond", Georgia, serif`;
+        const wrapped = [];
+        rawLines.forEach((line) => {
+          const words = line.trim().split(/\s+/);
+          let cur = '';
+          words.forEach((w) => {
+            const test = cur ? `${cur} ${w}` : w;
+            if (ctx.measureText(test).width > maxWidth && cur) {
+              wrapped.push(cur);
+              cur = w;
+            } else {
+              cur = test;
+            }
+          });
+          if (cur) wrapped.push(cur);
+        });
+
+        const lineH = fontSize * 1.48;
+        const blockH = wrapped.length * lineH;
+        const centerY = canvas.height / 2;
+        const startY = centerY - blockH / 2 - 20;
+
+        // Top ornament
+        ctx.fillStyle = pal.accent;
+        ctx.font = '44px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('❦', canvas.width / 2, startY - 58);
+
+        // Verses
+        ctx.fillStyle = pal.text;
+        ctx.font = `400 ${fontSize}px "EB Garamond", Georgia, serif`;
+        ctx.textAlign = 'center';
+        wrapped.forEach((ln, i) => {
+          ctx.fillText(ln, canvas.width / 2, startY + i * lineH);
+        });
+
+        // Attribution
+        const attrY = startY + blockH + 54;
+        ctx.fillStyle = pal.accent;
+        ctx.font = '600 32px "EB Garamond", Georgia, serif';
+        ctx.fillText(`— ${author.nome}`, canvas.width / 2, attrY);
+
+        ctx.fillStyle = pal.muted;
+        ctx.font = 'italic 26px "Lora", Georgia, serif';
+        ctx.fillText(`${poem.titulo}`, canvas.width / 2, attrY + 42);
+
+        // Subtle colophon
+        ctx.fillStyle = pal.muted;
+        ctx.font = '500 20px "Inter", sans-serif';
+        ctx.fillText('PASÁRGADA • POESIA CLÁSSICA', canvas.width / 2, canvas.height - 96);
+      }
+
+      function openShareModal() {
+        const opts = buildCardOptions();
+        els.cardExcerptSelect.innerHTML = opts.map((o) => `<option value="${escapeHtml(o.text)}">${escapeHtml(o.label)}</option>`).join('');
+        state.cardTheme = state.theme;
+        document.querySelectorAll('[data-card-theme]').forEach((b) => b.classList.toggle('active', b.dataset.cardTheme === state.cardTheme));
+        els.shareModal.classList.add('open');
+        drawShareCard();
+      }
+
+      function selectPoem(poemId, openMobileReader) {
+        stopSpeech();
+        els.glossPopover.classList.remove('open');
+        state.selectedPoemId = poemId;
+        if (openMobileReader) document.body.classList.add('mobile-reading');
+        renderList();
+        renderReader();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function pickRandomPoem() {
+        if (state.poems.length <= 1) return;
+        const candidates = state.poems.filter((p) => p.id !== state.selectedPoemId);
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        selectPoem(chosen.id, true);
+        showToast(`Poema sorteado: ${chosen.titulo}`);
+      }
+
+      function copyCurrentPoem() {
+        const poem = getPoemById(state.selectedPoemId);
+        const author = getAuthorById(poem.autorId);
+        const formatted = `${poem.titulo}\n— ${author.nome} (${poem.livro}${poem.ano ? `, ${poem.ano}` : ''})\n\n${poem.texto}`;
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = formatted;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Poema copiado');
+          } catch (e) {
+            showToast('Não foi possível copiar');
+          }
+          document.body.removeChild(ta);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(formatted).then(() => showToast('Poema copiado')).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      // Event Listeners
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderList();
+      });
+
+      els.searchClear.addEventListener('click', () => {
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.searchInput.focus();
+        renderList();
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          if (state.activeTab === 'autores') state.selectedAuthorId = null;
+          renderList();
+        });
+      });
+
+      els.trailsBar.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-trail]');
+        if (!chip) return;
+        state.activeTrail = chip.dataset.trail;
+        renderList();
+      });
+
+      els.filterClear.addEventListener('click', () => {
+        state.selectedAuthorId = null;
+        renderList();
+      });
+
+      els.listContainer.addEventListener('click', (e) => {
+        const subBtn = e.target.closest('[data-saved-sub]');
+        if (subBtn) {
+          state.savedSubtab = subBtn.dataset.savedSub;
+          renderList();
+          return;
+        }
+        const poemBtn = e.target.closest('[data-poem-id]');
+        if (poemBtn) {
+          selectPoem(poemBtn.dataset.poemId, true);
+          return;
+        }
+        const authorBtn = e.target.closest('[data-author-select]');
+        if (authorBtn) {
+          state.selectedAuthorId = authorBtn.dataset.authorSelect;
+          state.activeTab = 'poemas';
+          state.activeTrail = 'todos';
+          const authorPoems = state.poems.filter((p) => p.autorId === state.selectedAuthorId);
+          if (authorPoems.length > 0) {
+            state.selectedPoemId = authorPoems[0].id;
+            renderReader();
+          }
+          renderList();
+        }
+      });
+
+      els.poemSheet.addEventListener('click', (e) => {
+        // 1. Glossary word click
+        const glossEl = e.target.closest('.gloss-word');
+        if (glossEl && state.glossaryOn) {
+          e.stopPropagation();
+          const entry = GLOSSARY_NORM[glossEl.dataset.gloss];
+          if (entry) {
+            els.glossPopTerm.textContent = entry.term;
+            els.glossPopDef.textContent = entry.def;
+            const rect = glossEl.getBoundingClientRect();
+            const pop = els.glossPopover;
+            pop.classList.add('open');
+            const left = Math.min(Math.max(12, rect.left), window.innerWidth - 324);
+            const top = rect.bottom + 8 + 120 > window.innerHeight ? Math.max(12, rect.top - 110) : rect.bottom + 8;
+            pop.style.left = `${left}px`;
+            pop.style.top = `${top}px`;
+          }
+          return;
+        }
+
+        // 2. Verse highlight toggle
+        const verseEl = e.target.closest('.verse-line');
+        if (verseEl) {
+          els.glossPopover.classList.remove('open');
+          const idx = Number(verseEl.dataset.verseIdx);
+          const poemId = state.selectedPoemId;
+          const cur = new Set(state.highlights[poemId] || []);
+          if (cur.has(idx)) {
+            cur.delete(idx);
+            verseEl.classList.remove('highlighted');
+            showToast('Grifo removido');
+          } else {
+            cur.add(idx);
+            verseEl.classList.add('highlighted');
+            showToast('Verso salvo no caderno de citações');
+          }
+          if (cur.size > 0) {
+            state.highlights[poemId] = Array.from(cur);
+          } else {
+            delete state.highlights[poemId];
+          }
+          safeWriteStorage(STORAGE_KEYS.highlights, state.highlights);
+          renderList();
+          return;
+        }
+
+        // 3. Prev / Next navigation
+        const navBtn = e.target.closest('[data-nav-poem]');
+        if (navBtn) {
+          selectPoem(navBtn.dataset.navPoem, true);
+          return;
+        }
+
+        // 4. Author link
+        const authorLink = e.target.closest('[data-jump-author]');
+        if (authorLink) {
+          state.selectedAuthorId = authorLink.dataset.jumpAuthor;
+          state.activeTab = 'poemas';
+          state.activeTrail = 'todos';
+          document.body.classList.remove('mobile-reading');
+          renderList();
+          showToast(`Filtrando por ${getAuthorById(state.selectedAuthorId).nome}`);
+        }
+      });
+
+      els.glossPopClose.addEventListener('click', () => els.glossPopover.classList.remove('open'));
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#gloss-popover') && !e.target.closest('.gloss-word')) {
+          els.glossPopover.classList.remove('open');
+        }
+      });
+
+      document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.themeBtn;
+          applyTheme();
+        });
+      });
+
+      els.btnFontDec.addEventListener('click', () => {
+        if (state.fontSizeIdx > 0) { state.fontSizeIdx -= 1; applyFontSize(); }
+      });
+
+      els.btnFontInc.addEventListener('click', () => {
+        if (state.fontSizeIdx < FONT_SIZES.length - 1) { state.fontSizeIdx += 1; applyFontSize(); }
+      });
+
+      els.btnSpacing.addEventListener('click', () => {
+        state.lineHeightIdx = (state.lineHeightIdx + 1) % LINE_HEIGHTS.length;
+        applyLineHeight();
+        showToast(`Entrelinha: ${LINE_HEIGHTS[state.lineHeightIdx].label}`);
+      });
+
+      els.btnSpeak.addEventListener('click', toggleSpeech);
+
+      els.btnGlossary.addEventListener('click', () => {
+        state.glossaryOn = !state.glossaryOn;
+        applyGlossaryToggle();
+        els.glossPopover.classList.remove('open');
+        showToast(state.glossaryOn ? 'Glossário poético ativado' : 'Glossário poético oculto');
+      });
+
+      els.btnFocusMode.addEventListener('click', () => {
+        document.body.classList.add('focus-mode');
+        showToast('Modo Livro ativado');
+      });
+
+      els.btnExitFocus.addEventListener('click', () => {
+        document.body.classList.remove('focus-mode');
+      });
+
+      els.btnFavorite.addEventListener('click', () => {
+        const id = state.selectedPoemId;
+        if (state.favorites.has(id)) {
+          state.favorites.delete(id);
+          showToast('Removido dos favoritos');
+        } else {
+          state.favorites.add(id);
+          showToast('Salvo nos favoritos');
+        }
+        safeWriteStorage(STORAGE_KEYS.favorites, Array.from(state.favorites));
+        renderList();
+        renderReader();
+      });
+
+      els.btnCopy.addEventListener('click', copyCurrentPoem);
+      els.btnRandom.addEventListener('click', pickRandomPoem);
+      els.btnMobileBack.addEventListener('click', () => {
+        stopSpeech();
+        document.body.classList.remove('mobile-reading');
+      });
+
+      // Share Card Modal
+      els.btnShareCard.addEventListener('click', openShareModal);
+      els.btnCloseShare.addEventListener('click', () => els.shareModal.classList.remove('open'));
+      els.shareModal.addEventListener('click', (e) => { if (e.target === els.shareModal) els.shareModal.classList.remove('open'); });
+      els.cardExcerptSelect.addEventListener('change', drawShareCard);
+
+      document.querySelectorAll('[data-card-ratio]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cardRatio = btn.dataset.cardRatio;
+          document.querySelectorAll('[data-card-ratio]').forEach((b) => b.classList.toggle('active', b === btn));
+          drawShareCard();
+        });
+      });
+
+      document.querySelectorAll('[data-card-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cardTheme = btn.dataset.cardTheme;
+          document.querySelectorAll('[data-card-theme]').forEach((b) => b.classList.toggle('active', b === btn));
+          drawShareCard();
+        });
+      });
+
+      els.btnDownloadCard.addEventListener('click', () => {
+        const poem = getPoemById(state.selectedPoemId);
+        const link = document.createElement('a');
+        link.download = `pasargada-${slugify(poem.titulo)}.png`;
+        link.href = els.shareCanvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Cartão baixado em PNG');
+      });
+
+      els.btnNativeShare.addEventListener('click', () => {
+        const poem = getPoemById(state.selectedPoemId);
+        const author = getAuthorById(poem.autorId);
+        if (navigator.share && els.shareCanvas.toBlob) {
+          els.shareCanvas.toBlob(async (blob) => {
+            if (!blob) return;
+            const file = new File([blob], `pasargada-${slugify(poem.titulo)}.png`, { type: 'image/png' });
+            try {
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: poem.titulo, text: `${poem.titulo} — ${author.nome}`, files: [file] });
+              } else {
+                await navigator.share({ title: poem.titulo, text: `${els.cardExcerptSelect.value}\n\n— ${author.nome} (${poem.titulo})` });
+              }
+            } catch (e) {
+              // User cancelled
+            }
+          }, 'image/png');
+        } else {
+          els.btnDownloadCard.click();
+        }
+      });
+
+      // Data Modal
+      els.btnDataModal.addEventListener('click', () => els.dataModal.classList.add('open'));
+      els.btnCloseModal.addEventListener('click', () => els.dataModal.classList.remove('open'));
+      els.dataModal.addEventListener('click', (e) => { if (e.target === els.dataModal) els.dataModal.classList.remove('open'); });
+      els.btnImportJson.addEventListener('click', () => els.jsonFileInput.click());
+
+      els.jsonFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '[]'));
+            const added = mergeExternalPoems(Array.isArray(parsed) ? parsed : [parsed], true);
+            renderList();
+            renderReader();
+            els.dataModal.classList.remove('open');
+            showToast(added > 0 ? `${added} poema(s) importado(s)` : 'Nenhum poema novo encontrado');
+          } catch (err) {
+            showToast('Arquivo JSON inválido');
+          }
+          els.jsonFileInput.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      els.btnImportPaste.addEventListener('click', () => {
+        const raw = els.jsonPasteInput.value.trim();
+        if (!raw) { showToast('Cole o JSON antes de importar'); return; }
+        try {
+          const parsed = JSON.parse(raw);
+          const added = mergeExternalPoems(Array.isArray(parsed) ? parsed : [parsed], true);
+          renderList();
+          renderReader();
+          els.jsonPasteInput.value = '';
+          els.dataModal.classList.remove('open');
+          showToast(added > 0 ? `${added} poema(s) importado(s)` : 'Nenhum poema novo encontrado');
+        } catch (err) {
+          showToast('Conteúdo JSON inválido');
+        }
+      });
+
+      els.btnExportBackup.addEventListener('click', () => {
+        const payload = {
+          app: 'Pasárgada',
+          exportado_em: new Date().toISOString(),
+          favoritos: Array.from(state.favorites),
+          versos_grifados: state.highlights,
+          anotacoes: state.notes
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pasargada-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup baixado (pasargada-backup.json)');
+      });
+
+      
+      async function loadCatalogJson() {
+        try {
+          const resp = await fetch('./poemas.json');
+          if (!resp.ok) return;
+          const data = await resp.json();
+          if (Array.isArray(data) && data.length > 0) {
+            mergeExternalPoems(data, false);
+            renderList();
+            renderReader();
+          }
+        } catch (err) {}
+      }
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+      loadCatalogJson();
+
+      // Initialize
+      applyTheme();
+      applyFontSize();
+      applyLineHeight();
+      applyGlossaryToggle();
+      renderList();
+      renderReader();
+    })();
+  </script>
+</body>
+</html>
