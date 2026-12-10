@@ -1,0 +1,158 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '../..');
+const PORT = Number(process.env.PORT || 4173);
+const PREFIX = '/pasargada';
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
+};
+
+let state = {
+  offline: false,
+  variants: new Set()
+};
+
+function applyVariants(relPath, buf) {
+  if (relPath === 'sw.js' && state.variants.has('sw-bump')) {
+    const txt = buf.toString('utf8').replace("'pasargada-v4'", "'pasargada-v4-teste2'");
+    return Buffer.from(txt, 'utf8');
+  }
+
+  if (relPath === 'index.html' && state.variants.has('index-b')) {
+    const txt = buf.toString('utf8').replace('<head>', '<head>\n  <meta name="pasargada-test-build" content="B" />');
+    return Buffer.from(txt, 'utf8');
+  }
+
+  if (
+    relPath === 'poemas.json' &&
+    (state.variants.has('catalog-shift') ||
+      state.variants.has('catalog-retitle') ||
+      state.variants.has('catalog-inject') ||
+      state.variants.has('catalog-marker'))
+  ) {
+    const data = JSON.parse(buf.toString('utf8'));
+    const target = data.find(
+      (r) => r.autor === 'Luís de Camões' && r.titulo === 'A chaga que, Senhora, me fizestes'
+    );
+    if (target) {
+      if (state.variants.has('catalog-shift')) {
+        target.texto = `Verso fictício inserido para teste\n${target.texto}`;
+      }
+      if (state.variants.has('catalog-retitle')) {
+        target.titulo = 'A chaga que, Senhora, me fizestes (revisado)';
+      }
+    }
+    if (state.variants.has('catalog-inject')) {
+      data.push({
+        autor: 'Autor Fictício de Teste',
+        datas: '1900–1950',
+        pais: 'Brasil',
+        movimento_literario: 'FICTÍCIO — dado de teste',
+        biografia: 'FICTÍCIO — dado de teste para sombreamento.',
+        livro: 'Livro Fictício',
+        ano: 1930,
+        titulo: 'Poema Fictício Sombreado',
+        texto: 'Texto do catálogo (versão nova).\nSegunda linha.',
+        fonte_url: 'https://example.invalid/ficticio'
+      });
+    }
+    if (state.variants.has('catalog-marker')) {
+      data.push({
+        autor: 'Autor Fictício de Teste',
+        datas: '1900–1950',
+        pais: 'Brasil',
+        movimento_literario: 'FICTÍCIO — dado de teste',
+        biografia: 'FICTÍCIO — dado de teste para marcador.',
+        livro: 'Livro Fictício',
+        ano: 1930,
+        titulo: 'Marcador de Catálogo B',
+        texto: 'Verso marcador B.\nSegunda linha.',
+        fonte_url: 'https://example.invalid/marcador-b'
+      });
+    }
+    return Buffer.from(JSON.stringify(data), 'utf8');
+  }
+
+  return buf;
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || '/', `http://localhost:${PORT}`);
+
+  if (url.pathname === '/__test/reset') {
+    state.offline = false;
+    state.variants = new Set();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true, offline: state.offline, variants: [] }));
+    return;
+  }
+
+  if (url.pathname === '/__test/state') {
+    if (url.searchParams.has('offline')) {
+      state.offline = url.searchParams.get('offline') === '1';
+    }
+    if (url.searchParams.has('variants')) {
+      const raw = url.searchParams.get('variants') || '';
+      state.variants = new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true, offline: state.offline, variants: Array.from(state.variants) }));
+    return;
+  }
+
+  if (!url.pathname.startsWith(PREFIX)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+    return;
+  }
+
+  if (state.offline) {
+    req.socket.destroy();
+    return;
+  }
+
+  let subPath = url.pathname.slice(PREFIX.length);
+  if (subPath === '' || subPath === '/') {
+    subPath = '/index.html';
+  }
+  const relPath = subPath.replace(/^\/+/, '');
+  const fullPath = path.resolve(REPO_ROOT, relPath);
+
+  if (!fullPath.startsWith(REPO_ROOT + path.sep) || relPath.startsWith('.git')) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+
+  fs.readFile(fullPath, (err, buf) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end('Not found');
+      return;
+    }
+    const ext = path.extname(fullPath).toLowerCase();
+    const mime = MIME_TYPES[ext] || 'application/octet-stream';
+    const out = applyVariants(relPath.replace(/\\/g, '/'), buf);
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Cache-Control': 'no-cache'
+    });
+    res.end(out);
+  });
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`Pasargada test server listening on http://localhost:${PORT}${PREFIX}/`);
+});

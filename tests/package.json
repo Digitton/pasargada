@@ -1,0 +1,13 @@
+{
+  "name": "pasargada-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "audit": "node audit/catalog-audit.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "axe-core": "4.14.1"
+  }
+}
