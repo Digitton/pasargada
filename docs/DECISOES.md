@@ -38,6 +38,7 @@
   2. Baixar binário Chromium dedicado via `playwright install`: duplicaria ~150+ MiB de navegador e não estava autorizado.
   3. `@playwright/test@1.65.2` + `axe-core@4.14.1` como `devDependencies` isoladas em `tests/`, utilizando o Google Chrome já instalado no host (`channel: 'chrome'`) e servidor Node puro (`tests/server/serve.mjs`) sem dependências externas.
 - **Decisão:** Adotar a alternativa 3 para a suíte de referência da Onda 00, mantendo zero dependências de runtime na aplicação e nenhum arquivo de teste referenciado por `index.html` ou `sw.js`.
+- **Status:** **Aprovada** pelo responsável em 2026-12-10. `tests/` permanece no repositório principal exclusivamente com dados fictícios e sem informações sensíveis.
 - **Consequências e aviso operacional:** O repositório fica reproduzível localmente via `cd tests && npm ci && npm run audit && npx playwright test` (desde que Chrome esteja instalado). **Atenção para publicação:** como o GitHub Pages publica a partir da raiz do branch `main`, se a branch contendo `tests/` for integrada à `main`, os arquivos commitados em `tests/` (exceto `node_modules/` e `output/`, ignorados no `.gitignore`) ficarão acessíveis publicamente via HTTP sob `/pasargada/tests/...`, embora não sejam carregados pela PWA. O responsável deverá decidir antes do merge à `main` se mantém `tests/` no repositório ou se configura exclusão/fluxo separado de publicação.
 
 ## D007 — Cópias fiéis de `PLANO-DIRETOR.md` e `VISAO-DO-PROJETO.md` em `docs/`
@@ -50,4 +51,33 @@
 - **Data:** 2026-12-10
 - **Contexto:** Na Onda 00 é proibido corrigir o código de produção, mas é obrigatório comprovar e tornar reproduzíveis os achados antes da Onda 01.
 - **Decisão:** Adotar duas marcas nos testes E2E: `@baseline` (comportamento vigente sadio que deve permanecer verde em todas as ondas) e `@achado-Pxx`/`@achado-Nxx` (testes de caracterização que afirmam o comportamento defeituoso atual na Onda 00 e serão intencionalmente invertidos nas subcampanhas da Onda 01+ quando cada problema for corrigido).
+- **Status:** **Mantida** em 2026-12-10.
 - **Consequências:** A suíte inteira roda verde (100% pass) na Onda 00 como linha de base verificável e fornece critério objetivo de inversão para o aceite da Onda 01.
+
+## D009 — Alteração da sequência da Onda 01 para `1A → 1C → 1B → 1D`
+- **Data:** 2026-12-10
+- **Contexto:** Revisão das dependências entre proteção de dados, offline/cache, curadoria editorial e acessibilidade após a Onda 00.
+- **Decisão:** Alterar a sequência planejada da Onda 01 para **`1A → 1C → 1B → 1D`** (substituindo a ordem anterior `1A → 1B → 1C → 1D` de `PLANO-ONDA-01.md`).
+- **Consequências:** Protegem-se primeiro os dados pessoais (`1A`), depois estabiliza-se o offline/Service Worker (`1C`) enquanto ocorre a revisão editorial necessária para consolidar o catálogo e migrar os IDs (`1B`), encerrando a onda com acessibilidade e contraste (`1D`).
+
+## D010 — Antecipação da correção isolada de caches alheios (`P06`) antes de publicar em produção
+- **Data:** 2026-12-10
+- **Contexto:** Em `sw.js`, a ativação exclui todos os caches da origem `digitton.github.io` diferentes de `CACHE_NAME`. A subcampanha `1A` não altera `sw.js`.
+- **Decisão:** Antecipar a correção isolada da exclusão indevida de caches de outros aplicativos na mesma origem antes da próxima publicação de produção (seja por micro-subcampanha `1C-P06` com autorização própria, seja executando `1C` antes de qualquer publicação).
+- **Consequências:** Nenhuma entrega da `1A` deve ser publicada em produção no GitHub Pages sem que a correção isolada de `P06` esteja aplicada ou acompanhada.
+
+## D011 — Alocação definitiva de `P14`, `N08`, `N13` e `P10`
+- **Data:** 2026-12-10
+- **Contexto:** Definição de escopo para os achados com alocação pendente ao fim da Onda 00.
+- **Decisão:**
+  - Manter `P14` (retomar última leitura) na Onda 04 (`B042`).
+  - Incluir `N08` (revisão de `orientation` e ícones `maskable` em `manifest.json`) na subcampanha `1C`.
+  - Manter `N13` na subcampanha `1D`, exigindo testes de contraste nos três temas (`sepia`, `claro`, `escuro`).
+  - Coordenar `P10` (preservação de indentação dos versos) com a migração textual da `1B` e a curadoria da Onda 03 (`B032`).
+- **Consequências:** Escopos das subcampanhas `1A–1D` ficam delimitados sem sobreposição ou antecipação indevida.
+
+## D012 — Política de revisão editorial para obras e biografias divergentes (`P02`, `N11`)
+- **Data:** 2026-12-10
+- **Contexto:** Os três poemas sobrepostos entre `BUILTIN_POEMS` e `poemas.json` (*Canção do Exílio*, *A Carolina*, *Acrobata da Dor*) e as 11 biografias coincidentes apresentam divergências textuais e estróficas.
+- **Decisão:** Não selecionar automaticamente nem as versões embutidas nem as versões de `poemas.json`. Realizar comparação editorial documentada das três obras e revisão factual das onze biografias divergentes durante a subcampanha `1B` (e continuidade na Onda 03), adotando edições textuais verificáveis que preservem grafia, pontuação, estrofes e atribuição.
+- **Consequências:** A `1B` exige etapa explícita de confronto e registro das fontes antes de consolidar a fonte única em `poemas.json`.

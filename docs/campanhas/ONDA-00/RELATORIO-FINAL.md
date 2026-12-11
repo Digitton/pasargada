@@ -9,7 +9,7 @@ A **Onda 00 — Consolidação e Auditoria** do projeto Pasárgada foi concluíd
 - **Nenhum push para o remoto, merge em `main` ou publicação foi realizado.**
 - **A Onda 01 não foi iniciada**, aguardando revisão e autorização do responsável.
 
-Todos os 14 achados preliminares (`P01–P14`) foram auditados com evidências reproduzíveis e 13 novos achados (`N01–N13`) foram documentados. A suíte de referência (`npm run audit` + `23` testes Playwright E2E) foi executada duas vezes consecutivas após a versão final dos scripts com **23/23 aprovações** em ambas as passagens (`44,0s` e `40,2s`).
+Todos os 14 achados preliminares (`P01–P14`) foram auditados com evidências reproduzíveis e 13 novos achados (`N01–N13`) foram documentados. Após a versão final dos scripts, foram realizadas duas execuções consecutivas da suíte de referência (`npm run audit` + `23` testes Playwright E2E) com resultados idênticos (**23/23 aprovações** em `44,0s` e `40,2s`), confirmadas por novas execuções na Onda 00-R (`23/23` em `38,6s`) e no encerramento (`23/23` em `33,9s`).
 
 ## 2. Identificação Git e Inventário de Arquivos Criados
 
@@ -44,7 +44,7 @@ Todos os 14 achados preliminares (`P01–P14`) foram auditados com evidências r
 |---|---|---|
 | `npm run audit` | Sucesso (`0`) | 320 catálogo, 13 embutidos, 3 sobreposições, 330 união, 18 autores, 0 recuos, 40 sem ano, 249 sem linha em branco entre estrofes, contraste `--text-muted` `< 4,5:1` nos 3 temas |
 | `npx playwright test` (Passagem 1 final) | **23/23 passou** (`44,0s`) | Zero falhas, zero pulos; Google Chrome `158.0.8127.109` |
-| `npx playwright test` (Passagem 2 final) | **23/23 passou** (`40,2s`) | Repetibilidade 100% confirmada |
+| `npx playwright test` (Passagem 2 final) | **23/23 passou** (`40,2s`) | Resultado idêntico ao da passagem 1 (23/23) |
 | Comparação SHA-256 com `https://digitton.github.io/pasargada/` | Idêntico (4/4 arquivos) | `index.html`, `sw.js`, `manifest.json`, `poemas.json` publicados correspondem a `HEAD` |
 
 ## 4. Resumo de Status dos Achados (`P01–P14` e `N01–N13`)
@@ -117,3 +117,11 @@ tests/server/serve.mjs
 git log --oneline main..onda-00/consolidacao-auditoria
 git diff main...onda-00/consolidacao-auditoria
 ```
+
+## 7. Onda 00-R — Verificações Pré-publicação e Bloqueio de Push
+
+Em 2026-12-10, antes da publicação da branch para revisão independente, foram verificados: `git fsck --no-dangling` sem erros; ausência de alterações em produção; ausência de `node_modules/`, `output/`, `test-results/` e `playwright-report/` no índice Git; ausência de credenciais, segredos ou caminhos absolutos locais no diff; árvore de trabalho limpa; e reexecução integral da auditoria e dos `23/23` testes Playwright (`38,6s`). O comando `git push -u origin onda-00/consolidacao-auditoria` foi bloqueado por **HTTP 403** (`remote: Permission to Digitton/pasargada.git denied to geapaufmt`), permanecendo a branch e `main` inalteradas no remoto.
+
+## 8. Encerramento da Onda 00
+
+Onda 00 **aceita documentalmente** (revisão independente do ChatGPT: conferência dos **44** itens efetivos do backlog com o Plano Diretor e integridade SHA-256 de [PLANO-DIRETOR.md](../../PLANO-DIRETOR.md) e [VISAO-DO-PROJETO.md](../../VISAO-DO-PROJETO.md)) e **validada pelo executor** mediante nova execução da auditoria estática e da suíte Playwright em `2026-12-11` (**23/23 aprovações**, `33,9s`). Ressalva explícita: os scripts de teste em `tests/` e sua execução **não** foram auditados independentemente pelo ChatGPT.
