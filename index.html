@@ -956,6 +956,11 @@
       color: var(--text-muted);
     }
 
+    .notes-status.is-error {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
     .notes-textarea {
       width: 100%;
       min-height: 86px;
@@ -972,7 +977,22 @@
     }
 
     .notes-textarea:focus { border-color: var(--accent); }
-    .notes-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+    .notes-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+    .notes-recovery-banner {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-page);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
 
     .text-btn {
       font-family: 'Inter', system-ui, sans-serif;
@@ -1203,6 +1223,109 @@
     }
 
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .toast.toast-error {
+      background-color: var(--accent);
+      color: #FAF6EC;
+      white-space: normal;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      border-radius: 12px;
+    }
+
+    [data-theme="escuro"] .toast.toast-error { color: #171513; }
+
+    .storage-alert {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 84;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1.5px solid var(--accent);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      box-shadow: var(--shadow);
+      max-width: calc(100vw - 24px);
+    }
+
+    .storage-alert.visible { display: flex; }
+
+    .data-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .data-summary-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .data-summary-item strong {
+      display: block;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .restore-preview, .conflict-item, .personal-poem-item, .removed-poem-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .personal-poem-item, .removed-poem-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .msg-ok, .msg-error, .msg-warn {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .msg-ok.visible, .msg-error.visible, .msg-warn.visible { display: block; }
+    .msg-ok { background-color: var(--bg-page); border: 1px solid var(--border-strong); color: var(--text-primary); }
+    .msg-error { background-color: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); font-weight: 500; }
+    .msg-warn { background-color: var(--highlight-bg); border: 1px solid var(--border-strong); color: var(--text-primary); }
+
+    .checkbox-row, .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--text-primary);
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
+    .is-hidden { display: none !important; }
 
     @media (max-width: 880px) {
       .topbar { padding: 10px 14px; }
@@ -1465,6 +1588,11 @@
     </div>
   </div>
 
+  <div id="storage-alert" class="storage-alert" role="alert" aria-live="assertive">
+    <span id="storage-alert-text"></span>
+    <button type="button" id="btn-storage-alert-details" class="update-btn">Ver detalhes</button>
+  </div>
+
   <div id="update-banner" class="update-banner" role="status" aria-live="polite">
     <span>Nova versão ou acervo disponível</span>
     <button type="button" id="btn-apply-update" class="update-btn">Atualizar agora</button>
@@ -1474,6 +1602,8 @@
 
   <script>
     (function () {
+      const APP_VERSION = '0.3.0';
+      const BACKUP_SCHEMA_VERSION = 2;
       const STORAGE_KEYS = {
         theme: 'pasargada_theme_v2',
         fontSizeIdx: 'pasargada_fontsize_v2',
@@ -1484,6 +1614,33 @@
         highlights: 'pasargada_highlights_v2',
         customPoems: 'pasargada_custom_poems_v1'
       };
+      const AUX_KEYS = {
+        conflicts: 'pasargada_conflicts_v1',
+        quarantine: 'pasargada_quarantine_v1',
+        journal: 'pasargada_restore_journal_v1',
+        removedPoems: 'pasargada_removed_poems_v1',
+        probe: 'pasargada__probe'
+      };
+      const TAB_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+      const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+      const POEM_WHITELIST_KEYS = ['autor', 'titulo', 'texto', 'datas', 'pais', 'movimento_literario', 'biografia', 'livro', 'ano', 'fonte_url'];
+      const MAX_LIST_LEN = 10000;
+      const MAX_POEMS_LIST = 2000;
+      const MAX_NOTE_LEN = 100000;
+      const MAX_BACKUP_BYTES = 5000000;
+      const RESTORE_ORDER = [
+        STORAGE_KEYS.favorites,
+        STORAGE_KEYS.highlights,
+        STORAGE_KEYS.notes,
+        AUX_KEYS.conflicts,
+        AUX_KEYS.quarantine,
+        STORAGE_KEYS.customPoems,
+        STORAGE_KEYS.theme,
+        STORAGE_KEYS.fontSizeIdx,
+        STORAGE_KEYS.lineHeightIdx,
+        STORAGE_KEYS.glossaryOn
+      ];
 
       const FONT_SIZES = [17, 19, 21, 24, 27];
       const LINE_HEIGHTS = [
@@ -1495,20 +1652,440 @@
       const GLOSSARY_MAP = {"abrolhos": "Espinhos ou obstáculos difíceis; metaforicamente, sofrimentos e percalços da vida.", "afã": "Desejo ardente, ânsia intensa ou esforço cansativo.", "almo": "Que alimenta, vivifica ou consola; puro, benfazejo, sublime.", "amavios": "Feitiços de amor, filtros mágicos ou encantamentos sedutores.", "apojadura": "Abundância, plenitude de líquido que transborda.", "arcarias": "Conjunto de arcos arquitetônicos, comuns em claustros e conventos.", "aríete": "Antiga máquina de guerra usada para derrubar muralhas.", "arlequinal": "Relativo a arlequim; feito de retalhos, contrastes, cores e ambiguidades.", "asceta": "Pessoa dedicada à vida austera, espiritual e de renúncia material.", "aziago": "De mau agouro, infeliz, marcado por presságio funesto.", "bulcão": "Nuvem espessa e escura que anuncia tempestade; turbilhão.", "cálido": "Quente, ardente, inflamado.", "cândidas": "Brancas, puras, inocentes.", "cândido": "Branco, puro, ingênuo.", "carpir": "Lamentar com pranto, chorar dolorosamente.", "cicia": "Sussurra suavemente, como o vento passando entre as folhas.", "cismar": "Pensar profundamente, devanear em silêncio e recolhimento.", "clausura": "Recolhimento fechado em convento; isolamento.", "corola": "Conjunto de pétalas de uma flor.", "cresta": "Queima superficialmente, resseca pelo calor intenso.", "derradeiro": "Último, final.", "desatina": "Faz perder o tino ou a razão; enlouquece, perturba.", "dixe": "Pequeno enfeite, berloque ou joia singela.", "ebúrnea": "Da cor ou aparência do marfim; alvíssima.", "epigênesis": "Termo biológico usado por Augusto dos Anjos para designar o desenvolvimento progressivo da vida desde a origem.", "escarcéus": "Ondas grandes e revoltas no mar agitado.", "estertor": "Respiração ofegante e agônica, próxima da morte.", "estro": "Inspiração poética, entusiasmo criador.", "estuoso": "Fervilhante, impetuoso, agitado como mar revolto.", "etéreo": "Relativo ao céu; sutil, puro, quase imaterial.", "fagueiro": "Carinhoso, meigo, suave, acolhedor.", "falerno": "Famoso vinho da Antiguidade romana, muito celebrado por Horácio.", "ferina": "Feroz, cruel, própria de fera.", "gavroche": "Menino de rua travesso e corajoso (referência ao personagem de Victor Hugo).", "harpejo": "Som suave dedilhado em harpa ou instrumento de cordas.", "ignotos": "Desconhecidos, misteriosos, ocultos.", "inorgânica": "Sem vida orgânica; mineral, fria e inerte.", "lânguido": "Mole, frouxo, tomado de doce cansaço ou melancolia.", "lânguida": "Tomada de doce cansaço, abatimento suave ou melancolia.", "látego": "Chicote de couro; instrumento de açoite.", "ledo": "Alegre, contente, risonho.", "lida": "Trabalho árduo, esforço contínuo, labuta.", "lívidos": "Pálidos, arroxeados, sem cor de vida.", "louçã": "Viçosa, florida, graciosa e bela.", "macerado": "Amolecido pelo sofrimento, desgastado pela dor ou penitência.", "malferidos": "Gravemente feridos, magoados.", "merencório": "Melancólico, sombrio, tristonho.", "mortalha": "Pano branco em que se envolve um cadáver para sepultamento.", "nênias": "Cantos fúnebres de lamentação pelos mortos.", "óbolo": "Pequena moeda antiga; esmola modesta.", "pálio": "Dossel ou manto solene usado em procissões; imagem poética do céu estrelado.", "pélago": "Mar alto, oceano profundo e imenso.", "procela": "Tempestade violenta no mar.", "rutilância": "Brilho intenso, resplendor cintilante.", "sólio": "Trono elevado, assento real.", "soturno": "Sombrio, taciturno, escuro e melancólico.", "sudário": "Lençol fúnebre que cobre o corpo de um morto.", "tálamo": "Leito nupcial.", "tugúrio": "Cabana pobre, morada muito humilde.", "tresloucado": "Fora de si, exaltado, tomado de loucura amorosa.", "vórtice": "Redemoinho, turbilhão que arrasta para o centro."};
       const BUILTIN_POEMS = [{"autor": "Luís de Camões", "datas": "1524–1580", "pais": "Portugal", "movimento_literario": "Classicismo", "biografia": "Maior poeta da língua portuguesa, autor da epopeia Os Lusíadas e de uma extensa lírica reunida postumamente nas Rimas (1595).", "livro": "Rimas", "ano": 1595, "titulo": "Amor é fogo que arde sem se ver", "texto": "Amor é fogo que arde sem se ver;\nÉ ferida que dói, e não se sente;\nÉ um contentamento descontente;\nÉ dor que desatina sem doer;\n\nÉ um não querer mais que bem querer;\nÉ um andar solitário entre a gente;\nÉ nunca contentar-se de contente;\nÉ um cuidar que ganha em se perder;\n\nÉ querer estar preso por vontade;\nÉ servir a quem vence, o vencedor;\nÉ ter com quem nos mata, lealdade.\n\nMas como causar pode seu favor\nNos corações humanos amizade,\nSe tão contrário a si é o mesmo Amor?"}, {"autor": "Bocage", "datas": "1765–1805", "pais": "Portugal", "movimento_literario": "Arcadismo", "biografia": "Manuel Maria Barbosa du Bocage, nascido em Setúbal, foi mestre do soneto lírico e satírico, anunciando a sensibilidade pré-romântica em Portugal.", "livro": "Rimas", "ano": 1805, "titulo": "Já Bocage não sou!... À cova escura", "texto": "Já Bocage não sou!... À cova escura\nMeu estro vai parar desfeito em vento...\nEu aos Céus ultrajei! O meu tormento\nLeve me torne sempre a terra dura.\n\nConheço agora já quão vã figura\nEm prosa e verso fez meu louco intento.\nMusa!... Tivera algum merecimento,\nSe um raio de razão seguisse, pura!\n\nEu me arrependo; a língua quase fria\nBrade em alto pregão à mocidade,\nQue atrás do som fantástico corria:\n\n\"Outro aretino fui... A santidade\nManchei... Oh!, se me creste, gente ímpia,\nRasga meus versos, crê na Eternidade!\""}, {"autor": "Gonçalves Dias", "datas": "1823–1864", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta maranhense da primeira geração romântica, autor de Primeiros Cantos (1846) e referência da lírica indianista e nacional.", "livro": "Primeiros Cantos", "ano": 1846, "titulo": "Canção do Exílio", "texto": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\nAs aves, que aqui gorjeiam,\nNão gorjeiam como lá.\n\nNosso céu tem mais estrelas,\nNossas várzeas têm mais flores,\nNossos bosques têm mais vida,\nNossa vida mais amores.\n\nEm cismar, sozinho, à noite,\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nMinha terra tem primores,\nQue tais não encontro eu cá;\nEm cismar — sozinho, à noite —\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nNão permita Deus que eu morra,\nSem que eu volte para lá;\nSem que desfrute os primores\nQue não encontro por cá;\nSem qu'inda aviste as palmeiras,\nOnde canta o Sabiá."}, {"autor": "Álvares de Azevedo", "datas": "1831–1852", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta paulistano da segunda geração romântica brasileira, autor de Lira dos Vinte Anos, marcado pela melancolia, ironia e imaginação noturna.", "livro": "Obras de Manoel Antonio Alvares de Azevedo", "ano": 1862, "titulo": "Se eu morresse amanhã", "texto": "Se eu morresse amanhã, viria ao menos\nFechar meus olhos minha triste irmã;\nMinha mãe de saudades morreria,\nSe eu morresse amanhã!\n\nQuanta glória pressinto em meu futuro!\nQue aurora de porvir e que manhã!\nEu perdera chorando essas coroas,\nSe eu morresse amanhã!\n\nQue sol! que céu azul! que doce n'alva\nAcorda a natureza mais louçã!\nNão me batera tanto amor no peito,\nSe eu morresse amanhã!\n\nMas essa dor da vida que devora\nA ânsia de glória, o dolorido afã...\nA dor no peito emudecera ao menos,\nSe eu morresse amanhã!"}, {"autor": "Castro Alves", "datas": "1847–1871", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta baiano da terceira geração romântica, autor de Espumas Flutuantes (1870), conhecido pelo lirismo apaixonado e pela poesia abolicionista.", "livro": "Espumas Flutuantes", "ano": 1870, "titulo": "Adormecida", "texto": "Uma noite eu me lembro... Ela dormia\nNuma rede encostada molemente...\nQuase aberto o roupão... solto o cabelo\nE o pé descalço do tapete rente.\n\n'Stava aberta a janela. Um cheiro agreste\nExalavam as silvas da campina...\nE ao longe, num pedaço do horizonte,\nVia-se a noite plácida e divina.\n\nDe um jasmineiro os galhos encurvados,\nIndiscretos entravam pela sala,\nE de leve oscilando ao tom das auras\nIam na face trêmulos — beijá-la.\n\nEra um quadro celeste!... A cada afago\nMesmo em sonhos a moça estremecia...\nQuando ela serenava... a flor beijava-a...\nQuando ela ia beijar-lhe... a flor fugia...\n\nDir-se-ia que naquele doce instante\nBrincavam duas cândidas crianças...\nA brisa, que agitava as folhas verdes,\nFazia-lhe ondear as negras tranças!\n\nE o ramo ora chegava, ora afastava-se...\nMas quando a via despeitada a meio,\nP'ra não zangá-la... sacudia alegre\nUma chuva de pétalas no seio...\n\nEu, fitando esta cena, repetia\nNaquela noite lânguida e sentida:\n\"Ó flor! — tu és a virgem das campinas!\n\"Virgem! tu és a flor da minha vida!...\""}, {"autor": "Machado de Assis", "datas": "1839–1908", "pais": "Brasil", "movimento_literario": "Realismo", "biografia": "Romancista, contista e poeta carioca, fundador da Academia Brasileira de Letras, cuja poesia une contensão clássica e delicadeza afetiva.", "livro": "Relíquias de Casa Velha", "ano": 1906, "titulo": "A Carolina", "texto": "Querida, ao pé do leito derradeiro\nEm que descansas dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.\n\nPulsa-lhe aquele afeto verdadeiro\nQue, a despeito de toda humana lida,\nFez a nossa existência apetecida\nE num recanto pôs um mundo inteiro.\n\nTrago-te flores, — restos arrancados\nDa terra que nos viu passar unidos\nE ora mortos nos deixa e separados.\n\nQue eu, se tenho nos olhos malferidos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos."}, {"autor": "Olavo Bilac", "datas": "1865–1918", "pais": "Brasil", "movimento_literario": "Parnasianismo", "biografia": "Poeta carioca e principal expoente do Parnasianismo brasileiro, autor de Poesias (1888), celebrado pelo apuro métrico e sonoro.", "livro": "Poesias", "ano": 1888, "titulo": "Via Láctea (Soneto XIII)", "texto": "\"Ora (direis) ouvir estrelas! Certo\nPerdeste o senso!\" E eu vos direi, no entanto,\nQue, para ouvi-las, muita vez desperto\nE abro as janelas, pálido de espanto...\n\nE conversamos toda a noite, enquanto\nA via-láctea, como um pálio aberto,\nCintila. E, ao vir do sol, saudoso e em pranto,\nInda as procuro pelo céu deserto.\n\nDireis agora: \"Tresloucado amigo!\nQue conversas com elas? Que sentido\nTem o que dizem, quando estão contigo?\"\n\nE eu vos direi: \"Amai para entendê-las!\nPois só quem ama pode ter ouvido\nCapaz de ouvir e de entender estrelas.\""}, {"autor": "Cruz e Sousa", "datas": "1861–1898", "pais": "Brasil", "movimento_literario": "Simbolismo", "biografia": "Poeta catarinense e principal nome do Simbolismo brasileiro, autor de Broquéis (1893), destacando-se pela musicalidade e intensidade espiritual.", "livro": "Broquéis", "ano": 1893, "titulo": "Acrobata da Dor", "texto": "Gargalha, ri, num riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, num riso absurdo, inflado\nDe uma ironia e de uma dor violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPedem-te bis e um bis não se despreza!\nVamos! retesa os músculos, retesa\nNessas macabras piruetas d'aço...\n\nE embora caias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristíssimo palhaço."}, {"autor": "Augusto dos Anjos", "datas": "1884–1914", "pais": "Brasil", "movimento_literario": "Pré-Modernismo", "biografia": "Poeta paraibano autor de Eu (1912), célebre por fundir vocabulário científico, angústia existencial e rigor formal.", "livro": "Eu", "ano": 1912, "titulo": "Psicologia de um vencido", "texto": "Eu, filho do carbono e do amoníaco,\nMonstro de escuridão e rutilância,\nSofro, desde a epigênesis da infância,\nA influência má dos signos do zodíaco.\n\nProfundissimamente hipocondríaco,\nEste ambiente me causa repugnância...\nSobe-me à boca uma ânsia análoga à ânsia\nQue se escapa da boca de um cardíaco.\n\nJá o verme — este operário das ruínas —\nQue o sangue podre das carnificinas\nCome, e à vida em geral declara guerra,\n\nAnda a espreitar meus olhos para roê-los,\nE há de deixar-me apenas os cabelos,\nNa frialdade inorgânica da terra!"}, {"autor": "Florbela Espanca", "datas": "1894–1930", "pais": "Portugal", "movimento_literario": "Pós-Simbolismo / Modernismo", "biografia": "Poetisa alentejana nascida em Vila Viçosa, reconhecida pela força confessional e perfeição formal de seus sonetos.", "livro": "Livro de Sóror Saudade", "ano": 1923, "titulo": "Fanatismo", "texto": "Minh'alma, de sonhar-te, anda perdida.\nMeus olhos andam cegos de te ver.\nNão és sequer razão do meu viver,\nPois que tu és já toda a minha vida!\n\nNão vejo nada assim enlouquecida...\nPasso no mundo, meu Amor, a ler\nNo misterioso livro do teu ser\nA mesma história tantas vezes lida!...\n\n\"Tudo no mundo é frágil, tudo passa...\"\nQuando me dizem isto, toda a graça\nDuma boca divina fala em mim!\n\nE, olhos postos em ti, digo de rastros:\n\"Ah! podem voar mundos, morrer astros,\nQue tu és como Deus: princípio e fim!...\""}, {"autor": "Fernando Pessoa", "datas": "1888–1935", "pais": "Portugal", "movimento_literario": "Modernismo", "biografia": "Poeta lisboeta e figura central do Modernismo português, criador de uma vasta obra assinada em nome próprio e através de heterônimos.", "livro": "Revista Presença", "ano": 1932, "titulo": "Autopsicografia", "texto": "O poeta é um fingidor.\nFinge tão completamente\nQue chega a fingir que é dor\nA dor que deveras sente.\n\nE os que leem o que escreve,\nNa dor lida sentem bem,\nNão as duas que ele teve,\nMas só a que eles não têm.\n\nE assim nas calhas de roda\nGira, a entreter a razão,\nEsse comboio de corda\nQue se chama coração."}, {"autor": "Mário de Andrade", "datas": "1893–1945", "pais": "Brasil", "movimento_literario": "Modernismo", "biografia": "Escritor, musicólogo e crítico paulistano, autor de Pauliceia Desvairada (1922) e um dos principais articuladores da Semana de Arte Moderna.", "livro": "Pauliceia Desvairada", "ano": 1922, "titulo": "O Trovador", "texto": "Sentimentos em mim do asperamente\ndos homens das primeiras eras...\nAs primaveras de sarcasmo\nintermitentemente no meu coração arlequinal...\nIntermitentemente...\nOutras vezes é um doente, um frio\nna minha alma doente como um longo som redondo...\nCantabona! Cantabona!\nDlorom...\n\nSou um tupi tangendo um alaúde!"}, {"autor": "Oswald de Andrade", "datas": "1890–1954", "pais": "Brasil", "movimento_literario": "Modernismo", "biografia": "Poeta e dramaturgo paulistano, autor de Pau-Brasil (1925), pioneiro na síntese poética, no humor crítico e na valorização da fala brasileira.", "livro": "Pau-Brasil", "ano": 1925, "titulo": "Pronominais", "texto": "Dê-me um cigarro\nDiz a gramática\nDo professor e do aluno\nE do mulato sabido\nMas o bom negro e o bom branco\nDa Nação Brasileira\nDizem todos os dias\nDeixa disso camarada\nMe dá um cigarro"}];
 
-      function safeReadStorage(key, fallback) {
+      function createNullMap() {
+        return Object.create(null);
+      }
+
+      function isPlainObject(v) {
+        return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+      }
+
+      function hasDangerousKey(node) {
+        if (!node || typeof node !== 'object') return false;
+        if (Array.isArray(node)) {
+          for (let i = 0; i < node.length; i++) {
+            if (hasDangerousKey(node[i])) return true;
+          }
+          return false;
+        }
+        const names = Object.getOwnPropertyNames(node);
+        for (let i = 0; i < names.length; i++) {
+          const k = names[i];
+          if (DANGEROUS_KEYS.has(k)) return true;
+          if (hasDangerousKey(node[k])) return true;
+        }
+        return false;
+      }
+
+      function isValidId(id) {
+        return typeof id === 'string' && id.length > 0 && id.length <= 400 && !DANGEROUS_KEYS.has(id) && ID_RE.test(id);
+      }
+
+      function validateTheme(val) {
+        if (val === 'claro' || val === 'sepia' || val === 'escuro') return { ok: true, value: val };
+        return { ok: false, error: 'tema deve ser "claro", "sepia" ou "escuro"' };
+      }
+
+      function validateFontSizeIdx(val) {
+        if (Number.isInteger(val) && val >= 0 && val < FONT_SIZES.length) return { ok: true, value: val };
+        return { ok: false, error: `tamanho_fonte_idx deve ser inteiro entre 0 e ${FONT_SIZES.length - 1}` };
+      }
+
+      function validateLineHeightIdx(val) {
+        if (Number.isInteger(val) && val >= 0 && val < LINE_HEIGHTS.length) return { ok: true, value: val };
+        return { ok: false, error: `entrelinha_idx deve ser inteiro entre 0 e ${LINE_HEIGHTS.length - 1}` };
+      }
+
+      function validateGlossaryOn(val) {
+        if (typeof val === 'boolean') return { ok: true, value: val };
+        return { ok: false, error: 'glossario_ativo deve ser booleano' };
+      }
+
+      function validateFavorites(val) {
+        if (!Array.isArray(val)) return { ok: false, error: 'favoritos deve ser um array' };
+        if (val.length > MAX_LIST_LEN) return { ok: false, error: `favoritos excede ${MAX_LIST_LEN} itens` };
+        const out = [];
+        const seen = new Set();
+        for (let i = 0; i < val.length; i++) {
+          if (!isValidId(val[i])) return { ok: false, error: `favoritos[${i}]: ID inválido` };
+          if (!seen.has(val[i])) {
+            seen.add(val[i]);
+            out.push(val[i]);
+          }
+        }
+        return { ok: true, value: out };
+      }
+
+      function validateNotes(val) {
+        if (!isPlainObject(val)) return { ok: false, error: 'anotacoes deve ser um objeto simples' };
+        const keys = Object.keys(val);
+        if (keys.length > MAX_LIST_LEN) return { ok: false, error: `anotacoes excede ${MAX_LIST_LEN} entradas` };
+        const out = createNullMap();
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (!isValidId(k)) return { ok: false, error: `anotacoes["${k}"]: ID inválido` };
+          if (typeof val[k] !== 'string') return { ok: false, error: `anotacoes["${k}"]: deve ser texto` };
+          if (val[k].length > MAX_NOTE_LEN) return { ok: false, error: `anotacoes["${k}"]: excede ${MAX_NOTE_LEN} caracteres` };
+          if (val[k].trim()) out[k] = val[k];
+        }
+        return { ok: true, value: out };
+      }
+
+      function validateHighlights(val) {
+        if (!isPlainObject(val)) return { ok: false, error: 'versos_grifados deve ser um objeto simples' };
+        const keys = Object.keys(val);
+        if (keys.length > MAX_LIST_LEN) return { ok: false, error: `versos_grifados excede ${MAX_LIST_LEN} poemas` };
+        const out = createNullMap();
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (!isValidId(k)) return { ok: false, error: `versos_grifados["${k}"]: ID inválido` };
+          const arr = val[k];
+          if (!Array.isArray(arr)) return { ok: false, error: `versos_grifados["${k}"]: deve ser array` };
+          if (arr.length > MAX_POEMS_LIST) return { ok: false, error: `versos_grifados["${k}"]: excede ${MAX_POEMS_LIST} índices` };
+          const clean = new Set();
+          for (let j = 0; j < arr.length; j++) {
+            const idx = arr[j];
+            if (!Number.isInteger(idx) || idx < 0 || idx > 9999) {
+              return { ok: false, error: `versos_grifados["${k}"][${j}]: índice inválido` };
+            }
+            clean.add(idx);
+          }
+          if (clean.size > 0) out[k] = Array.from(clean).sort((a, b) => a - b);
+        }
+        return { ok: true, value: out };
+      }
+
+      function sanitizePoemWhitelist(raw, pathPrefix) {
+        if (!isPlainObject(raw)) return { ok: false, error: `${pathPrefix}: deve ser objeto` };
+        if (typeof raw.autor !== 'string' || !raw.autor.trim()) return { ok: false, error: `${pathPrefix}.autor: obrigatório` };
+        if (typeof raw.titulo !== 'string' || !raw.titulo.trim()) return { ok: false, error: `${pathPrefix}.titulo: obrigatório` };
+        if (typeof raw.texto !== 'string' || !raw.texto.trim()) return { ok: false, error: `${pathPrefix}.texto: obrigatório` };
+        if (raw.autor.length > 300) return { ok: false, error: `${pathPrefix}.autor: excede 300 caracteres` };
+        if (raw.titulo.length > 500) return { ok: false, error: `${pathPrefix}.titulo: excede 500 caracteres` };
+        if (raw.texto.length > 200000) return { ok: false, error: `${pathPrefix}.texto: excede 200000 caracteres` };
+        const out = {
+          autor: raw.autor,
+          titulo: raw.titulo,
+          texto: raw.texto
+        };
+        const strFields = ['datas', 'pais', 'movimento_literario', 'biografia', 'livro', 'fonte_url'];
+        for (let i = 0; i < strFields.length; i++) {
+          const f = strFields[i];
+          if (raw[f] !== undefined && raw[f] !== null) {
+            if (typeof raw[f] !== 'string') return { ok: false, error: `${pathPrefix}.${f}: deve ser texto` };
+            if (raw[f].length > 5000) return { ok: false, error: `${pathPrefix}.${f}: excede 5000 caracteres` };
+            out[f] = raw[f];
+          }
+        }
+        if (raw.ano !== undefined && raw.ano !== null && raw.ano !== '') {
+          if (typeof raw.ano === 'number') {
+            if (!Number.isFinite(raw.ano)) return { ok: false, error: `${pathPrefix}.ano: número inválido` };
+            out.ano = raw.ano;
+          } else if (typeof raw.ano === 'string') {
+            if (raw.ano.length > 50) return { ok: false, error: `${pathPrefix}.ano: excede 50 caracteres` };
+            out.ano = raw.ano;
+          } else {
+            return { ok: false, error: `${pathPrefix}.ano: deve ser número ou texto` };
+          }
+        }
+        return { ok: true, value: out };
+      }
+
+      function validateCustomPoemsStored(val) {
+        if (!Array.isArray(val)) return { ok: false, error: 'poemas_pessoais deve ser array' };
+        if (val.length > MAX_POEMS_LIST) return { ok: false, error: `poemas_pessoais excede ${MAX_POEMS_LIST} itens` };
+        const out = [];
+        for (let i = 0; i < val.length; i++) {
+          const r = val[i];
+          if (!isPlainObject(r)) return { ok: false, error: `poemas_pessoais[${i}]: deve ser objeto` };
+          if (typeof r.autor !== 'string' || !r.autor.trim()) return { ok: false, error: `poemas_pessoais[${i}].autor inválido` };
+          if (typeof r.titulo !== 'string' || !r.titulo.trim()) return { ok: false, error: `poemas_pessoais[${i}].titulo inválido` };
+          if (typeof r.texto !== 'string' || !r.texto.trim()) return { ok: false, error: `poemas_pessoais[${i}].texto inválido` };
+          const copy = {};
+          Object.keys(r).forEach((k) => {
+            if (!DANGEROUS_KEYS.has(k)) copy[k] = r[k];
+          });
+          out.push(copy);
+        }
+        return { ok: true, value: out };
+      }
+
+      function validateConflicts(val) {
+        if (!isPlainObject(val)) return { ok: false, error: 'conflitos deve ser objeto' };
+        const notesMap = createNullMap();
+        const poemsMap = createNullMap();
+        if (val.anotacoes !== undefined) {
+          if (!isPlainObject(val.anotacoes)) return { ok: false, error: 'conflitos.anotacoes deve ser objeto' };
+          const nk = Object.keys(val.anotacoes);
+          if (nk.length > MAX_LIST_LEN) return { ok: false, error: 'conflitos.anotacoes excede limite' };
+          for (let i = 0; i < nk.length; i++) {
+            const k = nk[i];
+            if (!isValidId(k)) return { ok: false, error: `conflitos.anotacoes["${k}"]: ID inválido` };
+            const arr = val.anotacoes[k];
+            if (!Array.isArray(arr)) return { ok: false, error: `conflitos.anotacoes["${k}"]: deve ser array` };
+            const clean = [];
+            for (let j = 0; j < arr.length; j++) {
+              if (typeof arr[j] !== 'string' || arr[j].length > MAX_NOTE_LEN) {
+                return { ok: false, error: `conflitos.anotacoes["${k}"][${j}] inválido` };
+              }
+              if (arr[j].trim() && !clean.includes(arr[j])) clean.push(arr[j]);
+            }
+            if (clean.length > 0) notesMap[k] = clean;
+          }
+        }
+        if (val.poemas_pessoais !== undefined) {
+          if (!isPlainObject(val.poemas_pessoais)) return { ok: false, error: 'conflitos.poemas_pessoais deve ser objeto' };
+          const pk = Object.keys(val.poemas_pessoais);
+          if (pk.length > MAX_POEMS_LIST) return { ok: false, error: 'conflitos.poemas_pessoais excede limite' };
+          for (let i = 0; i < pk.length; i++) {
+            const k = pk[i];
+            if (!isValidId(k)) return { ok: false, error: `conflitos.poemas_pessoais["${k}"]: ID inválido` };
+            const arr = val.poemas_pessoais[k];
+            if (!Array.isArray(arr)) return { ok: false, error: `conflitos.poemas_pessoais["${k}"]: deve ser array` };
+            const clean = [];
+            for (let j = 0; j < arr.length; j++) {
+              const s = sanitizePoemWhitelist(arr[j], `conflitos.poemas_pessoais["${k}"][${j}]`);
+              if (!s.ok) return s;
+              clean.push(s.value);
+            }
+            if (clean.length > 0) poemsMap[k] = clean;
+          }
+        }
+        return { ok: true, value: { anotacoes: notesMap, poemas_pessoais: poemsMap } };
+      }
+
+      function validateQuarantine(val) {
+        if (!isPlainObject(val)) return { ok: false, error: 'dados_ilegiveis deve ser objeto' };
+        const keys = Object.keys(val);
+        if (keys.length > 200) return { ok: false, error: 'dados_ilegiveis excede 200 entradas' };
+        const out = createNullMap();
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (DANGEROUS_KEYS.has(k) || !k || k.length > 200) return { ok: false, error: `dados_ilegiveis["${k}"] inválido` };
+          const entry = val[k];
+          if (!isPlainObject(entry) || typeof entry.chave !== 'string' || typeof entry.bruto !== 'string') {
+            return { ok: false, error: `dados_ilegiveis["${k}"] incompleto` };
+          }
+          out[k] = {
+            chave: entry.chave.slice(0, 120),
+            bruto: entry.bruto.slice(0, 500000),
+            motivo: typeof entry.motivo === 'string' ? entry.motivo.slice(0, 500) : 'ilegível',
+            detectado_em: typeof entry.detectado_em === 'string' ? entry.detectado_em.slice(0, 60) : new Date().toISOString()
+          };
+        }
+        return { ok: true, value: out };
+      }
+
+      function validateRemovedPoems(val) {
+        if (!Array.isArray(val)) return { ok: false, error: 'removedPoems deve ser array' };
+        const out = [];
+        for (let i = 0; i < Math.min(val.length, 20); i++) {
+          const item = val[i];
+          if (isPlainObject(item) && isPlainObject(item.poema) && typeof item.poema.autor === 'string' && typeof item.poema.titulo === 'string' && typeof item.poema.texto === 'string') {
+            out.push({
+              poema: item.poema,
+              removido_em: typeof item.removido_em === 'string' ? item.removido_em : new Date().toISOString()
+            });
+          }
+        }
+        return { ok: true, value: out };
+      }
+
+      const VALIDATORS = {
+        [STORAGE_KEYS.theme]: validateTheme,
+        [STORAGE_KEYS.fontSizeIdx]: validateFontSizeIdx,
+        [STORAGE_KEYS.lineHeightIdx]: validateLineHeightIdx,
+        [STORAGE_KEYS.glossaryOn]: validateGlossaryOn,
+        [STORAGE_KEYS.favorites]: validateFavorites,
+        [STORAGE_KEYS.notes]: validateNotes,
+        [STORAGE_KEYS.highlights]: validateHighlights,
+        [STORAGE_KEYS.customPoems]: validateCustomPoemsStored,
+        [AUX_KEYS.conflicts]: validateConflicts,
+        [AUX_KEYS.quarantine]: validateQuarantine,
+        [AUX_KEYS.removedPoems]: validateRemovedPoems
+      };
+
+      const storageHealth = {
+        available: true,
+        probeError: null,
+        keys: {}
+      };
+
+      let ownJournalId = null;
+
+      function isQuotaError(err) {
+        if (!err) return false;
+        return err.name === 'QuotaExceededError' ||
+          err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+          err.code === 22 ||
+          err.code === 1014;
+      }
+
+      function probeStorage() {
         try {
-          const raw = window.localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
+          window.localStorage.setItem(AUX_KEYS.probe, '1');
+          const readBack = window.localStorage.getItem(AUX_KEYS.probe);
+          window.localStorage.removeItem(AUX_KEYS.probe);
+          if (readBack !== '1') {
+            storageHealth.available = false;
+            storageHealth.probeError = 'Gravação de teste não confirmada';
+            return false;
+          }
+          storageHealth.available = true;
+          storageHealth.probeError = null;
+          return true;
         } catch (err) {
-          return fallback;
+          storageHealth.available = false;
+          storageHealth.probeError = isQuotaError(err) ? 'Armazenamento cheio' : (err && err.message ? err.message : 'Armazenamento indisponível');
+          return false;
         }
       }
 
-      function safeWriteStorage(key, value) {
+      function readKey(key, validator) {
+        let raw = null;
         try {
-          window.localStorage.setItem(key, JSON.stringify(value));
+          raw = window.localStorage.getItem(key);
         } catch (err) {
-          // Storage unavailable
+          return { status: 'unavailable', raw: null, error: err && err.message ? err.message : 'Acesso ao armazenamento bloqueado' };
+        }
+        if (raw === null) return { status: 'missing', raw: null, error: null };
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (err) {
+          return { status: 'corrupt', raw, error: err && err.message ? err.message : 'JSON inválido' };
+        }
+        if (hasDangerousKey(parsed)) {
+          return { status: 'invalid', raw, error: 'Propriedade de objeto não permitida' };
+        }
+        const check = validator(parsed);
+        if (!check.ok) {
+          return { status: 'invalid', raw, error: check.error };
+        }
+        return { status: 'ok', value: check.value, raw, error: null };
+      }
+
+      function isLockedByOtherTab() {
+        try {
+          const raw = window.localStorage.getItem(AUX_KEYS.journal);
+          if (!raw) return false;
+          const j = JSON.parse(raw);
+          if (!isPlainObject(j) || j.versao !== 1 || j.estado !== 'pendente') return false;
+          if (j.id && j.id === ownJournalId) return false;
+          const age = Date.now() - Number(j.iniciado_em || 0);
+          return age >= 0 && age < 30000;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function writeRaw(key, rawOrNull) {
+        try {
+          if (rawOrNull === null || rawOrNull === undefined) {
+            window.localStorage.removeItem(key);
+            if (window.localStorage.getItem(key) !== null) {
+              return { ok: false, reason: 'verify', error: 'Remoção não confirmada' };
+            }
+            return { ok: true };
+          }
+          const str = String(rawOrNull);
+          window.localStorage.setItem(key, str);
+          if (window.localStorage.getItem(key) !== str) {
+            return { ok: false, reason: 'verify', error: 'Gravação não confirmada' };
+          }
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            reason: isQuotaError(err) ? 'quota' : 'unavailable',
+            error: err && err.message ? err.message : 'Falha de armazenamento'
+          };
+        }
+      }
+
+      function buildUpdatedQuarantineMap(key, raw, motivo) {
+        const curRes = readKey(AUX_KEYS.quarantine, validateQuarantine);
+        let map = createNullMap();
+        if (curRes.status === 'ok') {
+          map = curRes.value;
+        } else if (curRes.status !== 'missing') {
+          return null;
+        }
+        const stamp = `${key}@${new Date().toISOString()}`;
+        map[stamp] = {
+          chave: key,
+          bruto: String(raw || ''),
+          motivo: String(motivo || 'ilegível'),
+          detectado_em: new Date().toISOString()
+        };
+        return map;
+      }
+
+      function quarantineRaw(key, raw, motivo) {
+        const map = buildUpdatedQuarantineMap(key, raw, motivo);
+        if (!map) {
+          return { ok: false, reason: 'quarantine', error: 'Registro de quarentena atual está ilegível' };
+        }
+        const ser = JSON.stringify(map);
+        const res = writeRaw(AUX_KEYS.quarantine, ser);
+        if (!res.ok) return { ok: false, reason: 'quarantine', error: res.error };
+        state.quarantine = map;
+        if (storageHealth.keys[key]) storageHealth.keys[key].quarantined = true;
+        return { ok: true };
+      }
+
+      function writeKey(key, value) {
+        if (isLockedByOtherTab()) {
+          return { ok: false, reason: 'locked', error: 'Restauração em andamento em outra aba' };
+        }
+        const health = storageHealth.keys[key];
+        if (health && (health.status === 'corrupt' || health.status === 'invalid') && !health.quarantined) {
+          const qRes = quarantineRaw(key, health.raw, health.error || health.status);
+          if (!qRes.ok) {
+            return { ok: false, reason: 'quarantine', error: qRes.error };
+          }
+        }
+        let serialized;
+        try {
+          serialized = JSON.stringify(value);
+        } catch (err) {
+          return { ok: false, reason: 'serialize', error: err && err.message ? err.message : 'Erro ao serializar' };
+        }
+        try {
+          window.localStorage.setItem(key, serialized);
+        } catch (err) {
+          return {
+            ok: false,
+            reason: isQuotaError(err) ? 'quota' : 'unavailable',
+            error: err && err.message ? err.message : 'Falha ao gravar no armazenamento'
+          };
+        }
+        try {
+          if (window.localStorage.getItem(key) !== serialized) {
+            return { ok: false, reason: 'verify', error: 'Gravação não confirmada na releitura' };
+          }
+        } catch (err) {
+          return { ok: false, reason: 'verify', error: err && err.message ? err.message : 'Não foi possível verificar a gravação' };
+        }
+        storageHealth.keys[key] = { status: 'ok', raw: serialized, error: null, quarantined: false };
+        return { ok: true };
+      }
+
+      function describeStorageError(res) {
+        if (!res || res.ok) return '';
+        switch (res.reason) {
+          case 'quota':
+            return 'Armazenamento cheio no navegador';
+          case 'unavailable':
+            return 'Armazenamento indisponível (modo privado ou bloqueado)';
+          case 'locked':
+            return 'Restauração em andamento em outra aba';
+          case 'quarantine':
+            return 'Não foi possível preservar os dados ilegíveis existentes antes de gravar';
+          case 'verify':
+            return 'Gravação não confirmada pelo navegador';
+          default:
+            return res.error || 'Falha ao acessar armazenamento local';
         }
       }
 
@@ -1538,31 +2115,89 @@
       const state = {
         authors: [],
         poems: [],
+        poemOrigins: createNullMap(),
+        catalogData: null,
+        customPoems: [],
+        conflicts: { anotacoes: createNullMap(), poemas_pessoais: createNullMap() },
+        quarantine: createNullMap(),
+        removedPoems: [],
+        unsavedNotes: new Set(),
+        pendingRecoveryJournal: null,
+        corruptJournalRaw: null,
+        recentRecoveryMessage: '',
+        otherTabLock: false,
         activeTab: 'poemas',
         savedSubtab: 'poemas',
         activeTrail: 'todos',
         selectedAuthorId: null,
         selectedPoemId: null,
         searchQuery: '',
-        theme: safeReadStorage(STORAGE_KEYS.theme, 'sepia'),
-        fontSizeIdx: safeReadStorage(STORAGE_KEYS.fontSizeIdx, 2),
-        lineHeightIdx: safeReadStorage(STORAGE_KEYS.lineHeightIdx, 1),
-        glossaryOn: safeReadStorage(STORAGE_KEYS.glossaryOn, true),
-        favorites: new Set(safeReadStorage(STORAGE_KEYS.favorites, [])),
-        notes: safeReadStorage(STORAGE_KEYS.notes, {}),
-        highlights: safeReadStorage(STORAGE_KEYS.highlights, {}),
+        theme: 'sepia',
+        fontSizeIdx: 2,
+        lineHeightIdx: 1,
+        glossaryOn: true,
+        favorites: new Set(),
+        notes: createNullMap(),
+        highlights: createNullMap(),
         isSpeaking: false,
         cardRatio: 'square',
         cardTheme: 'sepia'
       };
 
-      if (!['claro', 'sepia', 'escuro'].includes(state.theme)) state.theme = 'sepia';
-      if (typeof state.fontSizeIdx !== 'number' || state.fontSizeIdx < 0 || state.fontSizeIdx >= FONT_SIZES.length) state.fontSizeIdx = 2;
-      if (typeof state.lineHeightIdx !== 'number' || state.lineHeightIdx < 0 || state.lineHeightIdx >= LINE_HEIGHTS.length) state.lineHeightIdx = 1;
+      function loadSingleKeyIntoState(key) {
+        const validator = VALIDATORS[key];
+        if (!validator) return;
+        const res = readKey(key, validator);
+        storageHealth.keys[key] = {
+          status: res.status,
+          raw: res.raw,
+          error: res.error,
+          quarantined: Boolean(storageHealth.keys[key] && storageHealth.keys[key].quarantined)
+        };
+        if (key === STORAGE_KEYS.theme) {
+          state.theme = res.status === 'ok' ? res.value : 'sepia';
+        } else if (key === STORAGE_KEYS.fontSizeIdx) {
+          state.fontSizeIdx = res.status === 'ok' ? res.value : 2;
+        } else if (key === STORAGE_KEYS.lineHeightIdx) {
+          state.lineHeightIdx = res.status === 'ok' ? res.value : 1;
+        } else if (key === STORAGE_KEYS.glossaryOn) {
+          state.glossaryOn = res.status === 'ok' ? res.value : true;
+        } else if (key === STORAGE_KEYS.favorites) {
+          state.favorites = new Set(res.status === 'ok' ? res.value : []);
+        } else if (key === STORAGE_KEYS.notes) {
+          const prevUnsaved = {};
+          state.unsavedNotes.forEach((id) => {
+            if (Object.prototype.hasOwnProperty.call(state.notes, id)) {
+              prevUnsaved[id] = state.notes[id];
+            }
+          });
+          state.notes = res.status === 'ok' ? res.value : createNullMap();
+          Object.keys(prevUnsaved).forEach((id) => {
+            state.notes[id] = prevUnsaved[id];
+          });
+        } else if (key === STORAGE_KEYS.highlights) {
+          state.highlights = res.status === 'ok' ? res.value : createNullMap();
+        } else if (key === STORAGE_KEYS.customPoems) {
+          state.customPoems = res.status === 'ok' ? res.value : [];
+        } else if (key === AUX_KEYS.conflicts) {
+          state.conflicts = res.status === 'ok' ? res.value : { anotacoes: createNullMap(), poemas_pessoais: createNullMap() };
+        } else if (key === AUX_KEYS.quarantine) {
+          state.quarantine = res.status === 'ok' ? res.value : createNullMap();
+        } else if (key === AUX_KEYS.removedPoems) {
+          state.removedPoems = res.status === 'ok' ? res.value : [];
+        }
+      }
 
-      function mergeExternalPoems(items, persist) {
+      function loadPersistedState() {
+        Object.values(STORAGE_KEYS).forEach(loadSingleKeyIntoState);
+        loadSingleKeyIntoState(AUX_KEYS.conflicts);
+        loadSingleKeyIntoState(AUX_KEYS.quarantine);
+        loadSingleKeyIntoState(AUX_KEYS.removedPoems);
+      }
+
+      function mergeExternalPoems(items, sourceTag) {
         let added = 0;
-        const customStore = persist ? safeReadStorage(STORAGE_KEYS.customPoems, []) : [];
+        if (!Array.isArray(items)) return 0;
 
         items.forEach((raw) => {
           if (!raw || !raw.titulo || !raw.texto || !raw.autor) return;
@@ -1591,24 +2226,98 @@
               ano: raw.ano || '',
               texto: String(raw.texto).trim()
             });
+            state.poemOrigins[poemId] = sourceTag || 'desconhecida';
             added += 1;
-            if (persist) customStore.push(raw);
           }
         });
-
-        if (persist && added > 0) {
-          safeWriteStorage(STORAGE_KEYS.customPoems, customStore);
-        }
         return added;
       }
 
-      mergeExternalPoems(BUILTIN_POEMS, false);
-      const savedCustom = safeReadStorage(STORAGE_KEYS.customPoems, []);
-      if (Array.isArray(savedCustom) && savedCustom.length > 0) {
-        mergeExternalPoems(savedCustom, false);
+      function rebuildPoems() {
+        state.authors = [];
+        state.poems = [];
+        state.poemOrigins = createNullMap();
+        mergeExternalPoems(BUILTIN_POEMS, 'embutido');
+        if (Array.isArray(state.customPoems) && state.customPoems.length > 0) {
+          mergeExternalPoems(state.customPoems, 'pessoal');
+        }
+        if (Array.isArray(state.catalogData) && state.catalogData.length > 0) {
+          mergeExternalPoems(state.catalogData, 'catalogo');
+        }
+        if (state.poems.length > 0 && !state.poems.some((p) => p.id === state.selectedPoemId)) {
+          state.selectedPoemId = state.poems[0].id;
+        }
       }
-      if (state.poems.length > 0) {
-        state.selectedPoemId = state.poems[0].id;
+
+      function rollbackFromSnapshot(snapshot) {
+        if (!isPlainObject(snapshot)) return { ok: false, error: 'Snapshot ausente' };
+        const keys = Object.keys(snapshot);
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (DANGEROUS_KEYS.has(k)) continue;
+          const res = writeRaw(k, snapshot[k]);
+          if (!res.ok) return res;
+        }
+        return { ok: true };
+      }
+
+      let recoveryRetryTimer = null;
+      function recoverInterruptedRestore() {
+        state.pendingRecoveryJournal = null;
+        state.corruptJournalRaw = null;
+        state.otherTabLock = false;
+        let raw = null;
+        try {
+          raw = window.localStorage.getItem(AUX_KEYS.journal);
+        } catch (err) {
+          return;
+        }
+        if (raw === null) return;
+        let j = null;
+        try {
+          j = JSON.parse(raw);
+        } catch (err) {
+          state.corruptJournalRaw = raw;
+          return;
+        }
+        if (!isPlainObject(j) || j.versao !== 1 || hasDangerousKey(j) || !isPlainObject(j.snapshot) || (j.estado !== 'pendente' && j.estado !== 'concluido')) {
+          state.corruptJournalRaw = raw;
+          return;
+        }
+        if (j.estado === 'concluido') {
+          writeRaw(AUX_KEYS.journal, null);
+          return;
+        }
+        const age = Date.now() - Number(j.iniciado_em || 0);
+        if (j.aba && j.aba !== TAB_ID && age >= 0 && age < 5000) {
+          state.otherTabLock = true;
+          if (!recoveryRetryTimer) {
+            recoveryRetryTimer = setTimeout(() => {
+              recoveryRetryTimer = null;
+              recoverInterruptedRestore();
+              loadPersistedState();
+              rebuildPoems();
+              applyTheme();
+              applyFontSize();
+              applyLineHeight();
+              applyGlossaryToggle();
+              renderList();
+              renderReader();
+              updateStorageAlert();
+            }, 5000);
+          }
+          return;
+        }
+        const rb = rollbackFromSnapshot(j.snapshot);
+        if (rb.ok) {
+          const rm = writeRaw(AUX_KEYS.journal, null);
+          if (!rm.ok) {
+            writeRaw(AUX_KEYS.journal, JSON.stringify(Object.assign({}, j, { estado: 'concluido' })));
+          }
+          state.recentRecoveryMessage = 'Uma restauração anterior foi interrompida; seus dados anteriores foram recuperados.';
+        } else {
+          state.pendingRecoveryJournal = j;
+        }
       }
 
       // DOM References
@@ -1659,15 +2368,60 @@
         glossPopTerm: document.getElementById('gloss-pop-term'),
         glossPopDef: document.getElementById('gloss-pop-def'),
         glossPopClose: document.getElementById('gloss-pop-close'),
+        storageAlert: document.getElementById('storage-alert'),
+        storageAlertText: document.getElementById('storage-alert-text'),
+        btnStorageAlertDetails: document.getElementById('btn-storage-alert-details'),
         toast: document.getElementById('toast')
       };
 
       let toastTimer = null;
-      function showToast(msg) {
+      function showToast(msg, kind) {
         els.toast.textContent = msg;
+        els.toast.classList.toggle('toast-error', kind === 'error');
         els.toast.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2500);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('show');
+          els.toast.classList.remove('toast-error');
+        }, kind === 'error' ? 6000 : 2500);
+      }
+
+      function getCorruptOrInvalidKeys() {
+        return Object.keys(storageHealth.keys).filter((k) => {
+          const st = storageHealth.keys[k].status;
+          return st === 'corrupt' || st === 'invalid';
+        });
+      }
+
+      function updateStorageAlert() {
+        if (!els.storageAlert || !els.storageAlertText) return;
+        const badKeys = getCorruptOrInvalidKeys();
+        const msgs = [];
+        if (state.pendingRecoveryJournal) {
+          msgs.push('Falha grave em restauração; dados anteriores preservados no registro de recuperação.');
+        } else if (state.corruptJournalRaw) {
+          msgs.push('Registro de recuperação desconhecido ou ilegível preservado.');
+        } else if (state.otherTabLock) {
+          msgs.push('Restauração em andamento em outra aba.');
+        } else if (!storageHealth.available) {
+          msgs.push(`Armazenamento local indisponível (${storageHealth.probeError || 'somente sessão'}).`);
+        }
+        if (badKeys.length > 0) {
+          msgs.push(`Dados ilegíveis preservados sem sobrescrita (${badKeys.length} chave(s)).`);
+        }
+        if (state.unsavedNotes.size > 0) {
+          msgs.push(`${state.unsavedNotes.size} anotação(ões) mantida(s) apenas em memória.`);
+        }
+        if (state.recentRecoveryMessage && msgs.length === 0) {
+          msgs.push(state.recentRecoveryMessage);
+        }
+        if (msgs.length > 0) {
+          els.storageAlertText.textContent = msgs.join(' ');
+          els.storageAlert.classList.add('visible');
+        } else {
+          els.storageAlertText.textContent = '';
+          els.storageAlert.classList.remove('visible');
+        }
       }
 
       function getAuthorById(id) {
@@ -1801,7 +2555,6 @@
         document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.themeBtn === state.theme);
         });
-        safeWriteStorage(STORAGE_KEYS.theme, state.theme);
       }
 
       function applyFontSize() {
@@ -1810,20 +2563,26 @@
         els.fontSizeLabel.textContent = `${px}px`;
         els.btnFontDec.disabled = state.fontSizeIdx === 0;
         els.btnFontInc.disabled = state.fontSizeIdx === FONT_SIZES.length - 1;
-        safeWriteStorage(STORAGE_KEYS.fontSizeIdx, state.fontSizeIdx);
       }
 
       function applyLineHeight() {
         const item = LINE_HEIGHTS[state.lineHeightIdx];
         document.documentElement.style.setProperty('--poem-line-height', String(item.val));
         els.spacingLabel.textContent = item.label;
-        safeWriteStorage(STORAGE_KEYS.lineHeightIdx, state.lineHeightIdx);
       }
 
       function applyGlossaryToggle() {
         document.body.classList.toggle('glossary-off', !state.glossaryOn);
         els.btnGlossary.classList.toggle('active-toggle', state.glossaryOn);
-        safeWriteStorage(STORAGE_KEYS.glossaryOn, state.glossaryOn);
+      }
+
+      function persistPreference(key, value) {
+        const res = writeKey(key, value);
+        if (!res.ok) {
+          showToast(`Preferência aplicada nesta sessão, mas não foi salva: ${describeStorageError(res)}`, 'error');
+          updateStorageAlert();
+        }
+        return res;
       }
 
       function updateCounts() {
@@ -2086,12 +2845,19 @@
           <section class="notes-card" aria-label="Anotações pessoais">
             <div class="notes-header">
               <label for="poem-note-textarea" class="notes-title">Anotações pessoais</label>
-              <span id="notes-status" class="notes-status">${noteText.trim() ? 'Salvo no dispositivo' : 'Nenhuma nota'}</span>
+              <span id="notes-status" class="notes-status ${state.unsavedNotes.has(poem.id) ? 'is-error' : ''}">${state.unsavedNotes.has(poem.id) ? 'Não salvo no dispositivo (em memória)' : (noteText.trim() ? 'Salvo no dispositivo' : 'Nenhuma nota')}</span>
             </div>
             <textarea id="poem-note-textarea" class="notes-textarea" placeholder="Escreva impressões de leitura ou notas de estudo sobre este poema...">${escapeHtml(noteText)}</textarea>
             <div class="notes-actions">
+              <button type="button" id="btn-retry-note" class="text-btn ${state.unsavedNotes.has(poem.id) ? '' : 'is-hidden'}">Tentar salvar novamente</button>
+              <button type="button" id="btn-copy-note" class="text-btn ${state.unsavedNotes.has(poem.id) ? '' : 'is-hidden'}">Copiar texto</button>
               <button type="button" id="btn-clear-note" class="text-btn">Limpar anotação</button>
             </div>
+            ${Array.isArray(state.conflicts.anotacoes[poem.id]) && state.conflicts.anotacoes[poem.id].length > 0 ? `
+            <div id="note-conflict-hint" class="notes-recovery-banner">
+              <span>Há ${state.conflicts.anotacoes[poem.id].length} versão(ões) conflitante(s) de backup para esta anotação.</span>
+              <button type="button" id="btn-open-note-conflict" class="text-btn">Resolver no painel</button>
+            </div>` : ''}
           </section>
 
           ${activeList.length > 1 ? `
@@ -2110,30 +2876,108 @@
         const textarea = document.getElementById('poem-note-textarea');
         const statusEl = document.getElementById('notes-status');
         const clearBtn = document.getElementById('btn-clear-note');
+        const retryNoteBtn = document.getElementById('btn-retry-note');
+        const copyNoteBtn = document.getElementById('btn-copy-note');
+        const conflictHintBtn = document.getElementById('btn-open-note-conflict');
+
+        function persistNotesState(targetPoemId, hasText) {
+          const res = writeKey(STORAGE_KEYS.notes, state.notes);
+          if (res.ok) {
+            state.unsavedNotes.clear();
+            if (statusEl) {
+              statusEl.classList.remove('is-error');
+              statusEl.textContent = hasText ? 'Salvo no dispositivo' : 'Nenhuma nota';
+            }
+            if (retryNoteBtn) retryNoteBtn.classList.add('is-hidden');
+            if (copyNoteBtn) copyNoteBtn.classList.add('is-hidden');
+          } else {
+            state.unsavedNotes.add(targetPoemId);
+            const reason = describeStorageError(res);
+            if (statusEl) {
+              statusEl.classList.add('is-error');
+              statusEl.textContent = `Não salvo — ${reason}`;
+            }
+            if (retryNoteBtn) retryNoteBtn.classList.remove('is-hidden');
+            if (copyNoteBtn) copyNoteBtn.classList.remove('is-hidden');
+            showToast(`Erro ao salvar anotação: ${reason}. Texto mantido em memória.`, 'error');
+          }
+          updateStorageAlert();
+          return res;
+        }
 
         if (textarea) {
           textarea.addEventListener('input', () => {
             const val = textarea.value;
             if (val.trim()) {
               state.notes[poem.id] = val;
-              statusEl.textContent = 'Salvo automaticamente';
             } else {
               delete state.notes[poem.id];
-              statusEl.textContent = 'Nenhuma nota';
             }
-            safeWriteStorage(STORAGE_KEYS.notes, state.notes);
+            persistNotesState(poem.id, Boolean(val.trim()));
             renderList();
+          });
+        }
+
+        if (retryNoteBtn) {
+          retryNoteBtn.addEventListener('click', () => {
+            const val = textarea ? textarea.value : (state.notes[poem.id] || '');
+            if (val.trim()) {
+              state.notes[poem.id] = val;
+            } else {
+              delete state.notes[poem.id];
+            }
+            const res = persistNotesState(poem.id, Boolean(val.trim()));
+            if (res.ok) showToast('Anotação salva no dispositivo');
+            renderList();
+          });
+        }
+
+        if (copyNoteBtn) {
+          copyNoteBtn.addEventListener('click', () => {
+            const val = textarea ? textarea.value : (state.notes[poem.id] || '');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(val).then(() => showToast('Texto da anotação copiado')).catch(() => showToast('Não foi possível copiar o texto', 'error'));
+            } else {
+              showToast('Área de transferência indisponível', 'error');
+            }
           });
         }
 
         if (clearBtn) {
           clearBtn.addEventListener('click', () => {
-            if (textarea) textarea.value = '';
+            const prev = Object.prototype.hasOwnProperty.call(state.notes, poem.id) ? state.notes[poem.id] : null;
+            const hadUnsaved = state.unsavedNotes.has(poem.id);
             delete state.notes[poem.id];
-            safeWriteStorage(STORAGE_KEYS.notes, state.notes);
-            if (statusEl) statusEl.textContent = 'Nenhuma nota';
+            const res = writeKey(STORAGE_KEYS.notes, state.notes);
+            if (!res.ok) {
+              if (prev !== null) state.notes[poem.id] = prev;
+              if (hadUnsaved) state.unsavedNotes.add(poem.id);
+              const reason = describeStorageError(res);
+              if (statusEl) {
+                statusEl.classList.add('is-error');
+                statusEl.textContent = `Não salvo — ${reason}`;
+              }
+              showToast(`Não foi possível remover a anotação: ${reason}`, 'error');
+              updateStorageAlert();
+              return;
+            }
+            state.unsavedNotes.clear();
+            if (textarea) textarea.value = '';
+            if (statusEl) {
+              statusEl.classList.remove('is-error');
+              statusEl.textContent = 'Nenhuma nota';
+            }
+            if (retryNoteBtn) retryNoteBtn.classList.add('is-hidden');
+            if (copyNoteBtn) copyNoteBtn.classList.add('is-hidden');
+            updateStorageAlert();
             renderList();
             showToast('Anotação removida');
+          });
+        }
+
+        if (conflictHintBtn) {
+          conflictHintBtn.addEventListener('click', () => {
+            if (typeof openDataModal === 'function') openDataModal();
           });
         }
       }
@@ -2382,22 +3226,33 @@
           els.glossPopover.classList.remove('open');
           const idx = Number(verseEl.dataset.verseIdx);
           const poemId = state.selectedPoemId;
-          const cur = new Set(state.highlights[poemId] || []);
-          if (cur.has(idx)) {
+          const prevArr = Array.isArray(state.highlights[poemId]) ? state.highlights[poemId].slice() : null;
+          const cur = new Set(prevArr || []);
+          const wasHighlighted = cur.has(idx);
+          if (wasHighlighted) {
             cur.delete(idx);
-            verseEl.classList.remove('highlighted');
-            showToast('Grifo removido');
           } else {
             cur.add(idx);
-            verseEl.classList.add('highlighted');
-            showToast('Verso salvo no caderno de citações');
           }
           if (cur.size > 0) {
-            state.highlights[poemId] = Array.from(cur);
+            state.highlights[poemId] = Array.from(cur).sort((a, b) => a - b);
           } else {
             delete state.highlights[poemId];
           }
-          safeWriteStorage(STORAGE_KEYS.highlights, state.highlights);
+          const res = writeKey(STORAGE_KEYS.highlights, state.highlights);
+          if (!res.ok) {
+            if (prevArr && prevArr.length > 0) {
+              state.highlights[poemId] = prevArr;
+            } else {
+              delete state.highlights[poemId];
+            }
+            showToast(`Não foi possível salvar o grifo: ${describeStorageError(res)}`, 'error');
+            updateStorageAlert();
+            return;
+          }
+          verseEl.classList.toggle('highlighted', !wasHighlighted);
+          showToast(wasHighlighted ? 'Grifo removido' : 'Verso salvo no caderno de citações');
+          updateStorageAlert();
           renderList();
           return;
         }
@@ -2432,21 +3287,31 @@
         btn.addEventListener('click', () => {
           state.theme = btn.dataset.themeBtn;
           applyTheme();
+          persistPreference(STORAGE_KEYS.theme, state.theme);
         });
       });
 
       els.btnFontDec.addEventListener('click', () => {
-        if (state.fontSizeIdx > 0) { state.fontSizeIdx -= 1; applyFontSize(); }
+        if (state.fontSizeIdx > 0) {
+          state.fontSizeIdx -= 1;
+          applyFontSize();
+          persistPreference(STORAGE_KEYS.fontSizeIdx, state.fontSizeIdx);
+        }
       });
 
       els.btnFontInc.addEventListener('click', () => {
-        if (state.fontSizeIdx < FONT_SIZES.length - 1) { state.fontSizeIdx += 1; applyFontSize(); }
+        if (state.fontSizeIdx < FONT_SIZES.length - 1) {
+          state.fontSizeIdx += 1;
+          applyFontSize();
+          persistPreference(STORAGE_KEYS.fontSizeIdx, state.fontSizeIdx);
+        }
       });
 
       els.btnSpacing.addEventListener('click', () => {
         state.lineHeightIdx = (state.lineHeightIdx + 1) % LINE_HEIGHTS.length;
         applyLineHeight();
-        showToast(`Entrelinha: ${LINE_HEIGHTS[state.lineHeightIdx].label}`);
+        const res = persistPreference(STORAGE_KEYS.lineHeightIdx, state.lineHeightIdx);
+        if (res.ok) showToast(`Entrelinha: ${LINE_HEIGHTS[state.lineHeightIdx].label}`);
       });
 
       els.btnSpeak.addEventListener('click', toggleSpeech);
@@ -2455,7 +3320,8 @@
         state.glossaryOn = !state.glossaryOn;
         applyGlossaryToggle();
         els.glossPopover.classList.remove('open');
-        showToast(state.glossaryOn ? 'Glossário poético ativado' : 'Glossário poético oculto');
+        const res = persistPreference(STORAGE_KEYS.glossaryOn, state.glossaryOn);
+        if (res.ok) showToast(state.glossaryOn ? 'Glossário poético ativado' : 'Glossário poético oculto');
       });
 
       els.btnFocusMode.addEventListener('click', () => {
@@ -2469,14 +3335,27 @@
 
       els.btnFavorite.addEventListener('click', () => {
         const id = state.selectedPoemId;
-        if (state.favorites.has(id)) {
+        const wasFav = state.favorites.has(id);
+        if (wasFav) {
           state.favorites.delete(id);
-          showToast('Removido dos favoritos');
         } else {
           state.favorites.add(id);
-          showToast('Salvo nos favoritos');
         }
-        safeWriteStorage(STORAGE_KEYS.favorites, Array.from(state.favorites));
+        const res = writeKey(STORAGE_KEYS.favorites, Array.from(state.favorites));
+        if (!res.ok) {
+          if (wasFav) {
+            state.favorites.add(id);
+          } else {
+            state.favorites.delete(id);
+          }
+          showToast(`Não foi possível atualizar favoritos: ${describeStorageError(res)}`, 'error');
+          updateStorageAlert();
+          renderList();
+          renderReader();
+          return;
+        }
+        showToast(wasFav ? 'Removido dos favoritos' : 'Salvo nos favoritos');
+        updateStorageAlert();
         renderList();
         renderReader();
       });
@@ -2549,6 +3428,32 @@
       els.dataModal.addEventListener('click', (e) => { if (e.target === els.dataModal) els.dataModal.classList.remove('open'); });
       els.btnImportJson.addEventListener('click', () => els.jsonFileInput.click());
 
+      function importPoemsArray(items) {
+        const nextCustom = state.customPoems.slice();
+        let added = 0;
+        items.forEach((raw) => {
+          const check = sanitizePoemWhitelist(raw, 'poema');
+          if (!check.ok) return;
+          const p = check.value;
+          const id = `${slugify(p.autor)}-${slugify(p.titulo)}`;
+          if (!state.poems.some((x) => x.id === id) && !nextCustom.some((x) => `${slugify(x.autor)}-${slugify(x.titulo)}` === id)) {
+            nextCustom.push(p);
+            added += 1;
+          }
+        });
+        if (added > 0) {
+          const res = writeKey(STORAGE_KEYS.customPoems, nextCustom);
+          if (!res.ok) {
+            showToast(`Erro ao salvar poemas importados: ${describeStorageError(res)}`, 'error');
+            updateStorageAlert();
+            return 0;
+          }
+          state.customPoems = nextCustom;
+          rebuildPoems();
+        }
+        return added;
+      }
+
       els.jsonFileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -2556,13 +3461,13 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(String(reader.result || '[]'));
-            const added = mergeExternalPoems(Array.isArray(parsed) ? parsed : [parsed], true);
+            const added = importPoemsArray(Array.isArray(parsed) ? parsed : [parsed]);
             renderList();
             renderReader();
             els.dataModal.classList.remove('open');
             showToast(added > 0 ? `${added} poema(s) importado(s)` : 'Nenhum poema novo encontrado');
           } catch (err) {
-            showToast('Arquivo JSON inválido');
+            showToast('Arquivo JSON inválido', 'error');
           }
           els.jsonFileInput.value = '';
         };
@@ -2574,14 +3479,14 @@
         if (!raw) { showToast('Cole o JSON antes de importar'); return; }
         try {
           const parsed = JSON.parse(raw);
-          const added = mergeExternalPoems(Array.isArray(parsed) ? parsed : [parsed], true);
+          const added = importPoemsArray(Array.isArray(parsed) ? parsed : [parsed]);
           renderList();
           renderReader();
           els.jsonPasteInput.value = '';
           els.dataModal.classList.remove('open');
           showToast(added > 0 ? `${added} poema(s) importado(s)` : 'Nenhum poema novo encontrado');
         } catch (err) {
-          showToast('Conteúdo JSON inválido');
+          showToast('Conteúdo JSON inválido', 'error');
         }
       });
 
@@ -2612,7 +3517,8 @@
           if (!resp.ok) return;
           const data = await resp.json();
           if (Array.isArray(data) && data.length > 0) {
-            mergeExternalPoems(data, false);
+            state.catalogData = data;
+            rebuildPoems();
             renderList();
             renderReader();
           }
@@ -2659,15 +3565,82 @@
           }).catch(() => {});
         });
       }
+      if (els.btnStorageAlertDetails) {
+        els.btnStorageAlertDetails.addEventListener('click', () => {
+          if (typeof openDataModal === 'function') openDataModal();
+          else els.dataModal.classList.add('open');
+        });
+      }
+
+      window.addEventListener('beforeunload', (e) => {
+        if (state.unsavedNotes.size > 0) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (!e.key) {
+          loadPersistedState();
+          rebuildPoems();
+          applyTheme();
+          applyFontSize();
+          applyLineHeight();
+          applyGlossaryToggle();
+          renderList();
+          renderReader();
+          updateStorageAlert();
+          return;
+        }
+        if (e.key === AUX_KEYS.journal) {
+          if (e.newValue === null) {
+            state.otherTabLock = false;
+            loadPersistedState();
+            rebuildPoems();
+            applyTheme();
+            applyFontSize();
+            applyLineHeight();
+            applyGlossaryToggle();
+            renderList();
+            renderReader();
+            updateStorageAlert();
+          } else {
+            state.otherTabLock = isLockedByOtherTab();
+            updateStorageAlert();
+          }
+          return;
+        }
+        if (VALIDATORS[e.key]) {
+          loadSingleKeyIntoState(e.key);
+          if (e.key === STORAGE_KEYS.customPoems) rebuildPoems();
+          applyTheme();
+          applyFontSize();
+          applyLineHeight();
+          applyGlossaryToggle();
+          renderList();
+          const activeEl = document.activeElement;
+          if (!activeEl || activeEl.id !== 'poem-note-textarea') {
+            renderReader();
+          }
+          updateStorageAlert();
+          showToast('Dados atualizados em outra aba');
+        }
+      });
+
       loadCatalogJson();
 
       // Initialize
+      probeStorage();
+      recoverInterruptedRestore();
+      loadPersistedState();
+      rebuildPoems();
       applyTheme();
       applyFontSize();
       applyLineHeight();
       applyGlossaryToggle();
       renderList();
       renderReader();
+      updateStorageAlert();
     })();
   </script>
 </body>
