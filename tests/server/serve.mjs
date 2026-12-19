@@ -1,12 +1,24 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const PORT = Number(process.env.PORT || 4173);
 const PREFIX = '/pasargada';
+let legacyIndexCache = null;
+
+function getLegacyIndexBuffer() {
+  if (!legacyIndexCache) {
+    legacyIndexCache = execSync('git show f001a93daa57dfb6acfebef701aa422919ef82b5:index.html', {
+      cwd: REPO_ROOT,
+      maxBuffer: 10 * 1024 * 1024
+    });
+  }
+  return legacyIndexCache;
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -28,6 +40,10 @@ function applyVariants(relPath, buf) {
   if (relPath === 'sw.js' && state.variants.has('sw-bump')) {
     const txt = buf.toString('utf8').replace("'pasargada-v4'", "'pasargada-v4-teste2'");
     return Buffer.from(txt, 'utf8');
+  }
+
+  if (relPath === 'index.html' && state.variants.has('legacy-index')) {
+    return getLegacyIndexBuffer();
   }
 
   if (relPath === 'index.html' && state.variants.has('index-b')) {

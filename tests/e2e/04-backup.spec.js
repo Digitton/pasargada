@@ -14,7 +14,7 @@ test.describe('04 — Backup e Restauração', () => {
     await resetServer(request);
   });
 
-  test('@achado-P01 backup exportado omite preferências/poemas importados e não é restaurável pela importação', async ({ browser, page }) => {
+  test('@aceite-P01 backup v2 exporta todas as categorias e restaura integralmente em contexto limpo; legado é aceito no restaurador', async ({ browser, page }) => {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     await page.goto('./');
     await waitForCatalog(page, '330');
@@ -27,7 +27,7 @@ test.describe('04 — Backup e Restauração', () => {
     await page.locator('#btn-favorite').click();
     await page.locator('.verse-line[data-verse-idx="0"]').click();
     await page.locator('.verse-line[data-verse-idx="1"]').click();
-    await page.locator('#poem-note-textarea').fill('Nota fictícia de backup — Onda 00');
+    await page.locator('#poem-note-textarea').fill('Nota fictícia de backup — Onda 01A');
 
     await page.locator('.poem-item[data-poem-id="luis-de-camoes-a-chaga-que-senhora-me-fizestes"]').click();
     await page.locator('#btn-favorite').click();
@@ -35,54 +35,56 @@ test.describe('04 — Backup e Restauração', () => {
     await importFixtureFile(page, FIXTURE_POEMA);
     await waitForCatalog(page, '331');
 
-    // Exportar backup e capturar download
+    // Exportar backup v2 e capturar download
     await page.locator('#btn-data-modal').click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('#btn-export-backup').click()
     ]);
-    const exportedPath = path.join(OUT_DIR, 'pasargada-backup-exportado.json');
+    const exportedPath = path.join(OUT_DIR, 'pasargada-backup-v2-exportado.json');
     await download.saveAs(exportedPath);
 
     const exported = JSON.parse(fs.readFileSync(exportedPath, 'utf8'));
-    expect(Object.keys(exported).sort()).toEqual([
-      'anotacoes',
-      'app',
-      'exportado_em',
-      'favoritos',
-      'versos_grifados'
-    ]);
-    expect(exported.tema).toBeUndefined();
-    expect(exported.preferencias).toBeUndefined();
-    expect(exported.poemas_personalizados).toBeUndefined();
-    expect(exported.versao).toBeUndefined();
-    expect(exported.favoritos).toHaveLength(2);
+    expect(exported.formato).toBe('pasargada-backup');
+    expect(exported.versao_esquema).toBe(2);
+    expect(exported.dados.preferencias.tema).toBe('escuro');
+    expect(exported.dados.preferencias.tamanho_fonte_idx).toBe(4);
+    expect(exported.dados.favoritos).toHaveLength(2);
+    expect(exported.dados.poemas_pessoais).toHaveLength(1);
+    expect(exported.contexto_migracao.grifos).toHaveLength(2);
 
-    // Contexto limpo: tentar importar o arquivo exportado via arquivo e via colagem
+    // Contexto limpo: restaurar via arquivo no fluxo dedicado com preferências marcadas
     const cleanContext = await browser.newContext({ locale: 'pt-BR' });
     const cleanPage = await cleanContext.newPage();
     await cleanPage.goto('./');
     await waitForCatalog(cleanPage, '330');
 
     await cleanPage.locator('#btn-data-modal').click();
-    await cleanPage.locator('#json-file-input').setInputFiles(exportedPath);
-    await expect(cleanPage.locator('#toast')).toHaveText('Nenhum poema novo encontrado');
+    await cleanPage.locator('#restore-file-input').setInputFiles(exportedPath);
+    await expect(cleanPage.locator('#restore-preview')).toBeVisible();
+    await cleanPage.locator('#restore-apply-prefs').check();
+    await cleanPage.locator('#btn-restore-apply').click();
 
-    const afterFileImport = await cleanPage.evaluate(() => ({
-      favs: localStorage.getItem('pasargada_favorites_v1'),
-      notes: localStorage.getItem('pasargada_notes_v1'),
-      hl: localStorage.getItem('pasargada_highlights_v2')
-    }));
-    expect(afterFileImport).toEqual({ favs: null, notes: null, hl: null });
+    await expect(cleanPage.locator('#restore-message')).toContainText('Restauração concluída');
+    await expect(cleanPage.locator('html')).toHaveAttribute('data-theme', 'escuro');
+    await expect(cleanPage.locator('#font-size-label')).toHaveText('27px');
+    await waitForCatalog(cleanPage, '331');
+    await expect(cleanPage.locator('#count-favoritos')).toHaveText('2');
 
-    // Tentar via colagem com o backup legado fictício
+    // Contexto limpo 2: importar backup legado via colagem no restaurador
+    const legacyCtx = await browser.newContext({ locale: 'pt-BR' });
+    const legacyPage = await legacyCtx.newPage();
+    await legacyPage.goto('./');
+    await waitForCatalog(legacyPage, '330');
     const legadoText = fs.readFileSync(FIXTURE_BACKUP, 'utf8');
-    await cleanPage.locator('#btn-data-modal').click();
-    await cleanPage.locator('#json-paste-input').fill(legadoText);
-    await cleanPage.locator('#btn-import-paste').click();
-    await expect(cleanPage.locator('#toast')).toHaveText('Nenhum poema novo encontrado');
-    await expect(cleanPage.locator('#count-favoritos')).toHaveText('0');
+    await legacyPage.locator('#btn-data-modal').click();
+    await legacyPage.locator('#restore-paste-input').fill(legadoText);
+    await legacyPage.locator('#btn-restore-analyze').click();
+    await expect(legacyPage.locator('#restore-preview')).toContainText('Backup legado (v1)');
+    await legacyPage.locator('#btn-restore-apply').click();
+    await expect(legacyPage.locator('#count-favoritos')).toHaveText('2');
 
     await cleanContext.close();
+    await legacyCtx.close();
   });
 });

@@ -6,7 +6,7 @@ test.describe('05 — Falhas de Armazenamento Local', () => {
     await resetServer(request);
   });
 
-  test('@achado-P05 falha silenciosa em localStorage.setItem exibe falso feedback de gravação', async ({ browser }) => {
+  test('@aceite-P05 falha em localStorage.setItem não exibe falso sucesso e preserva nota apenas em memória', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'pt-BR' });
     await context.addInitScript(() => {
       Storage.prototype.setItem = () => {
@@ -18,27 +18,26 @@ test.describe('05 — Falhas de Armazenamento Local', () => {
     await page.goto('./');
     await waitForCatalog(page, '330');
 
+    // Favorito deve reverter e exibir erro
     await page.locator('#btn-favorite').click();
-    await expect(page.locator('#toast')).toHaveText('Salvo nos favoritos');
+    await expect(page.locator('#toast')).toHaveClass(/toast-error/);
+    await expect(page.locator('#toast')).not.toHaveText('Salvo nos favoritos');
+    await expect(page.locator('#btn-favorite')).toHaveAttribute('aria-pressed', 'false');
 
+    // Grifo deve reverter e exibir erro
     await page.locator('.verse-line[data-verse-idx="0"]').click();
-    await expect(page.locator('#toast')).toHaveText('Verso salvo no caderno de citações');
+    await expect(page.locator('#toast')).toHaveClass(/toast-error/);
+    await expect(page.locator('.verse-line[data-verse-idx="0"]')).not.toHaveClass(/highlighted/);
 
-    await page.locator('#poem-note-textarea').fill('Nota que não será persistida');
-    await expect(page.locator('#notes-status')).toHaveText('Salvo automaticamente');
+    // Nota deve mostrar status de erro, manter texto no textarea e exibir botões de recuperação
+    await page.locator('#poem-note-textarea').fill('Nota mantida em memória');
+    await expect(page.locator('#notes-status')).toHaveClass(/is-error/);
+    await expect(page.locator('#notes-status')).toContainText('Não salvo');
+    await expect(page.locator('#poem-note-textarea')).toHaveValue('Nota mantida em memória');
+    await expect(page.locator('#btn-retry-note')).toBeVisible();
+    await expect(page.locator('#btn-copy-note')).toBeVisible();
 
-    const storageState = await context.storageState();
     await context.close();
-
-    // Reabrir sem o mock de erro usando o mesmo storageState: nada foi gravado
-    const verifyCtx = await browser.newContext({ locale: 'pt-BR', storageState });
-    const verifyPage = await verifyCtx.newPage();
-    await verifyPage.goto('./');
-    await waitForCatalog(verifyPage, '330');
-
-    await expect(verifyPage.locator('#count-favoritos')).toHaveText('0');
-    await expect(verifyPage.locator('#poem-note-textarea')).toHaveValue('');
-    await verifyCtx.close();
   });
 
   test('@baseline aplicativo inicializa mesmo quando localStorage.getItem lança exceção', async ({ browser }) => {
@@ -53,6 +52,7 @@ test.describe('05 — Falhas de Armazenamento Local', () => {
     await page.goto('./');
     await waitForCatalog(page, '330');
     await expect(page.locator('.poem-title')).toBeVisible();
+    await expect(page.locator('#storage-alert')).toHaveClass(/visible/);
     await context.close();
   });
 });

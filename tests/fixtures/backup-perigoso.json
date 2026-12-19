@@ -1,0 +1,11 @@
+{
+  "formato": "pasargada-backup",
+  "versao_esquema": 2,
+  "app": "Pasárgada",
+  "dados": {
+    "anotacoes": {
+      "__proto__": "poluicao-ficticia",
+      "constructor": "poluicao-ficticia"
+    }
+  }
+}
