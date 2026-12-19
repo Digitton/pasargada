@@ -1556,34 +1556,111 @@
 
   <!-- Data & Backup Modal -->
   <div id="data-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
-    <div class="modal-panel">
+    <div class="modal-panel" style="max-width:600px;">
       <div class="modal-head">
-        <h2 id="modal-heading" class="modal-title">Acervo &amp; Backup Local</h2>
+        <h2 id="modal-heading" class="modal-title">Acervo &amp; Dados Pessoais</h2>
         <button type="button" id="btn-close-modal" class="icon-btn">Fechar</button>
       </div>
       <p class="modal-desc">
-        Importe novos poemas coletados em <strong>.json</strong> (via arquivo ou colando o texto) ou baixe um backup completo dos seus favoritos, versos grifados e anotações pessoais.
+        Seus favoritos, grifos, anotações, preferências e poemas pessoais ficam apenas neste navegador. Exporte backups periódicos e mantenha cópias em local seguro.
       </p>
 
-      <div class="modal-section">
-        <h3>Importar poemas (JSON)</h3>
-        <div class="modal-row" style="margin-bottom:10px;">
-          <input type="file" id="json-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
-          <button type="button" id="btn-import-json" class="icon-btn primary-action">Importar arquivo .json</button>
+      <!-- 1. Resumo e saúde -->
+      <div class="modal-section" id="section-data-status">
+        <h3>Seus dados neste dispositivo</h3>
+        <div id="data-summary" class="data-summary"></div>
+        <div id="storage-status" class="msg-ok visible"></div>
+        <div id="pending-ops" class="is-hidden"></div>
+        <div id="conflicts-list"></div>
+        <div class="modal-row" style="margin-top:8px;">
+          <button type="button" id="btn-download-recovery" class="icon-btn is-hidden">Baixar dados anteriores (recuperação)</button>
+          <button type="button" id="btn-download-corrupt-journal" class="icon-btn is-hidden">Baixar registro bruto</button>
+          <button type="button" id="btn-download-quarantine" class="icon-btn is-hidden">Baixar dados ilegíveis</button>
         </div>
-        <textarea id="json-paste-input" class="notes-textarea" style="min-height:74px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;" placeholder="Ou cole aqui o conteúdo do arquivo poemas.json..."></textarea>
+      </div>
+
+      <!-- 2. Exportar backup -->
+      <div class="modal-section" id="section-export-backup">
+        <h3>Exportar backup</h3>
+        <p>Gera um arquivo JSON versionado (v2) com favoritos, versos grifados, anotações, poemas pessoais importados, preferências, conflitos e dados ilegíveis preservados, além de contexto auxiliar para futuras migrações.</p>
+        <div class="modal-row">
+          <button type="button" id="btn-export-backup" class="icon-btn primary-action">Exportar backup (.json)</button>
+        </div>
+        <div id="export-message" role="status" aria-live="polite" class="msg-ok"></div>
+      </div>
+
+      <!-- 3. Restaurar backup -->
+      <div class="modal-section" id="section-restore-backup">
+        <h3>Restaurar backup</h3>
+        <p>Aceita backups completos (v2) e legados (v1). Nada é alterado antes da validação integral e da confirmação na prévia.</p>
+        <div class="modal-row" style="margin-bottom:8px;">
+          <input type="file" id="restore-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
+          <button type="button" id="btn-restore-file" class="icon-btn">Escolher arquivo de backup</button>
+        </div>
+        <textarea id="restore-paste-input" class="notes-textarea" style="min-height:70px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;" placeholder="Ou cole aqui o JSON de um backup..."></textarea>
+        <div class="modal-row" style="margin-top:8px;">
+          <button type="button" id="btn-restore-analyze" class="icon-btn">Validar e visualizar prévia</button>
+        </div>
+        <div id="restore-preview" class="restore-preview is-hidden">
+          <div id="restore-preview-content"></div>
+          <div style="margin-top:10px;">
+            <label class="radio-row"><input type="radio" name="restore-mode" value="merge" checked /> <strong>Mesclar</strong> (mantém dados atuais e registra conflitos)</label>
+            <label class="radio-row"><input type="radio" name="restore-mode" value="replace" /> <strong>Substituir</strong> (troca as seções presentes no arquivo)</label>
+          </div>
+          <div id="restore-merge-options" style="margin-top:6px;">
+            <label class="checkbox-row"><input type="checkbox" id="restore-apply-prefs" /> Aplicar preferências de leitura do backup</label>
+          </div>
+          <div id="restore-replace-options" class="is-hidden" style="margin-top:8px;">
+            <div id="restore-replace-warning" class="msg-warn visible"></div>
+            <label class="checkbox-row"><input type="checkbox" id="restore-confirm-replace" /> Confirmo que desejo substituir as seções listadas acima</label>
+            <div class="modal-row" style="margin-top:6px;">
+              <button type="button" id="btn-restore-backup-before" class="text-btn">Baixar backup dos dados atuais antes</button>
+            </div>
+          </div>
+          <div class="modal-row" style="margin-top:10px;">
+            <button type="button" id="btn-restore-apply" class="icon-btn primary-action">Aplicar restauração</button>
+            <button type="button" id="btn-restore-cancel" class="icon-btn">Cancelar</button>
+          </div>
+        </div>
+        <div id="restore-message" role="status" aria-live="polite" class="msg-ok"></div>
+      </div>
+
+      <!-- 4. Importar poemas -->
+      <div class="modal-section" id="section-import-poems">
+        <h3>Importar poemas (JSON)</h3>
+        <p>Adiciona novos poemas à sua coleção pessoal neste dispositivo. Para restaurar favoritos, grifos e notas, use <strong>Restaurar backup</strong> acima.</p>
+        <div class="modal-row" style="margin-bottom:8px;">
+          <input type="file" id="json-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
+          <button type="button" id="btn-import-json" class="icon-btn">Importar arquivo .json</button>
+        </div>
+        <textarea id="json-paste-input" class="notes-textarea" style="min-height:70px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;" placeholder="Ou cole aqui o JSON de poemas..."></textarea>
         <div class="modal-row" style="margin-top:8px;">
           <button type="button" id="btn-import-paste" class="icon-btn">Importar JSON colado</button>
         </div>
+        <div id="import-message" role="status" aria-live="polite" class="msg-ok"></div>
       </div>
 
-      <div class="modal-section">
-        <h3>Favoritos, versos grifados e anotações</h3>
-        <p>Todos os seus dados pessoais ficam salvos apenas no navegador deste dispositivo.</p>
-        <div class="modal-row">
-          <button type="button" id="btn-export-backup" class="icon-btn">Exportar backup (.json)</button>
+      <!-- 5. Poemas pessoais -->
+      <div class="modal-section" id="section-personal-poems">
+        <h3>Poemas pessoais</h3>
+        <p>Gerencie os poemas importados manualmente. Removidos ficam disponíveis na recuperação local recente (até 20 itens; não incluída no backup).</p>
+        <div id="personal-poems-list"></div>
+        <div id="remove-confirm" class="restore-preview is-hidden">
+          <div id="remove-confirm-text"></div>
+          <label class="checkbox-row"><input type="checkbox" id="remove-also-associated" /> Remover também favorito, grifos e anotação associados (se desmarcado, permanecem preservados como órfãos)</label>
+          <div class="modal-row" style="margin-top:8px;">
+            <button type="button" id="btn-remove-download" class="icon-btn">Baixar poema (.json)</button>
+            <button type="button" id="btn-remove-confirm" class="icon-btn primary-action">Confirmar remoção</button>
+            <button type="button" id="btn-remove-cancel" class="icon-btn">Cancelar</button>
+          </div>
+        </div>
+        <div id="personal-message" role="status" aria-live="polite" class="msg-ok"></div>
+        <div id="removed-poems-wrap" style="margin-top:10px;" class="is-hidden">
+          <p style="font-weight:600;margin-bottom:4px;">Removidos recentemente (recuperação local)</p>
+          <div id="removed-poems-list"></div>
         </div>
       </div>
+
       <p style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.3.0 • PWA Offline</p>
     </div>
   </div>
@@ -2357,7 +2434,41 @@
         jsonFileInput: document.getElementById('json-file-input'),
         jsonPasteInput: document.getElementById('json-paste-input'),
         btnImportPaste: document.getElementById('btn-import-paste'),
+        importMessage: document.getElementById('import-message'),
         btnExportBackup: document.getElementById('btn-export-backup'),
+        exportMessage: document.getElementById('export-message'),
+        dataSummary: document.getElementById('data-summary'),
+        storageStatus: document.getElementById('storage-status'),
+        pendingOps: document.getElementById('pending-ops'),
+        conflictsList: document.getElementById('conflicts-list'),
+        btnDownloadRecovery: document.getElementById('btn-download-recovery'),
+        btnDownloadCorruptJournal: document.getElementById('btn-download-corrupt-journal'),
+        btnDownloadQuarantine: document.getElementById('btn-download-quarantine'),
+        btnRestoreFile: document.getElementById('btn-restore-file'),
+        restoreFileInput: document.getElementById('restore-file-input'),
+        restorePasteInput: document.getElementById('restore-paste-input'),
+        btnRestoreAnalyze: document.getElementById('btn-restore-analyze'),
+        restorePreview: document.getElementById('restore-preview'),
+        restorePreviewContent: document.getElementById('restore-preview-content'),
+        restoreMergeOptions: document.getElementById('restore-merge-options'),
+        restoreApplyPrefs: document.getElementById('restore-apply-prefs'),
+        restoreReplaceOptions: document.getElementById('restore-replace-options'),
+        restoreReplaceWarning: document.getElementById('restore-replace-warning'),
+        restoreConfirmReplace: document.getElementById('restore-confirm-replace'),
+        btnRestoreBackupBefore: document.getElementById('btn-restore-backup-before'),
+        btnRestoreApply: document.getElementById('btn-restore-apply'),
+        btnRestoreCancel: document.getElementById('btn-restore-cancel'),
+        restoreMessage: document.getElementById('restore-message'),
+        personalPoemsList: document.getElementById('personal-poems-list'),
+        removeConfirm: document.getElementById('remove-confirm'),
+        removeConfirmText: document.getElementById('remove-confirm-text'),
+        removeAlsoAssociated: document.getElementById('remove-also-associated'),
+        btnRemoveDownload: document.getElementById('btn-remove-download'),
+        btnRemoveConfirm: document.getElementById('btn-remove-confirm'),
+        btnRemoveCancel: document.getElementById('btn-remove-cancel'),
+        personalMessage: document.getElementById('personal-message'),
+        removedPoemsWrap: document.getElementById('removed-poems-wrap'),
+        removedPoemsList: document.getElementById('removed-poems-list'),
         shareModal: document.getElementById('share-modal'),
         btnCloseShare: document.getElementById('btn-close-share'),
         shareCanvas: document.getElementById('share-canvas'),
@@ -3422,52 +3533,1237 @@
         }
       });
 
-      // Data Modal
-      els.btnDataModal.addEventListener('click', () => els.dataModal.classList.add('open'));
+      // Helpers for Backup v2, Validation, Restore Journal & Data Modal
+      let activeRestoreParsed = null;
+      let pendingRemovePoemId = null;
+
+      function fnv1a32(str) {
+        let h = 0x811c9dc5;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return `fnv1a32:${(h >>> 0).toString(16).padStart(8, '0')}`;
+      }
+
+      function setSectionMsg(el, text, kind) {
+        if (!el) return;
+        el.className = kind === 'error' ? 'msg-error' : (kind === 'warn' ? 'msg-warn' : 'msg-ok');
+        if (text) {
+          el.textContent = text;
+          el.classList.add('visible');
+        } else {
+          el.textContent = '';
+          el.classList.remove('visible');
+        }
+      }
+
+      function downloadJsonFile(filename, dataObj) {
+        const text = typeof dataObj === 'string' ? dataObj : JSON.stringify(dataObj, null, 2);
+        const blob = new Blob([text], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function getPoemIdFromRaw(raw) {
+        return `${slugify(raw.autor)}-${slugify(raw.titulo)}`;
+      }
+
+      function poemsEqualCanonical(a, b) {
+        for (let i = 0; i < POEM_WHITELIST_KEYS.length; i++) {
+          const k = POEM_WHITELIST_KEYS[i];
+          const av = a[k] === undefined || a[k] === null ? '' : String(a[k]);
+          const bv = b[k] === undefined || b[k] === null ? '' : String(b[k]);
+          if (av !== bv) return false;
+        }
+        return true;
+      }
+
+      function collectUnreadableMap() {
+        const map = createNullMap();
+        Object.keys(state.quarantine).forEach((k) => {
+          map[k] = state.quarantine[k];
+        });
+        Object.keys(storageHealth.keys).forEach((k) => {
+          const h = storageHealth.keys[k];
+          if ((h.status === 'corrupt' || h.status === 'invalid') && !h.quarantined && typeof h.raw === 'string') {
+            map[`${k}@nao-quarentenado-${new Date().toISOString()}`] = {
+              chave: k,
+              bruto: h.raw,
+              motivo: h.error || h.status,
+              detectado_em: new Date().toISOString()
+            };
+          }
+        });
+        return map;
+      }
+
+      function buildBackupPayload() {
+        const favArr = Array.from(state.favorites);
+        const hlObj = {};
+        Object.keys(state.highlights).forEach((id) => {
+          if (Array.isArray(state.highlights[id]) && state.highlights[id].length > 0) {
+            hlObj[id] = state.highlights[id].slice().sort((a, b) => a - b);
+          }
+        });
+        const notesObj = {};
+        Object.keys(state.notes).forEach((id) => {
+          if (typeof state.notes[id] === 'string' && state.notes[id].trim()) {
+            notesObj[id] = state.notes[id];
+          }
+        });
+        const customArr = state.customPoems.map((p) => {
+          const c = {};
+          Object.keys(p).forEach((k) => { if (!DANGEROUS_KEYS.has(k)) c[k] = p[k]; });
+          return c;
+        });
+        const conflictsObj = {
+          anotacoes: {},
+          poemas_pessoais: {}
+        };
+        Object.keys(state.conflicts.anotacoes).forEach((id) => {
+          conflictsObj.anotacoes[id] = state.conflicts.anotacoes[id].slice();
+        });
+        Object.keys(state.conflicts.poemas_pessoais).forEach((id) => {
+          conflictsObj.poemas_pessoais[id] = state.conflicts.poemas_pessoais[id].slice();
+        });
+        const unreadableObj = {};
+        const uMap = collectUnreadableMap();
+        Object.keys(uMap).forEach((k) => { unreadableObj[k] = uMap[k]; });
+
+        const refIds = new Set(favArr);
+        Object.keys(hlObj).forEach((id) => refIds.add(id));
+        Object.keys(notesObj).forEach((id) => refIds.add(id));
+        customArr.forEach((p) => refIds.add(getPoemIdFromRaw(p)));
+
+        const poemsMeta = {};
+        refIds.forEach((id) => {
+          const poem = state.poems.find((p) => p.id === id);
+          if (poem) {
+            const author = getAuthorById(poem.autorId);
+            const lines = getPoemLines(poem);
+            poemsMeta[id] = {
+              titulo: poem.titulo,
+              autor: author.nome,
+              id_legado: id,
+              origem: state.poemOrigins[id] || 'desconhecida',
+              orfao: false,
+              versao_texto: fnv1a32(poem.texto),
+              total_versos: lines.length
+            };
+          } else {
+            poemsMeta[id] = {
+              titulo: null,
+              autor: null,
+              id_legado: id,
+              origem: 'desconhecida',
+              orfao: true,
+              versao_texto: null,
+              total_versos: null
+            };
+          }
+        });
+
+        const grifosMeta = [];
+        Object.keys(hlObj).forEach((id) => {
+          const poem = state.poems.find((p) => p.id === id);
+          const allLines = poem ? getPoemLines(poem) : null;
+          hlObj[id].forEach((idx) => {
+            grifosMeta.push({
+              poema_id: id,
+              indice: idx,
+              texto_verso: allLines && allLines[idx] !== undefined ? allLines[idx] : null
+            });
+          });
+        });
+
+        return {
+          formato: 'pasargada-backup',
+          versao_esquema: BACKUP_SCHEMA_VERSION,
+          app: 'Pasárgada',
+          app_versao: APP_VERSION,
+          exportado_em: new Date().toISOString(),
+          dados: {
+            preferencias: {
+              tema: state.theme,
+              tamanho_fonte_idx: state.fontSizeIdx,
+              entrelinha_idx: state.lineHeightIdx,
+              glossario_ativo: state.glossaryOn
+            },
+            favoritos: favArr,
+            versos_grifados: hlObj,
+            anotacoes: notesObj,
+            poemas_pessoais: customArr,
+            conflitos: conflictsObj,
+            dados_ilegiveis: unreadableObj
+          },
+          contexto_migracao: {
+            esquema_ids: 'slug(autor)-slug(titulo)',
+            poemas: poemsMeta,
+            grifos: grifosMeta
+          }
+        };
+      }
+
+      function buildBackupFromSnapshot(snapshot) {
+        const parseOpt = (raw, validator, fallback) => {
+          if (typeof raw !== 'string') return { val: fallback, bad: null };
+          try {
+            const p = JSON.parse(raw);
+            if (hasDangerousKey(p)) return { val: fallback, bad: raw };
+            const r = validator(p);
+            return r.ok ? { val: r.value, bad: null } : { val: fallback, bad: raw };
+          } catch (err) {
+            return { val: fallback, bad: raw };
+          }
+        };
+        const unreadable = {};
+        const take = (key, validator, fallback) => {
+          if (!Object.prototype.hasOwnProperty.call(snapshot, key) || snapshot[key] === null) return fallback;
+          const res = parseOpt(snapshot[key], validator, fallback);
+          if (res.bad !== null) {
+            unreadable[`${key}@snapshot-${new Date().toISOString()}`] = {
+              chave: key,
+              bruto: res.bad,
+              motivo: 'ilegível no snapshot de recuperação',
+              detectado_em: new Date().toISOString()
+            };
+          }
+          return res.val;
+        };
+        const qSnap = take(AUX_KEYS.quarantine, validateQuarantine, createNullMap());
+        Object.keys(qSnap).forEach((k) => { unreadable[k] = qSnap[k]; });
+        const favs = take(STORAGE_KEYS.favorites, validateFavorites, []);
+        const hl = take(STORAGE_KEYS.highlights, validateHighlights, createNullMap());
+        const notes = take(STORAGE_KEYS.notes, validateNotes, createNullMap());
+        const custom = take(STORAGE_KEYS.customPoems, validateCustomPoemsStored, []);
+        const conf = take(AUX_KEYS.conflicts, validateConflicts, { anotacoes: createNullMap(), poemas_pessoais: createNullMap() });
+        return {
+          formato: 'pasargada-backup',
+          versao_esquema: BACKUP_SCHEMA_VERSION,
+          app: 'Pasárgada',
+          app_versao: APP_VERSION,
+          exportado_em: new Date().toISOString(),
+          origem_recuperacao: true,
+          dados: {
+            preferencias: {
+              tema: take(STORAGE_KEYS.theme, validateTheme, state.theme),
+              tamanho_fonte_idx: take(STORAGE_KEYS.fontSizeIdx, validateFontSizeIdx, state.fontSizeIdx),
+              entrelinha_idx: take(STORAGE_KEYS.lineHeightIdx, validateLineHeightIdx, state.lineHeightIdx),
+              glossario_ativo: take(STORAGE_KEYS.glossaryOn, validateGlossaryOn, state.glossaryOn)
+            },
+            favoritos: favs,
+            versos_grifados: hl,
+            anotacoes: notes,
+            poemas_pessoais: custom,
+            conflitos: conf,
+            dados_ilegiveis: unreadable
+          }
+        };
+      }
+
+      function looksLikeBackupObject(obj) {
+        if (!isPlainObject(obj)) return false;
+        if (obj.formato === 'pasargada-backup') return true;
+        if (obj.app === 'Pasárgada' && ('favoritos' in obj || 'versos_grifados' in obj || 'anotacoes' in obj || 'dados' in obj)) return true;
+        if (!('autor' in obj) && !('titulo' in obj) && ('favoritos' in obj || 'versos_grifados' in obj || 'anotacoes' in obj)) return true;
+        return false;
+      }
+
+      function parseBackupText(text) {
+        if (typeof text !== 'string' || !text.trim()) {
+          return { ok: false, errors: ['Arquivo ou texto vazio.'] };
+        }
+        if (text.length > MAX_BACKUP_BYTES) {
+          return { ok: false, errors: [`Arquivo excede o limite máximo de ${MAX_BACKUP_BYTES} caracteres.`] };
+        }
+        let root;
+        try {
+          root = JSON.parse(text);
+        } catch (err) {
+          return { ok: false, errors: ['JSON inválido ou truncado.'] };
+        }
+        if (Array.isArray(root)) {
+          return { ok: false, errors: ['Parece uma lista de poemas; use a seção "Importar poemas (JSON)".'] };
+        }
+        if (!isPlainObject(root)) {
+          return { ok: false, errors: ['Formato de raiz inválido: esperado objeto JSON.'] };
+        }
+        if (hasDangerousKey(root)) {
+          return { ok: false, errors: ['Propriedades perigosas não permitidas (__proto__, constructor ou prototype).'] };
+        }
+
+        const errors = [];
+        const present = createNullMap();
+        let formatLabel = '';
+        let version = 0;
+        let exportDate = typeof root.exportado_em === 'string' ? root.exportado_em : null;
+
+        if (root.formato === 'pasargada-backup') {
+          if (!Number.isInteger(root.versao_esquema)) {
+            return { ok: false, errors: ['versao_esquema ausente ou inválida no backup v2.'] };
+          }
+          if (root.versao_esquema > BACKUP_SCHEMA_VERSION) {
+            return { ok: false, errors: [`Backup gerado por versão mais nova do esquema (v${root.versao_esquema}). Atualize o aplicativo antes de restaurar.`] };
+          }
+          if (root.versao_esquema !== BACKUP_SCHEMA_VERSION) {
+            return { ok: false, errors: [`versao_esquema não suportada: ${root.versao_esquema}.`] };
+          }
+          if (!isPlainObject(root.dados)) {
+            return { ok: false, errors: ['Seção "dados" ausente ou inválida.'] };
+          }
+          formatLabel = 'Backup completo (v2)';
+          version = 2;
+          const d = root.dados;
+          if ('preferencias' in d && d.preferencias !== undefined) {
+            if (!isPlainObject(d.preferencias)) {
+              errors.push('dados.preferencias: deve ser objeto');
+            } else {
+              const p = d.preferencias;
+              const prefOut = {};
+              if ('tema' in p) {
+                const r = validateTheme(p.tema);
+                if (!r.ok) errors.push(`dados.preferencias.tema: ${r.error}`);
+                else prefOut.tema = r.value;
+              }
+              if ('tamanho_fonte_idx' in p) {
+                const r = validateFontSizeIdx(p.tamanho_fonte_idx);
+                if (!r.ok) errors.push(`dados.preferencias.tamanho_fonte_idx: ${r.error}`);
+                else prefOut.tamanho_fonte_idx = r.value;
+              }
+              if ('entrelinha_idx' in p) {
+                const r = validateLineHeightIdx(p.entrelinha_idx);
+                if (!r.ok) errors.push(`dados.preferencias.entrelinha_idx: ${r.error}`);
+                else prefOut.entrelinha_idx = r.value;
+              }
+              if ('glossario_ativo' in p) {
+                const r = validateGlossaryOn(p.glossario_ativo);
+                if (!r.ok) errors.push(`dados.preferencias.glossario_ativo: ${r.error}`);
+                else prefOut.glossario_ativo = r.value;
+              }
+              if (Object.keys(prefOut).length > 0) present.preferencias = prefOut;
+            }
+          }
+          if ('favoritos' in d && d.favoritos !== undefined) {
+            const r = validateFavorites(d.favoritos);
+            if (!r.ok) errors.push(`dados.favoritos: ${r.error}`);
+            else present.favoritos = r.value;
+          }
+          if ('versos_grifados' in d && d.versos_grifados !== undefined) {
+            const r = validateHighlights(d.versos_grifados);
+            if (!r.ok) errors.push(`dados.versos_grifados: ${r.error}`);
+            else present.versos_grifados = r.value;
+          }
+          if ('anotacoes' in d && d.anotacoes !== undefined) {
+            const r = validateNotes(d.anotacoes);
+            if (!r.ok) errors.push(`dados.anotacoes: ${r.error}`);
+            else present.anotacoes = r.value;
+          }
+          if ('poemas_pessoais' in d && d.poemas_pessoais !== undefined) {
+            if (!Array.isArray(d.poemas_pessoais)) {
+              errors.push('dados.poemas_pessoais: deve ser array');
+            } else if (d.poemas_pessoais.length > MAX_POEMS_LIST) {
+              errors.push(`dados.poemas_pessoais: excede ${MAX_POEMS_LIST} itens`);
+            } else {
+              const pList = [];
+              for (let i = 0; i < d.poemas_pessoais.length; i++) {
+                const s = sanitizePoemWhitelist(d.poemas_pessoais[i], `dados.poemas_pessoais[${i}]`);
+                if (!s.ok) errors.push(s.error);
+                else pList.push(s.value);
+              }
+              present.poemas_pessoais = pList;
+            }
+          }
+          if ('conflitos' in d && d.conflitos !== undefined) {
+            const r = validateConflicts(d.conflitos);
+            if (!r.ok) errors.push(`dados.conflitos: ${r.error}`);
+            else present.conflitos = r.value;
+          }
+          if ('dados_ilegiveis' in d && d.dados_ilegiveis !== undefined) {
+            const r = validateQuarantine(d.dados_ilegiveis);
+            if (!r.ok) errors.push(`dados.dados_ilegiveis: ${r.error}`);
+            else present.dados_ilegiveis = r.value;
+          }
+        } else if (!('formato' in root) && (root.app === undefined || root.app === 'Pasárgada') && ('favoritos' in root || 'versos_grifados' in root || 'anotacoes' in root)) {
+          formatLabel = 'Backup legado (v1)';
+          version = 1;
+          if ('favoritos' in root && root.favoritos !== undefined) {
+            const r = validateFavorites(root.favoritos);
+            if (!r.ok) errors.push(`favoritos: ${r.error}`);
+            else present.favoritos = r.value;
+          }
+          if ('versos_grifados' in root && root.versos_grifados !== undefined) {
+            const r = validateHighlights(root.versos_grifados);
+            if (!r.ok) errors.push(`versos_grifados: ${r.error}`);
+            else present.versos_grifados = r.value;
+          }
+          if ('anotacoes' in root && root.anotacoes !== undefined) {
+            const r = validateNotes(root.anotacoes);
+            if (!r.ok) errors.push(`anotacoes: ${r.error}`);
+            else present.anotacoes = r.value;
+          }
+        } else {
+          return { ok: false, errors: ['Formato de backup não reconhecido.'] };
+        }
+
+        if (errors.length > 0) {
+          return { ok: false, errors: errors.slice(0, 5) };
+        }
+        return { ok: true, version, formatLabel, exportDate, sections: present };
+      }
+
+      function countHighlightVerses(hlMap) {
+        let total = 0;
+        Object.keys(hlMap).forEach((k) => {
+          if (Array.isArray(hlMap[k])) total += hlMap[k].length;
+        });
+        return total;
+      }
+
+      function countOrphanIds(favs, hlMap, notesMap, customList) {
+        const known = new Set(state.poems.map((p) => p.id));
+        if (Array.isArray(customList)) {
+          customList.forEach((p) => known.add(getPoemIdFromRaw(p)));
+        }
+        const orphans = new Set();
+        favs.forEach((id) => { if (!known.has(id)) orphans.add(id); });
+        Object.keys(hlMap).forEach((id) => { if (!known.has(id)) orphans.add(id); });
+        Object.keys(notesMap).forEach((id) => { if (!known.has(id)) orphans.add(id); });
+        return orphans.size;
+      }
+
+      function planRestore(parsed, mode, options) {
+        const applyPrefs = Boolean(options && options.applyPrefs);
+        const s = parsed.sections;
+        const targets = createNullMap();
+        const summary = {
+          mode,
+          affectedSections: [],
+          keptSections: [],
+          added: { favoritos: 0, grifos: 0, anotacoes: 0, poemas: 0 },
+          conflicts: { anotacoes: 0, poemas: 0 },
+          counts: {},
+          orphansAfter: 0
+        };
+
+        const curFavs = Array.from(state.favorites);
+        const curHl = state.highlights;
+        const curNotes = state.notes;
+        const curCustom = state.customPoems;
+        const curConf = state.conflicts;
+        const curQuar = state.quarantine;
+
+        let nextFavs = curFavs;
+        let nextHl = curHl;
+        let nextNotes = curNotes;
+        let nextCustom = curCustom;
+        let nextConf = {
+          anotacoes: createNullMap(),
+          poemas_pessoais: createNullMap()
+        };
+        Object.keys(curConf.anotacoes).forEach((k) => { nextConf.anotacoes[k] = curConf.anotacoes[k].slice(); });
+        Object.keys(curConf.poemas_pessoais).forEach((k) => { nextConf.poemas_pessoais[k] = curConf.poemas_pessoais[k].slice(); });
+        let confChanged = false;
+        let nextQuar = createNullMap();
+        Object.keys(curQuar).forEach((k) => { nextQuar[k] = curQuar[k]; });
+        let quarChanged = false;
+
+        // Favoritos
+        if ('favoritos' in s) {
+          summary.affectedSections.push('Favoritos');
+          if (mode === 'replace') {
+            nextFavs = s.favoritos.slice();
+            summary.added.favoritos = nextFavs.length;
+          } else {
+            const set = new Set(curFavs);
+            nextFavs = curFavs.slice();
+            s.favoritos.forEach((id) => {
+              if (!set.has(id)) {
+                set.add(id);
+                nextFavs.push(id);
+                summary.added.favoritos += 1;
+              }
+            });
+          }
+          targets[STORAGE_KEYS.favorites] = nextFavs;
+          summary.counts.favoritos = `${curFavs.length} → ${nextFavs.length}`;
+        } else {
+          summary.keptSections.push('Favoritos');
+        }
+
+        // Grifos
+        if ('versos_grifados' in s) {
+          summary.affectedSections.push('Versos grifados');
+          if (mode === 'replace') {
+            nextHl = s.versos_grifados;
+            summary.added.grifos = countHighlightVerses(nextHl);
+          } else {
+            nextHl = createNullMap();
+            Object.keys(curHl).forEach((k) => { nextHl[k] = curHl[k].slice(); });
+            Object.keys(s.versos_grifados).forEach((k) => {
+              const set = new Set(nextHl[k] || []);
+              s.versos_grifados[k].forEach((idx) => {
+                if (!set.has(idx)) {
+                  set.add(idx);
+                  summary.added.grifos += 1;
+                }
+              });
+              nextHl[k] = Array.from(set).sort((a, b) => a - b);
+            });
+          }
+          targets[STORAGE_KEYS.highlights] = nextHl;
+          summary.counts.grifos = `${countHighlightVerses(curHl)} → ${countHighlightVerses(nextHl)}`;
+        } else {
+          summary.keptSections.push('Versos grifados');
+        }
+
+        // Anotações
+        if ('anotacoes' in s) {
+          summary.affectedSections.push('Anotações');
+          if (mode === 'replace') {
+            nextNotes = s.anotacoes;
+            summary.added.anotacoes = Object.keys(nextNotes).length;
+          } else {
+            nextNotes = createNullMap();
+            Object.keys(curNotes).forEach((k) => { nextNotes[k] = curNotes[k]; });
+            Object.keys(s.anotacoes).forEach((k) => {
+              const incoming = s.anotacoes[k];
+              if (!Object.prototype.hasOwnProperty.call(nextNotes, k)) {
+                nextNotes[k] = incoming;
+                summary.added.anotacoes += 1;
+              } else if (nextNotes[k] !== incoming) {
+                const list = nextConf.anotacoes[k] || [];
+                if (!list.includes(incoming)) {
+                  list.push(incoming);
+                  nextConf.anotacoes[k] = list;
+                  confChanged = true;
+                  summary.conflicts.anotacoes += 1;
+                }
+              }
+            });
+          }
+          targets[STORAGE_KEYS.notes] = nextNotes;
+          summary.counts.anotacoes = `${Object.keys(curNotes).length} → ${Object.keys(nextNotes).length}`;
+        } else {
+          summary.keptSections.push('Anotações');
+        }
+
+        // Poemas pessoais
+        if ('poemas_pessoais' in s) {
+          summary.affectedSections.push('Poemas pessoais');
+          if (mode === 'replace') {
+            nextCustom = s.poemas_pessoais.slice();
+            summary.added.poemas = nextCustom.length;
+          } else {
+            nextCustom = curCustom.slice();
+            const byId = createNullMap();
+            curCustom.forEach((p) => { byId[getPoemIdFromRaw(p)] = p; });
+            s.poemas_pessoais.forEach((incoming) => {
+              const id = getPoemIdFromRaw(incoming);
+              if (!Object.prototype.hasOwnProperty.call(byId, id)) {
+                byId[id] = incoming;
+                nextCustom.push(incoming);
+                summary.added.poemas += 1;
+              } else if (!poemsEqualCanonical(byId[id], incoming)) {
+                const list = nextConf.poemas_pessoais[id] || [];
+                if (!list.some((x) => poemsEqualCanonical(x, incoming))) {
+                  list.push(incoming);
+                  nextConf.poemas_pessoais[id] = list;
+                  confChanged = true;
+                  summary.conflicts.poemas += 1;
+                }
+              }
+            });
+          }
+          targets[STORAGE_KEYS.customPoems] = nextCustom;
+          summary.counts.poemas = `${curCustom.length} → ${nextCustom.length}`;
+        } else {
+          summary.keptSections.push('Poemas pessoais');
+        }
+
+        // Conflitos do backup
+        if ('conflitos' in s) {
+          summary.affectedSections.push('Conflitos');
+          if (mode === 'replace') {
+            const baseNotes = createNullMap();
+            const basePoems = createNullMap();
+            Object.keys(s.conflitos.anotacoes).forEach((k) => { baseNotes[k] = s.conflitos.anotacoes[k].slice(); });
+            Object.keys(s.conflitos.poemas_pessoais).forEach((k) => { basePoems[k] = s.conflitos.poemas_pessoais[k].slice(); });
+            nextConf = { anotacoes: baseNotes, poemas_pessoais: basePoems };
+            confChanged = true;
+          } else {
+            Object.keys(s.conflitos.anotacoes).forEach((k) => {
+              const list = nextConf.anotacoes[k] || [];
+              s.conflitos.anotacoes[k].forEach((txt) => {
+                if (!list.includes(txt)) { list.push(txt); confChanged = true; }
+              });
+              if (list.length > 0) nextConf.anotacoes[k] = list;
+            });
+            Object.keys(s.conflitos.poemas_pessoais).forEach((k) => {
+              const list = nextConf.poemas_pessoais[k] || [];
+              s.conflitos.poemas_pessoais[k].forEach((p) => {
+                if (!list.some((x) => poemsEqualCanonical(x, p))) { list.push(p); confChanged = true; }
+              });
+              if (list.length > 0) nextConf.poemas_pessoais[k] = list;
+            });
+          }
+        }
+        if (confChanged) {
+          targets[AUX_KEYS.conflicts] = nextConf;
+        }
+
+        // Preferências
+        if ('preferencias' in s && (mode === 'replace' || applyPrefs)) {
+          summary.affectedSections.push('Preferências');
+          const pf = s.preferencias;
+          if ('tema' in pf) targets[STORAGE_KEYS.theme] = pf.tema;
+          if ('tamanho_fonte_idx' in pf) targets[STORAGE_KEYS.fontSizeIdx] = pf.tamanho_fonte_idx;
+          if ('entrelinha_idx' in pf) targets[STORAGE_KEYS.lineHeightIdx] = pf.entrelinha_idx;
+          if ('glossario_ativo' in pf) targets[STORAGE_KEYS.glossaryOn] = pf.glossario_ativo;
+        } else {
+          summary.keptSections.push('Preferências');
+        }
+
+        // Dados ilegíveis (sempre mesclados, nunca substituídos)
+        if ('dados_ilegiveis' in s) {
+          const ts = new Date().toISOString();
+          Object.keys(s.dados_ilegiveis).forEach((k) => {
+            const newKey = `${k}@importado-${ts}`.slice(0, 195);
+            nextQuar[newKey] = s.dados_ilegiveis[k];
+            quarChanged = true;
+          });
+        }
+
+        // Garantir que chaves alvo corrompidas/inválidas ainda fora da quarentena sejam preservadas no próprio plano
+        Object.keys(targets).forEach((k) => {
+          const h = storageHealth.keys[k];
+          if (h && (h.status === 'corrupt' || h.status === 'invalid') && !h.quarantined && typeof h.raw === 'string') {
+            const stamp = `${k}@${new Date().toISOString()}`.slice(0, 195);
+            nextQuar[stamp] = {
+              chave: k,
+              bruto: h.raw,
+              motivo: h.error || h.status,
+              detectado_em: new Date().toISOString()
+            };
+            quarChanged = true;
+          }
+        });
+        if (quarChanged) {
+          targets[AUX_KEYS.quarantine] = nextQuar;
+        }
+
+        summary.orphansAfter = countOrphanIds(nextFavs, nextHl, nextNotes, nextCustom);
+        return { targets, summary };
+      }
+
+      function applyRestore(plan) {
+        const targetKeys = RESTORE_ORDER.filter((k) => Object.prototype.hasOwnProperty.call(plan.targets, k));
+        Object.keys(plan.targets).forEach((k) => {
+          if (!targetKeys.includes(k)) targetKeys.push(k);
+        });
+        if (targetKeys.length === 0) {
+          return { ok: true, empty: true };
+        }
+        if (isLockedByOtherTab()) {
+          return { ok: false, stage: 'lock', reason: 'Restauração em andamento em outra aba. Aguarde alguns segundos e tente novamente.' };
+        }
+
+        const snapshot = {};
+        const alvo = {};
+        try {
+          for (let i = 0; i < targetKeys.length; i++) {
+            const k = targetKeys[i];
+            snapshot[k] = window.localStorage.getItem(k);
+            alvo[k] = JSON.stringify(plan.targets[k]);
+          }
+        } catch (err) {
+          return { ok: false, stage: 'snapshot', reason: 'Não foi possível ler os dados atuais para preparar a recuperação segura; nada foi alterado.' };
+        }
+
+        const journal = {
+          versao: 1,
+          id: `j-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          aba: TAB_ID,
+          iniciado_em: Date.now(),
+          estado: 'pendente',
+          app_versao: APP_VERSION,
+          snapshot,
+          alvo
+        };
+
+        let journalStr;
+        try {
+          journalStr = JSON.stringify(journal);
+        } catch (err) {
+          return { ok: false, stage: 'journal', reason: 'Não foi possível preparar o registro de recuperação; nada foi alterado.' };
+        }
+
+        const jRes = writeRaw(AUX_KEYS.journal, journalStr);
+        if (!jRes.ok) {
+          return {
+            ok: false,
+            stage: 'journal',
+            reason: `Não há espaço ou acesso para garantir a reversão segura (${describeStorageError(jRes)}); nada foi alterado.`
+          };
+        }
+
+        ownJournalId = journal.id;
+        let failedRes = null;
+        for (let i = 0; i < targetKeys.length; i++) {
+          const k = targetKeys[i];
+          const wRes = writeRaw(k, alvo[k]);
+          if (!wRes.ok) {
+            failedRes = wRes;
+            break;
+          }
+        }
+
+        if (failedRes) {
+          const rb = rollbackFromSnapshot(snapshot);
+          if (rb.ok) {
+            writeRaw(AUX_KEYS.journal, null);
+            ownJournalId = null;
+            return {
+              ok: false,
+              stage: 'write-rolled-back',
+              reason: `Restauração falhou (${describeStorageError(failedRes)}); seus dados anteriores foram mantidos.`
+            };
+          } else {
+            state.pendingRecoveryJournal = journal;
+            ownJournalId = null;
+            updateStorageAlert();
+            return {
+              ok: false,
+              stage: 'rollback-failed',
+              reason: 'Falha grave durante a restauração; dados anteriores preservados no registro de recuperação. Baixe os dados anteriores imediatamente.'
+            };
+          }
+        }
+
+        const rmRes = writeRaw(AUX_KEYS.journal, null);
+        let warnCleanup = '';
+        if (!rmRes.ok) {
+          const markDone = writeRaw(AUX_KEYS.journal, JSON.stringify(Object.assign({}, journal, { estado: 'concluido' })));
+          if (!markDone.ok) {
+            warnCleanup = ' A limpeza do registro de recuperação falhou, mas os dados foram gravados.';
+          }
+        }
+
+        ownJournalId = null;
+        if (Object.prototype.hasOwnProperty.call(plan.targets, STORAGE_KEYS.notes)) {
+          state.unsavedNotes.clear();
+        }
+        state.pendingRecoveryJournal = null;
+        state.recentRecoveryMessage = '';
+        loadPersistedState();
+        rebuildPoems();
+        applyTheme();
+        applyFontSize();
+        applyLineHeight();
+        applyGlossaryToggle();
+        renderList();
+        renderReader();
+        updateStorageAlert();
+        return { ok: true, warnCleanup };
+      }
+
+      function renderRestorePreview() {
+        if (!activeRestoreParsed || !els.restorePreview) {
+          if (els.restorePreview) els.restorePreview.classList.add('is-hidden');
+          return;
+        }
+        const modeEl = document.querySelector('input[name="restore-mode"]:checked');
+        const mode = modeEl ? modeEl.value : 'merge';
+        const applyPrefs = els.restoreApplyPrefs ? els.restoreApplyPrefs.checked : false;
+        const plan = planRestore(activeRestoreParsed, mode, { applyPrefs });
+        const sum = plan.summary;
+
+        const lines = [];
+        lines.push(`<strong>${escapeHtml(activeRestoreParsed.formatLabel)}</strong>${activeRestoreParsed.exportDate ? ` • ${escapeHtml(activeRestoreParsed.exportDate)}` : ''}`);
+        Object.keys(sum.counts).forEach((k) => {
+          lines.push(`• ${escapeHtml(k)}: <strong>${escapeHtml(sum.counts[k])}</strong>`);
+        });
+        if (mode === 'merge') {
+          lines.push(`Adições: ${sum.added.favoritos} fav., ${sum.added.grifos} grifo(s), ${sum.added.anotacoes} nota(s), ${sum.added.poemas} poema(s).`);
+          if (sum.conflicts.anotacoes > 0 || sum.conflicts.poemas > 0) {
+            lines.push(`Conflitos que serão preservados para revisão: ${sum.conflicts.anotacoes} anotação(ões), ${sum.conflicts.poemas} poema(s).`);
+          }
+        }
+        if (sum.orphansAfter > 0) {
+          lines.push(`Registros órfãos preservados: <strong>${sum.orphansAfter}</strong>.`);
+        }
+        if (sum.keptSections.length > 0) {
+          lines.push(`Seções ausentes/não selecionadas (serão mantidas): ${escapeHtml(sum.keptSections.join(', '))}.`);
+        }
+
+        els.restorePreviewContent.innerHTML = lines.map((l) => `<div style="margin-bottom:3px;">${l}</div>`).join('');
+        els.restoreMergeOptions.classList.toggle('is-hidden', mode !== 'merge' || !('preferencias' in activeRestoreParsed.sections));
+        els.restoreReplaceOptions.classList.toggle('is-hidden', mode !== 'replace');
+
+        if (mode === 'replace') {
+          const warnParts = [`Serão substituídas: ${sum.affectedSections.join(', ') || 'nenhuma'}.`];
+          if (state.unsavedNotes.size > 0 && ('anotacoes' in activeRestoreParsed.sections)) {
+            warnParts.push(`Atenção: ${state.unsavedNotes.size} anotação(ões) não salva(s) em memória serão descartadas.`);
+          }
+          els.restoreReplaceWarning.textContent = warnParts.join(' ');
+          els.btnRestoreApply.disabled = !els.restoreConfirmReplace.checked;
+        } else {
+          els.btnRestoreApply.disabled = false;
+        }
+        els.restorePreview.classList.remove('is-hidden');
+      }
+
+      function getPoemAssociations(poemId) {
+        return {
+          isFav: state.favorites.has(poemId),
+          hlCount: Array.isArray(state.highlights[poemId]) ? state.highlights[poemId].length : 0,
+          hasNote: Boolean((state.notes[poemId] || '').trim())
+        };
+      }
+
+      function renderDataModal() {
+        if (!els.dataSummary) return;
+        const hlCount = countHighlightVerses(state.highlights);
+        const hlPoemsCount = Object.keys(state.highlights).filter((k) => Array.isArray(state.highlights[k]) && state.highlights[k].length > 0).length;
+        const confCount = Object.keys(state.conflicts.anotacoes).length + Object.keys(state.conflicts.poemas_pessoais).length;
+
+        els.dataSummary.innerHTML = `
+          <div class="data-summary-item"><strong>${state.favorites.size}</strong>Favoritos</div>
+          <div class="data-summary-item"><strong>${hlPoemsCount} / ${hlCount}</strong>Poemas / grifos</div>
+          <div class="data-summary-item"><strong>${Object.keys(state.notes).length}</strong>Anotações</div>
+          <div class="data-summary-item"><strong>${state.customPoems.length}</strong>Poemas pessoais</div>
+          <div class="data-summary-item"><strong>${confCount}</strong>Conflitos pendentes</div>
+          <div class="data-summary-item"><strong>${state.removedPoems.length}</strong>Removidos recentes</div>
+        `;
+
+        const badKeys = getCorruptOrInvalidKeys();
+        const statusMsgs = [];
+        let statusKind = 'ok';
+        if (state.pendingRecoveryJournal) {
+          statusMsgs.push('Falha grave em restauração; dados anteriores preservados no registro de recuperação.');
+          statusKind = 'error';
+        } else if (state.corruptJournalRaw) {
+          statusMsgs.push('Registro de recuperação desconhecido ou ilegível preservado (não alterado automaticamente).');
+          statusKind = 'warn';
+        } else if (!storageHealth.available) {
+          statusMsgs.push(`Armazenamento local indisponível (${storageHealth.probeError || 'somente sessão'}).`);
+          statusKind = 'error';
+        } else {
+          statusMsgs.push('Armazenamento local disponível.');
+        }
+        if (badKeys.length > 0) {
+          statusMsgs.push(`Dados ilegíveis em: ${badKeys.join(', ')} (preservados sem sobrescrita silenciosa).`);
+          statusKind = statusKind === 'error' ? 'error' : 'warn';
+        }
+        if (state.otherTabLock) {
+          statusMsgs.push('Restauração em andamento em outra aba.');
+          statusKind = 'warn';
+        }
+        if (state.recentRecoveryMessage) {
+          statusMsgs.push(state.recentRecoveryMessage);
+        }
+        setSectionMsg(els.storageStatus, statusMsgs.join(' '), statusKind);
+
+        els.btnDownloadRecovery.classList.toggle('is-hidden', !state.pendingRecoveryJournal);
+        els.btnDownloadCorruptJournal.classList.toggle('is-hidden', !state.corruptJournalRaw);
+        els.btnDownloadQuarantine.classList.toggle('is-hidden', Object.keys(state.quarantine).length === 0 && badKeys.length === 0);
+
+        // Operações pendentes (notas não salvas)
+        if (state.unsavedNotes.size > 0) {
+          els.pendingOps.classList.remove('is-hidden');
+          els.pendingOps.innerHTML = `<div class="msg-warn visible"><strong>${state.unsavedNotes.size} anotação(ões) não salva(s) em memória.</strong> <button type="button" id="btn-retry-pending" class="text-btn">Tentar salvar todas</button></div>`;
+          const retryPendingBtn = document.getElementById('btn-retry-pending');
+          if (retryPendingBtn) {
+            retryPendingBtn.addEventListener('click', () => {
+              const res = writeKey(STORAGE_KEYS.notes, state.notes);
+              if (res.ok) {
+                state.unsavedNotes.clear();
+                showToast('Anotações pendentes salvas');
+              } else {
+                showToast(`Falha ao salvar anotações: ${describeStorageError(res)}`, 'error');
+              }
+              updateStorageAlert();
+              renderReader();
+              renderDataModal();
+            });
+          }
+        } else {
+          els.pendingOps.classList.add('is-hidden');
+          els.pendingOps.innerHTML = '';
+        }
+
+        // Conflitos
+        const confHtml = [];
+        Object.keys(state.conflicts.anotacoes).forEach((id) => {
+          const versions = state.conflicts.anotacoes[id];
+          versions.forEach((txt, idx) => {
+            confHtml.push(`
+              <div class="conflict-item">
+                <div><strong>Conflito de anotação</strong> (${escapeHtml(id)})</div>
+                <div style="margin-top:4px;">Atual: <em>${escapeHtml((state.notes[id] || '').slice(0, 140))}</em></div>
+                <div style="margin-top:2px;">Backup: <em>${escapeHtml(txt.slice(0, 140))}</em></div>
+                <div class="modal-row" style="margin-top:6px;">
+                  <button type="button" class="text-btn" data-resolve-conflict="1" data-kind="note" data-id="${escapeHtml(id)}" data-idx="${idx}" data-action="keep">Manter atual</button>
+                  <button type="button" class="text-btn" data-resolve-conflict="1" data-kind="note" data-id="${escapeHtml(id)}" data-idx="${idx}" data-action="use-backup">Usar backup</button>
+                  <button type="button" class="text-btn" data-resolve-conflict="1" data-kind="note" data-id="${escapeHtml(id)}" data-idx="${idx}" data-action="join">Unir ambas</button>
+                </div>
+              </div>
+            `);
+          });
+        });
+        Object.keys(state.conflicts.poemas_pessoais).forEach((id) => {
+          const versions = state.conflicts.poemas_pessoais[id];
+          versions.forEach((p, idx) => {
+            confHtml.push(`
+              <div class="conflict-item">
+                <div><strong>Conflito de poema pessoal</strong> (${escapeHtml(p.titulo)} — ${escapeHtml(p.autor)})</div>
+                <div style="margin-top:2px;">Versão do backup: ${escapeHtml(String(p.texto).slice(0, 120))}</div>
+                <div class="modal-row" style="margin-top:6px;">
+                  <button type="button" class="text-btn" data-resolve-conflict="1" data-kind="poem" data-id="${escapeHtml(id)}" data-idx="${idx}" data-action="keep">Manter atual</button>
+                  <button type="button" class="text-btn" data-resolve-conflict="1" data-kind="poem" data-id="${escapeHtml(id)}" data-idx="${idx}" data-action="use-backup">Usar backup</button>
+                </div>
+              </div>
+            `);
+          });
+        });
+        els.conflictsList.innerHTML = confHtml.join('');
+
+        renderPersonalPoemsSection();
+      }
+
+      function renderPersonalPoemsSection() {
+        if (!els.personalPoemsList) return;
+        const builtinIds = new Set(BUILTIN_POEMS.map(getPoemIdFromRaw));
+        if (state.customPoems.length === 0) {
+          els.personalPoemsList.innerHTML = '<p style="margin:0;color:var(--text-muted);">Nenhum poema pessoal importado.</p>';
+        } else {
+          els.personalPoemsList.innerHTML = state.customPoems.map((p) => {
+            const id = getPoemIdFromRaw(p);
+            const assoc = getPoemAssociations(id);
+            const badges = [];
+            if (assoc.isFav) badges.push('favorito');
+            if (assoc.hlCount > 0) badges.push(`${assoc.hlCount} grifo(s)`);
+            if (assoc.hasNote) badges.push('anotação');
+            if (builtinIds.has(id)) badges.push('oculto por poema embutido');
+            return `
+              <div class="personal-poem-item" data-personal-poem-id="${escapeHtml(id)}">
+                <div>
+                  <div style="font-weight:600;color:var(--text-primary);">${escapeHtml(p.titulo)}</div>
+                  <div>${escapeHtml(p.autor)}${badges.length ? ` • ${escapeHtml(badges.join(', '))}` : ''}</div>
+                </div>
+                <button type="button" class="text-btn" data-remove-personal="${escapeHtml(id)}">Remover</button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (state.removedPoems.length > 0 && els.removedPoemsWrap && els.removedPoemsList) {
+          els.removedPoemsWrap.classList.remove('is-hidden');
+          els.removedPoemsList.innerHTML = state.removedPoems.map((item, idx) => `
+            <div class="removed-poem-item">
+              <div>
+                <div style="font-weight:600;color:var(--text-primary);">${escapeHtml(item.poema.titulo)}</div>
+                <div>${escapeHtml(item.poema.autor)}</div>
+              </div>
+              <button type="button" class="text-btn" data-restore-removed="${idx}">Restaurar</button>
+            </div>
+          `).join('');
+        } else if (els.removedPoemsWrap) {
+          els.removedPoemsWrap.classList.add('is-hidden');
+          if (els.removedPoemsList) els.removedPoemsList.innerHTML = '';
+        }
+      }
+
+      function openDataModal() {
+        renderDataModal();
+        els.dataModal.classList.add('open');
+      }
+
+      // Data Modal events
+      els.btnDataModal.addEventListener('click', openDataModal);
       els.btnCloseModal.addEventListener('click', () => els.dataModal.classList.remove('open'));
       els.dataModal.addEventListener('click', (e) => { if (e.target === els.dataModal) els.dataModal.classList.remove('open'); });
+
+      els.btnDownloadRecovery.addEventListener('click', () => {
+        if (!state.pendingRecoveryJournal) return;
+        const payload = buildBackupFromSnapshot(state.pendingRecoveryJournal.snapshot);
+        downloadJsonFile(`pasargada-recuperacao-${new Date().toISOString().slice(0, 10)}.json`, payload);
+        showToast('Dados anteriores baixados para recuperação');
+      });
+
+      els.btnDownloadCorruptJournal.addEventListener('click', () => {
+        if (!state.corruptJournalRaw) return;
+        downloadJsonFile(`pasargada-registro-bruto-${new Date().toISOString().slice(0, 10)}.json`, state.corruptJournalRaw);
+      });
+
+      els.btnDownloadQuarantine.addEventListener('click', () => {
+        downloadJsonFile(`pasargada-dados-ilegiveis-${new Date().toISOString().slice(0, 10)}.json`, collectUnreadableMap());
+      });
+
+      els.conflictsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-resolve-conflict]');
+        if (!btn) return;
+        const kind = btn.dataset.kind;
+        const id = btn.dataset.id;
+        const idx = Number(btn.dataset.idx);
+        const action = btn.dataset.action;
+
+        const nextConf = {
+          anotacoes: createNullMap(),
+          poemas_pessoais: createNullMap()
+        };
+        Object.keys(state.conflicts.anotacoes).forEach((k) => { nextConf.anotacoes[k] = state.conflicts.anotacoes[k].slice(); });
+        Object.keys(state.conflicts.poemas_pessoais).forEach((k) => { nextConf.poemas_pessoais[k] = state.conflicts.poemas_pessoais[k].slice(); });
+
+        if (kind === 'note') {
+          const list = nextConf.anotacoes[id];
+          if (!list || list[idx] === undefined) return;
+          const backupTxt = list[idx];
+          const prevNote = Object.prototype.hasOwnProperty.call(state.notes, id) ? state.notes[id] : null;
+          if (action !== 'keep') {
+            const nextVal = action === 'use-backup'
+              ? backupTxt
+              : (prevNote ? `${prevNote}\n\n— Versão do backup —\n${backupTxt}` : backupTxt);
+            state.notes[id] = nextVal;
+            const nRes = writeKey(STORAGE_KEYS.notes, state.notes);
+            if (!nRes.ok) {
+              if (prevNote === null) delete state.notes[id];
+              else state.notes[id] = prevNote;
+              showToast(`Erro ao resolver conflito: ${describeStorageError(nRes)}`, 'error');
+              return;
+            }
+          }
+          list.splice(idx, 1);
+          if (list.length === 0) delete nextConf.anotacoes[id];
+          const cRes = writeKey(AUX_KEYS.conflicts, nextConf);
+          if (!cRes.ok) {
+            showToast(`Erro ao atualizar lista de conflitos: ${describeStorageError(cRes)}`, 'error');
+            return;
+          }
+          state.conflicts = nextConf;
+          showToast('Conflito de anotação resolvido');
+        } else if (kind === 'poem') {
+          const list = nextConf.poemas_pessoais[id];
+          if (!list || list[idx] === undefined) return;
+          const backupPoem = list[idx];
+          const prevCustom = state.customPoems.slice();
+          if (action === 'use-backup') {
+            const nextCustom = prevCustom.slice();
+            const pos = nextCustom.findIndex((p) => getPoemIdFromRaw(p) === id);
+            if (pos >= 0) nextCustom[pos] = backupPoem;
+            else nextCustom.push(backupPoem);
+            const pRes = writeKey(STORAGE_KEYS.customPoems, nextCustom);
+            if (!pRes.ok) {
+              showToast(`Erro ao atualizar poema: ${describeStorageError(pRes)}`, 'error');
+              return;
+            }
+            state.customPoems = nextCustom;
+            rebuildPoems();
+          }
+          list.splice(idx, 1);
+          if (list.length === 0) delete nextConf.poemas_pessoais[id];
+          const cRes = writeKey(AUX_KEYS.conflicts, nextConf);
+          if (!cRes.ok) {
+            showToast(`Erro ao atualizar lista de conflitos: ${describeStorageError(cRes)}`, 'error');
+            return;
+          }
+          state.conflicts = nextConf;
+          showToast('Conflito de poema resolvido');
+        }
+        renderList();
+        renderReader();
+        renderDataModal();
+      });
+
+      // Export Backup v2
+      els.btnExportBackup.addEventListener('click', () => {
+        const payload = buildBackupPayload();
+        const filename = `pasargada-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        downloadJsonFile(filename, payload);
+        const msg = `Backup exportado (${filename}): ${payload.dados.favoritos.length} fav., ${countHighlightVerses(payload.dados.versos_grifados)} grifo(s), ${Object.keys(payload.dados.anotacoes).length} nota(s), ${payload.dados.poemas_pessoais.length} poema(s) pessoal(is).`;
+        setSectionMsg(els.exportMessage, msg, 'ok');
+        showToast('Backup completo baixado');
+      });
+
+      // Restore Backup
+      function handleAnalyzeBackupText(text) {
+        const res = parseBackupText(text);
+        if (!res.ok) {
+          activeRestoreParsed = null;
+          els.restorePreview.classList.add('is-hidden');
+          setSectionMsg(els.restoreMessage, `Backup rejeitado sem alterar dados: ${res.errors.join(' | ')}`, 'error');
+          return;
+        }
+        activeRestoreParsed = res;
+        els.restoreConfirmReplace.checked = false;
+        els.restoreApplyPrefs.checked = false;
+        setSectionMsg(els.restoreMessage, '', 'ok');
+        renderRestorePreview();
+      }
+
+      els.btnRestoreFile.addEventListener('click', () => els.restoreFileInput.click());
+      els.restoreFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.size > MAX_BACKUP_BYTES) {
+          activeRestoreParsed = null;
+          els.restorePreview.classList.add('is-hidden');
+          setSectionMsg(els.restoreMessage, `Arquivo excede o limite de ${MAX_BACKUP_BYTES} bytes.`, 'error');
+          els.restoreFileInput.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          handleAnalyzeBackupText(String(reader.result || ''));
+          els.restoreFileInput.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      els.btnRestoreAnalyze.addEventListener('click', () => {
+        handleAnalyzeBackupText(els.restorePasteInput.value);
+      });
+
+      document.querySelectorAll('input[name="restore-mode"]').forEach((r) => {
+        r.addEventListener('change', renderRestorePreview);
+      });
+      els.restoreApplyPrefs.addEventListener('change', renderRestorePreview);
+      els.restoreConfirmReplace.addEventListener('change', renderRestorePreview);
+      els.btnRestoreBackupBefore.addEventListener('click', () => els.btnExportBackup.click());
+
+      els.btnRestoreCancel.addEventListener('click', () => {
+        activeRestoreParsed = null;
+        els.restorePreview.classList.add('is-hidden');
+        setSectionMsg(els.restoreMessage, 'Restauração cancelada; nenhum dado foi alterado.', 'ok');
+      });
+
+      els.btnRestoreApply.addEventListener('click', () => {
+        if (!activeRestoreParsed) return;
+        const modeEl = document.querySelector('input[name="restore-mode"]:checked');
+        const mode = modeEl ? modeEl.value : 'merge';
+        if (mode === 'replace' && !els.restoreConfirmReplace.checked) {
+          setSectionMsg(els.restoreMessage, 'Marque a confirmação antes de substituir dados existentes.', 'warn');
+          return;
+        }
+        const plan = planRestore(activeRestoreParsed, mode, { applyPrefs: els.restoreApplyPrefs.checked });
+        const result = applyRestore(plan);
+        if (!result.ok) {
+          setSectionMsg(els.restoreMessage, result.reason, 'error');
+          showToast(result.reason, 'error');
+          renderDataModal();
+          return;
+        }
+        activeRestoreParsed = null;
+        els.restorePreview.classList.add('is-hidden');
+        els.restorePasteInput.value = '';
+        const sum = plan.summary;
+        const msg = result.empty
+          ? 'Nenhuma seção selecionada para aplicar.'
+          : `Restauração concluída (${mode === 'replace' ? 'substituição' : 'mesclagem'}). Favoritos: ${sum.added.favoritos}, grifos: ${sum.added.grifos}, notas: ${sum.added.anotacoes}, poemas: ${sum.added.poemas}${sum.conflicts.anotacoes || sum.conflicts.poemas ? ` • Conflitos: ${sum.conflicts.anotacoes} nota(s), ${sum.conflicts.poemas} poema(s)` : ''}.${result.warnCleanup || ''}`;
+        setSectionMsg(els.restoreMessage, msg, result.warnCleanup ? 'warn' : 'ok');
+        showToast('Restauração concluída');
+        renderDataModal();
+      });
+
+      // Import Poems (JSON)
       els.btnImportJson.addEventListener('click', () => els.jsonFileInput.click());
 
-      function importPoemsArray(items) {
+      function importPoemsFromRawText(rawText) {
+        if (typeof rawText !== 'string' || !rawText.trim()) {
+          setSectionMsg(els.importMessage, 'Cole ou selecione o JSON antes de importar.', 'warn');
+          return { ok: false, added: 0 };
+        }
+        if (rawText.length > MAX_BACKUP_BYTES) {
+          setSectionMsg(els.importMessage, `Arquivo excede o limite de ${MAX_BACKUP_BYTES} caracteres.`, 'error');
+          return { ok: false, added: 0 };
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (err) {
+          setSectionMsg(els.importMessage, 'Conteúdo JSON inválido.', 'error');
+          showToast('Conteúdo JSON inválido', 'error');
+          return { ok: false, added: 0 };
+        }
+        if (hasDangerousKey(parsed)) {
+          setSectionMsg(els.importMessage, 'Propriedades perigosas não permitidas no JSON.', 'error');
+          return { ok: false, added: 0 };
+        }
+        if (looksLikeBackupObject(parsed)) {
+          const msg = 'Este arquivo é um backup; use a seção "Restaurar backup" acima.';
+          setSectionMsg(els.importMessage, msg, 'warn');
+          showToast(msg, 'error');
+          return { ok: false, added: 0 };
+        }
+        const items = Array.isArray(parsed) ? parsed : [parsed];
+        if (items.length > MAX_POEMS_LIST) {
+          setSectionMsg(els.importMessage, `Limite excedido: máximo de ${MAX_POEMS_LIST} poemas por importação.`, 'error');
+          return { ok: false, added: 0 };
+        }
+        const valid = [];
+        for (let i = 0; i < items.length; i++) {
+          const check = sanitizePoemWhitelist(items[i], `poema[${i}]`);
+          if (!check.ok) {
+            setSectionMsg(els.importMessage, `Importação rejeitada: ${check.error}`, 'error');
+            return { ok: false, added: 0 };
+          }
+          valid.push(check.value);
+        }
         const nextCustom = state.customPoems.slice();
         let added = 0;
-        items.forEach((raw) => {
-          const check = sanitizePoemWhitelist(raw, 'poema');
-          if (!check.ok) return;
-          const p = check.value;
-          const id = `${slugify(p.autor)}-${slugify(p.titulo)}`;
-          if (!state.poems.some((x) => x.id === id) && !nextCustom.some((x) => `${slugify(x.autor)}-${slugify(x.titulo)}` === id)) {
+        let existing = 0;
+        valid.forEach((p) => {
+          const id = getPoemIdFromRaw(p);
+          if (!state.poems.some((x) => x.id === id) && !nextCustom.some((x) => getPoemIdFromRaw(x) === id)) {
             nextCustom.push(p);
             added += 1;
+          } else {
+            existing += 1;
           }
         });
         if (added > 0) {
           const res = writeKey(STORAGE_KEYS.customPoems, nextCustom);
           if (!res.ok) {
-            showToast(`Erro ao salvar poemas importados: ${describeStorageError(res)}`, 'error');
+            const msg = `Erro ao salvar poemas importados: ${describeStorageError(res)}`;
+            setSectionMsg(els.importMessage, msg, 'error');
+            showToast(msg, 'error');
             updateStorageAlert();
-            return 0;
+            return { ok: false, added: 0 };
           }
           state.customPoems = nextCustom;
           rebuildPoems();
         }
-        return added;
+        const msg = `${added} novo(s), ${existing} já existente(s).`;
+        setSectionMsg(els.importMessage, msg, 'ok');
+        return { ok: true, added, existing };
       }
 
       els.jsonFileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        if (file.size > MAX_BACKUP_BYTES) {
+          setSectionMsg(els.importMessage, `Arquivo excede o limite de ${MAX_BACKUP_BYTES} bytes.`, 'error');
+          els.jsonFileInput.value = '';
+          return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || '[]'));
-            const added = importPoemsArray(Array.isArray(parsed) ? parsed : [parsed]);
+          const res = importPoemsFromRawText(String(reader.result || ''));
+          if (res.ok && res.added > 0) {
             renderList();
             renderReader();
+            renderDataModal();
             els.dataModal.classList.remove('open');
-            showToast(added > 0 ? `${added} poema(s) importado(s)` : 'Nenhum poema novo encontrado');
-          } catch (err) {
-            showToast('Arquivo JSON inválido', 'error');
+            showToast(`${res.added} poema(s) importado(s)`);
+          } else if (res.ok) {
+            showToast('Nenhum poema novo encontrado');
           }
           els.jsonFileInput.value = '';
         };
@@ -3475,39 +4771,17 @@
       });
 
       els.btnImportPaste.addEventListener('click', () => {
-        const raw = els.jsonPasteInput.value.trim();
-        if (!raw) { showToast('Cole o JSON antes de importar'); return; }
-        try {
-          const parsed = JSON.parse(raw);
-          const added = importPoemsArray(Array.isArray(parsed) ? parsed : [parsed]);
+        const res = importPoemsFromRawText(els.jsonPasteInput.value);
+        if (res.ok && res.added > 0) {
           renderList();
           renderReader();
+          renderDataModal();
           els.jsonPasteInput.value = '';
           els.dataModal.classList.remove('open');
-          showToast(added > 0 ? `${added} poema(s) importado(s)` : 'Nenhum poema novo encontrado');
-        } catch (err) {
-          showToast('Conteúdo JSON inválido', 'error');
+          showToast(`${res.added} poema(s) importado(s)`);
+        } else if (res.ok) {
+          showToast('Nenhum poema novo encontrado');
         }
-      });
-
-      els.btnExportBackup.addEventListener('click', () => {
-        const payload = {
-          app: 'Pasárgada',
-          exportado_em: new Date().toISOString(),
-          favoritos: Array.from(state.favorites),
-          versos_grifados: state.highlights,
-          anotacoes: state.notes
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'pasargada-backup.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Backup baixado (pasargada-backup.json)');
       });
 
       
