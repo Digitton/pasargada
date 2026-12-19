@@ -4784,6 +4784,158 @@
         }
       });
 
+      // Personal Poems Management (remove with confirm, local trash FIFO 20, restore)
+      els.personalPoemsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-personal]');
+        if (!btn) return;
+        const id = btn.dataset.removePersonal;
+        const poem = state.customPoems.find((p) => getPoemIdFromRaw(p) === id);
+        if (!poem) return;
+        pendingRemovePoemId = id;
+        const assoc = getPoemAssociations(id);
+        const parts = [];
+        if (assoc.isFav) parts.push('1 favorito');
+        if (assoc.hlCount > 0) parts.push(`${assoc.hlCount} grifo(s)`);
+        if (assoc.hasNote) parts.push('1 anotação');
+        const assocText = parts.length > 0
+          ? `Registros associados: ${parts.join(', ')}. Se a opção abaixo ficar desmarcada, eles serão preservados como órfãos.`
+          : 'Nenhum favorito, grifo ou anotação associado.';
+        els.removeConfirmText.innerHTML = `<strong>Remover "${escapeHtml(poem.titulo)}"</strong> (${escapeHtml(poem.autor)})?<div style="margin-top:4px;">${escapeHtml(assocText)}</div>`;
+        els.removeAlsoAssociated.checked = false;
+        els.removeConfirm.classList.remove('is-hidden');
+        setSectionMsg(els.personalMessage, '', 'ok');
+      });
+
+      els.btnRemoveCancel.addEventListener('click', () => {
+        pendingRemovePoemId = null;
+        els.removeConfirm.classList.add('is-hidden');
+      });
+
+      els.btnRemoveDownload.addEventListener('click', () => {
+        if (!pendingRemovePoemId) return;
+        const poem = state.customPoems.find((p) => getPoemIdFromRaw(p) === pendingRemovePoemId);
+        if (!poem) return;
+        downloadJsonFile(`pasargada-poema-${slugify(poem.titulo)}.json`, [poem]);
+        showToast('Poema baixado em JSON');
+      });
+
+      els.btnRemoveConfirm.addEventListener('click', () => {
+        if (!pendingRemovePoemId) return;
+        const id = pendingRemovePoemId;
+        const idx = state.customPoems.findIndex((p) => getPoemIdFromRaw(p) === id);
+        if (idx === -1) {
+          pendingRemovePoemId = null;
+          els.removeConfirm.classList.add('is-hidden');
+          return;
+        }
+        const poem = state.customPoems[idx];
+        const prevRemoved = state.removedPoems.slice();
+        const nextRemoved = prevRemoved.concat([{ poema: poem, removido_em: new Date().toISOString() }]);
+        while (nextRemoved.length > 20) nextRemoved.shift();
+
+        // 1. Gravar na lixeira local primeiro; se falhar, abortar
+        const trashRes = writeKey(AUX_KEYS.removedPoems, nextRemoved);
+        if (!trashRes.ok) {
+          const msg = `Remoção abortada: não foi possível guardar cópia para recuperação (${describeStorageError(trashRes)}).`;
+          setSectionMsg(els.personalMessage, msg, 'error');
+          showToast(msg, 'error');
+          updateStorageAlert();
+          return;
+        }
+
+        // 2. Gravar lista de poemas pessoais sem o item; se falhar, reverter lixeira (best-effort)
+        const nextCustom = state.customPoems.filter((_, i) => i !== idx);
+        const customRes = writeKey(STORAGE_KEYS.customPoems, nextCustom);
+        if (!customRes.ok) {
+          writeKey(AUX_KEYS.removedPoems, prevRemoved);
+          const msg = `Remoção abortada: erro ao atualizar poemas pessoais (${describeStorageError(customRes)}).`;
+          setSectionMsg(els.personalMessage, msg, 'error');
+          showToast(msg, 'error');
+          updateStorageAlert();
+          return;
+        }
+
+        state.removedPoems = nextRemoved;
+        state.customPoems = nextCustom;
+
+        const assocWarnings = [];
+        if (els.removeAlsoAssociated.checked) {
+          if (state.favorites.has(id)) {
+            const nextFavs = Array.from(state.favorites).filter((x) => x !== id);
+            const fRes = writeKey(STORAGE_KEYS.favorites, nextFavs);
+            if (fRes.ok) state.favorites = new Set(nextFavs);
+            else assocWarnings.push('favorito');
+          }
+          if (Object.prototype.hasOwnProperty.call(state.highlights, id)) {
+            const nextHl = createNullMap();
+            Object.keys(state.highlights).forEach((k) => { if (k !== id) nextHl[k] = state.highlights[k]; });
+            const hRes = writeKey(STORAGE_KEYS.highlights, nextHl);
+            if (hRes.ok) state.highlights = nextHl;
+            else assocWarnings.push('grifos');
+          }
+          if (Object.prototype.hasOwnProperty.call(state.notes, id)) {
+            const nextNotes = createNullMap();
+            Object.keys(state.notes).forEach((k) => { if (k !== id) nextNotes[k] = state.notes[k]; });
+            const nRes = writeKey(STORAGE_KEYS.notes, nextNotes);
+            if (nRes.ok) {
+              state.notes = nextNotes;
+              state.unsavedNotes.delete(id);
+            } else {
+              assocWarnings.push('anotação');
+            }
+          }
+        }
+
+        pendingRemovePoemId = null;
+        els.removeConfirm.classList.add('is-hidden');
+        rebuildPoems();
+        renderList();
+        renderReader();
+        renderDataModal();
+        updateStorageAlert();
+
+        if (assocWarnings.length > 0) {
+          setSectionMsg(els.personalMessage, `Poema removido, mas não foi possível remover: ${assocWarnings.join(', ')}.`, 'warn');
+        } else {
+          setSectionMsg(els.personalMessage, `Poema "${poem.titulo}" removido. Você pode restaurá-lo em "Removidos recentemente".`, 'ok');
+        }
+        showToast('Poema removido (disponível em removidos recentes)');
+      });
+
+      els.removedPoemsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-restore-removed]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.restoreRemoved);
+        const entry = state.removedPoems[idx];
+        if (!entry || !entry.poema) return;
+
+        const id = getPoemIdFromRaw(entry.poema);
+        const nextCustom = state.customPoems.slice();
+        if (!nextCustom.some((p) => getPoemIdFromRaw(p) === id)) {
+          nextCustom.push(entry.poema);
+        }
+        const customRes = writeKey(STORAGE_KEYS.customPoems, nextCustom);
+        if (!customRes.ok) {
+          const msg = `Erro ao restaurar poema: ${describeStorageError(customRes)}.`;
+          setSectionMsg(els.personalMessage, msg, 'error');
+          showToast(msg, 'error');
+          updateStorageAlert();
+          return;
+        }
+        const nextRemoved = state.removedPoems.filter((_, i) => i !== idx);
+        const trashRes = writeKey(AUX_KEYS.removedPoems, nextRemoved);
+        state.customPoems = nextCustom;
+        if (trashRes.ok) state.removedPoems = nextRemoved;
+
+        rebuildPoems();
+        renderList();
+        renderReader();
+        renderDataModal();
+        updateStorageAlert();
+        setSectionMsg(els.personalMessage, `Poema "${entry.poema.titulo}" restaurado para a sua coleção pessoal.`, 'ok');
+        showToast('Poema restaurado');
+      });
+
       
       async function loadCatalogJson() {
         try {
