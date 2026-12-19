@@ -11,8 +11,8 @@
 | B000 | Inventário técnico, baseline, mapa de funcionalidades e riscos | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P01–P14, N01–N13 |
 | B001 | Documentação de visão, arquitetura atual, decisões, backlog e campanhas | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P12 |
 | B002 | Plano de testes de referência e reprodução de achados | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P01–P14, N01–N13 |
-| B010 | Backup/restauração completa, incluindo preferências e poemas pessoais | 01 (1A) | P0 | Planejado | P01, N03 (parcial) |
-| B011 | Validação de armazenamento, erros visíveis e integridade de dados | 01 (1A) | P0 | Planejado | P05, N02 (1B) |
+| B010 | Backup/restauração completa, incluindo preferências e poemas pessoais | 01 (1A) | P0 | Em revisão (implementação concluída na 1A) | P01, N03 (parcial: backup e gestão concluídos na 1A; sombreamento fica na 1B) |
+| B011 | Validação de armazenamento, erros visíveis e integridade de dados | 01 (1A) | P0 | Em revisão (implementação concluída na 1A) | P05, N02 (1B) |
 | B012 | IDs estáveis, compatibilidade e migração de favoritos/notas/grifos | 01 (1B) | P0 | Planejado | P03, N04 |
 | B013 | Fonte única do catálogo, atualização de registros e reconciliação dos embutidos | 01 (1B) | P0 | Planejado | P02, N03, N11 |
 | B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Planejado | P04 |

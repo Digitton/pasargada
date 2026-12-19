@@ -144,3 +144,9 @@ O `localStorage` do navegador não oferece transações atômicas entre múltipl
    - Um listener `storage` sincroniza alterações nas chaves vindas de outras abas e respeita um lock brando enquanto outra aba mantém um journal `pendente` ativo (`isLockedByOtherTab()`), recusando novas gravações concorrentes durante a restauração. Limitação documentada: edições simultâneas em milissegundos em chaves distintas não têm lock distribuído rígido (*last-write-wins* residual).
    - **Justificativa da escolha conservadora (rollback vs. roll-forward):** em falhas de armazenamento ou interrupção, voltar ao estado comprovadamente íntegro anterior à operação evita consolidar dados incompletos ou corrompidos; além disso, como os dados das 8 chaves mantêm o formato legado, o downgrade de código continua legível pela versão anterior, embora **reverter o código no servidor por si só não restaure dados já sobrescritos no navegador do usuário** (por isso o snapshot/rollback local e o backup exportável são indispensáveis).
    - **Limitação de espaço:** durante a janela da restauração, o journal exige aproximadamente `~2×` o tamanho das chaves afetadas em `localStorage`.
+
+## 6. Ajustes Menores Observados na Implementação
+
+- `looksLikeBackupObject()` (no importador de poemas) rejeita também objetos JSON genéricos que contenham `favoritos`, `versos_grifados` ou `anotacoes` sem `autor`/`titulo`, orientando o leitor a usar *Restaurar backup*.
+- `isLockedByOtherTab()` considera ativo um journal `pendente` de outra aba com até `30 s` de idade, enquanto `recoverInterruptedRestore()` aguarda `5 s` antes de assumir interrupção e executar rollback automático.
+- Durante a exportação (`buildBackupPayload()`), chaves atualmente em estado `corrupt`/`invalid` ainda não quarentenadas são incluídas em `dados.dados_ilegiveis` sob o sufixo `@nao-quarentenado-<timestamp>`, garantindo preservação mesmo se o leitor exportar antes de gravar qualquer alteração.

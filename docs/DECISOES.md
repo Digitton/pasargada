@@ -81,3 +81,21 @@
 - **Contexto:** Os três poemas sobrepostos entre `BUILTIN_POEMS` e `poemas.json` (*Canção do Exílio*, *A Carolina*, *Acrobata da Dor*) e as 11 biografias coincidentes apresentam divergências textuais e estróficas.
 - **Decisão:** Não selecionar automaticamente nem as versões embutidas nem as versões de `poemas.json`. Realizar comparação editorial documentada das três obras e revisão factual das onze biografias divergentes durante a subcampanha `1B` (e continuidade na Onda 03), adotando edições textuais verificáveis que preservem grafia, pontuação, estrofes e atribuição.
 - **Consequências:** A `1B` exige etapa explícita de confronto e registro das fontes antes de consolidar a fonte única em `poemas.json`.
+
+## D013 — Marca `@aceite-Pxx` / `@aceite-Nxx` para testes invertidos
+- **Data:** 2026-12-19
+- **Contexto:** Na Subcampanha `1A`, os testes de caracterização `@achado-P01` e `@achado-P05` foram invertidos conforme [D008](#d008--conven%C3%A7%C3%A3o-de-testes-de-caracteriza%C3%A7%C3%A3o-baseline-vs-achado-pxxachado-nxx) para exigir o comportamento corrigido.
+- **Decisão:** Marcar testes invertidos com `@aceite-Pxx` / `@aceite-Nxx`, preservando `@baseline` para guardas de regressão e mantendo `@achado-…` para achados ainda abertos nas próximas subcampanhas.
+- **Consequências:** Facilita distinguir na saída do Playwright o que já foi corrigido/validado do que permanece intencionalmente caracterizado como defeito pendente.
+
+## D014 — Camada de armazenamento verificada com quarentena e sem gravação na carga
+- **Data:** 2026-12-19
+- **Contexto:** `safeReadStorage`/`safeWriteStorage` engoliam exceções silenciosamente e `applyTheme`/`applyFontSize`/`applyLineHeight`/`applyGlossaryToggle` gravavam no `localStorage` durante a inicialização (`P05`).
+- **Decisão:** Adotar leitura com validação tipada (`readKey`) distinguindo `ok`, `missing`, `corrupt`, `invalid` e `unavailable`; separar aplicação visual de persistência (`persistPreference`); verificar toda gravação (`writeKey`) por releitura imediata; arquivar dados brutos ilegíveis em `pasargada_quarantine_v1` antes de qualquer sobrescrita (abortando se a quarentena falhar); reverter mutações em memória de favoritos/grifos em caso de falha; e manter anotações não salvas em memória com retry, cópia e aviso `beforeunload`.
+- **Consequências:** Elimina falsas confirmações de salvamento e impede sobrescrita silenciosa de dados corrompidos ou incompatíveis.
+
+## D015 — Journal de restauração com rollback conservador e lixeira local FIFO
+- **Data:** 2026-12-19
+- **Contexto:** O `localStorage` não dispõe de transações atômicas entre múltiplas chaves, e a restauração de backup ou remoção de poemas pessoais envolve múltiplas escritas.
+- **Decisão:** Exigir gravação verificada de um journal único (`pasargada_restore_journal_v1`) com snapshot bruto antes de alterar qualquer chave na restauração (sem modo forçado destrutivo), executando rollback conservador em falha parcial ou inicialização subsequente após interrupção, e manter o journal em falha dupla com download de recuperação. Na remoção de poemas pessoais, gravar primeiro cópia em fila FIFO (`pasargada_removed_poems_v1`, máx. 20) antes de remover do armazenamento principal.
+- **Consequências:** Consome `~2×` espaço durante a restauração, mas protege contra perda silenciosa em quota esgotada, interrupções e abas concorrentes.

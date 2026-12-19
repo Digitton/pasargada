@@ -94,20 +94,25 @@ sequenceDiagram
   U->>U: renderList() + renderReader() (recalcula Poema do Dia)
 ```
 
-## 6. Chaves de Armazenamento (`localStorage`)
+## 6. Chaves de Armazenamento (`localStorage`) *(atualizado na 1A)*
 
-| Chave | Formato JSON | Leitura | Gravação |
+Os nomes e formatos JSON das 8 chaves legadas permanecem inalterados para compatibilidade de downgrade e futura migração (`1B`). Toda leitura/gravação passou a utilizar a camada verificada `readKey` / `writeKey` / `writeRaw`, com validadores tipados, verificação por releitura, preservação de dados ilegíveis em quarentena e journal de restauração (ver [IMPLEMENTACAO.md](campanhas/ONDA-01A/IMPLEMENTACAO.md) e [FORMATO-BACKUP.md](campanhas/ONDA-01A/FORMATO-BACKUP.md)).
+
+| Chave | Formato JSON | Natureza | Leitura / Gravação (após 1A) |
 |---|---|---|---|
-| `pasargada_theme_v2` | `'sepia' \| 'claro' \| 'escuro'` | Inicialização de `state.theme` ([L1547](../index.html#L1547)) | `applyTheme()` ([L1804](../index.html#L1804)) |
-| `pasargada_fontsize_v2` | `number` (`0..4`) | Inicialização de `state.fontSizeIdx` ([L1548](../index.html#L1548)) | `applyFontSize()` ([L1813](../index.html#L1813)) |
-| `pasargada_lineheight_v2` | `number` (`0..2`) | Inicialização de `state.lineHeightIdx` ([L1549](../index.html#L1549)) | `applyLineHeight()` ([L1820](../index.html#L1820)) |
-| `pasargada_glossary_v2` | `boolean` | Inicialização de `state.glossaryOn` ([L1550](../index.html#L1550)) | `applyGlossaryToggle()` ([L1826](../index.html#L1826)) |
-| `pasargada_favorites_v1` | `string[]` (`poemId[]`) | Inicialização de `state.favorites` ([L1551](../index.html#L1551)) | Clique em `#btn-favorite` ([L2479](../index.html#L2479)) |
-| `pasargada_notes_v1` | `Record<poemId, string>` | Inicialização de `state.notes` ([L1552](../index.html#L1552)) | Cada evento `input` e botão limpar nota ([L2124](../index.html#L2124), [L2133](../index.html#L2133)) |
-| `pasargada_highlights_v2` | `Record<poemId, number[]>` | Inicialização de `state.highlights` ([L1553](../index.html#L1553)) | Clique em `.verse-line` ([L2400](../index.html#L2400)) |
-| `pasargada_custom_poems_v1` | `Array<RawPoem>` | `mergeExternalPoems(..., true)` e inicialização ([L1565](../index.html#L1565), [L1606](../index.html#L1606)) | Importação JSON por arquivo ou colagem ([L1600](../index.html#L1600)) |
-
-Todas as leituras/escritas passam por `safeReadStorage`/`safeWriteStorage` ([L1498–L1513](../index.html#L1498-L1513)), que engolem exceções silenciosamente sem retorno booleano ou aviso ao usuário.
+| `pasargada_theme_v2` | `'sepia' \| 'claro' \| 'escuro'` | Legada | `loadSingleKeyIntoState` / `persistPreference` (somente no clique) e `applyRestore` |
+| `pasargada_fontsize_v2` | `number` (`0..4`) | Legada | `loadSingleKeyIntoState` / `persistPreference` e `applyRestore` |
+| `pasargada_lineheight_v2` | `number` (`0..2`) | Legada | `loadSingleKeyIntoState` / `persistPreference` e `applyRestore` |
+| `pasargada_glossary_v2` | `boolean` | Legada | `loadSingleKeyIntoState` / `persistPreference` e `applyRestore` |
+| `pasargada_favorites_v1` | `string[]` (`poemId[]`) | Legada | `loadSingleKeyIntoState` / `#btn-favorite` (reverte em falha) e `applyRestore` |
+| `pasargada_notes_v1` | `Record<poemId, string>` | Legada | `loadSingleKeyIntoState` / `persistNotesState` (retém em memória em falha), conflitos e `applyRestore` |
+| `pasargada_highlights_v2` | `Record<poemId, number[]>` | Legada | `loadSingleKeyIntoState` / clique em `.verse-line` (reverte em falha) e `applyRestore` |
+| `pasargada_custom_poems_v1` | `Array<RawPoem>` | Legada | `loadSingleKeyIntoState` / `importPoemsFromRawText`, remoção/restauração pessoal, conflitos e `applyRestore` |
+| `pasargada_conflicts_v1` | `{ anotacoes, poemas_pessoais }` | Auxiliar (1A) | Conflitos preservados na mesclagem e resolvidos em `#conflicts-list` |
+| `pasargada_quarantine_v1` | `Record<chave@ts, { chave, bruto, motivo, detectado_em }>` | Auxiliar (1A) | Quarentena de valores `corrupt`/`invalid` antes de sobrescrita |
+| `pasargada_restore_journal_v1` | `{ versao: 1, id, aba, iniciado_em, estado, snapshot, alvo }` | Auxiliar (1A) | Snapshot/lock/rollback em `applyRestore` e `recoverInterruptedRestore` |
+| `pasargada_removed_poems_v1` | `Array<{ poema, removido_em }>` (máx. 20 FIFO) | Auxiliar (1A) | Recuperação local após remoção de poemas pessoais |
+| `pasargada__probe` | `'1'` (efêmera) | Auxiliar (1A) | Gravada e removida em `probeStorage()` na carga |
 
 ## 7. Service Worker, Cache e Publicação
 
