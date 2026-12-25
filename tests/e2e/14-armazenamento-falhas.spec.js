@@ -159,10 +159,10 @@ test.describe('14 — Falhas de Armazenamento, Quarentena, Journal, Recuperaçã
     const midStorage = await getAllStorage(page);
     expect(midStorage.pasargada_restore_journal_v1).toBeTruthy();
 
-    // Recarregar sem falhas: recuperação automática executa rollback e remove journal
+    // Recarregar sem falhas: após TTL unificado de 15s da aba anterior, recuperação automática executa rollback e remove journal
     await page.reload();
     await waitForCatalog(page, '330');
-    await expect(page.locator('#storage-alert')).toContainText('recuperados');
+    await expect(page.locator('#storage-alert')).toContainText('recuperados', { timeout: 20000 });
     const recovered = await getAllStorage(page);
     expect(recovered.pasargada_restore_journal_v1).toBeUndefined();
     expect(recovered.pasargada_favorites_v1).toBe(snapshotBefore.pasargada_favorites_v1);

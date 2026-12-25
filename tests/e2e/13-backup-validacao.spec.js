@@ -44,11 +44,11 @@ test.describe('13 — Validação de Arquivos Não Confiáveis e Proteção XSS'
     await expect(page.locator('#import-message')).toContainText('Restaurar backup');
     expect(await getAllStorage(page)).toEqual(before);
 
-    // Texto excedendo 5 MB no restaurador é rejeitado sem tocar no storage
-    const huge = 'x'.repeat(5000010);
-    await page.locator('#restore-paste-input').fill(huge);
+    // Texto multibyte excedendo 10 MiB em bytes UTF-8 (mesmo com menos de 10M caracteres) é rejeitado sem tocar no storage
+    const hugeMultibyte = 'é'.repeat(5300000); // 10.600.000 bytes UTF-8
+    await page.locator('#restore-paste-input').fill(hugeMultibyte);
     await page.locator('#btn-restore-analyze').click();
-    await expect(page.locator('#restore-message')).toContainText('limite máximo');
+    await expect(page.locator('#restore-message')).toContainText('bytes');
     expect(await getAllStorage(page)).toEqual(before);
   });
 
