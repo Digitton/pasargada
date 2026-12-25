@@ -2493,6 +2493,7 @@
         catalogIncompatible: false,
         offlineReady: false,
         offlineInfo: null,
+        updateActivatedPendingReload: false,
         activeTab: 'poemas',
         savedSubtab: 'poemas',
         activeTrail: 'todos',
@@ -5041,7 +5042,9 @@
         }
         setSectionMsg(els.storageStatus, statusMsgs.join(' '), statusKind);
         if (els.offlineStatus) {
-          if (state.offlineReady && state.offlineInfo) {
+          if (state.updateActivatedPendingReload) {
+            setSectionMsg(els.offlineStatus, 'Nova versão ativada em segundo plano; recarregue esta aba para aplicar.', 'warn');
+          } else if (state.offlineReady && state.offlineInfo) {
             setSectionMsg(els.offlineStatus, `Pronto para uso offline (v${state.offlineInfo.appVersion || APP_VERSION} • ${state.offlineInfo.assetCount}/${state.offlineInfo.expectedAssetCount} recursos em cache).`, 'ok');
           } else if ('serviceWorker' in navigator) {
             setSectionMsg(els.offlineStatus, 'Preparando recursos offline...', 'warn');
@@ -5849,25 +5852,32 @@
       }
 
       if ('serviceWorker' in navigator) {
-        const hadController = Boolean(navigator.serviceWorker.controller);
+        let activeControllerSeen = Boolean(navigator.serviceWorker.controller);
+        const hadControllerAtBoot = activeControllerSeen;
 
         navigator.serviceWorker.addEventListener('message', (event) => {
           const data = event.data;
           if (!data || typeof data !== 'object') return;
           if (data.type === 'OFFLINE_READY' || data.type === 'SW_STATUS') {
-            applyOfflineStatus(data, hadController);
+            applyOfflineStatus(data, hadControllerAtBoot);
           }
         });
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!activeControllerSeen) {
+            activeControllerSeen = true;
+            return;
+          }
           if (userRequestedUpdate && state.unsavedNotes.size === 0 && ownJournalId === null && !isLockedByOtherTab()) {
             window.location.reload();
             return;
           }
-          if (hadController) {
-            waitingWorker = null;
-            if (btnApplyUpdate) btnApplyUpdate.disabled = false;
-            showUpdateBanner('Nova versão ativada. Recarregue quando terminar para usar a versão mais recente.', 'Recarregar agora');
+          waitingWorker = null;
+          state.updateActivatedPendingReload = true;
+          if (btnApplyUpdate) btnApplyUpdate.disabled = false;
+          showUpdateBanner('Nova versão ativada. Recarregue quando terminar para usar a versão mais recente.', 'Recarregar agora');
+          if (els.dataModal && els.dataModal.classList.contains('open')) {
+            renderDataModal();
           }
         });
 
@@ -5875,7 +5885,7 @@
           if (!worker) return;
           try {
             const ch = new MessageChannel();
-            ch.port1.onmessage = (e) => applyOfflineStatus(e.data, hadController);
+            ch.port1.onmessage = (e) => applyOfflineStatus(e.data, hadControllerAtBoot);
             worker.postMessage({ type: 'GET_STATUS' }, [ch.port2]);
           } catch (err) {
             try { worker.postMessage({ type: 'GET_STATUS' }); } catch (e) {}

@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "audit": "node audit/catalog-audit.mjs",
+    "check-release": "node audit/release-integrity.mjs",
+    "sync-release": "node audit/release-integrity.mjs --sync",
     "test": "playwright test"
   },
   "devDependencies": {
