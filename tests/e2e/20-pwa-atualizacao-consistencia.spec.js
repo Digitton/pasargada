@@ -14,7 +14,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
     await resetServer(request);
   });
 
-  test('@aceite-P06 transição da versão antiga (legacy-index + legacy-sw) para 0.4.0 preserva cache alheio e dados pessoais', async ({ page, request }) => {
+  test('@aceite-P06 transição da versão antiga (legacy-index + legacy-sw) para 0.4.1 preserva cache alheio e dados pessoais', async ({ page, request }) => {
     await setServerState(request, { variants: ['legacy-index', 'legacy-sw'] });
     await page.goto('./');
     await waitForCatalog(page, '330');
@@ -31,14 +31,14 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
       await foreign.put('/outro-app/info.json', new Response('{"ok":true}'));
     });
 
-    // Servidor passa a servir a nova versão 0.4.0 (sem variants)
+    // Servidor passa a servir a nova versão 0.4.1 (sem variants)
     await resetServer(request);
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       await reg.update();
     });
 
-    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.4.0-1');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.4.1-1');
     await expect.poll(async () => page.evaluate(() => caches.keys())).not.toContain('pasargada-v4');
 
     const cachesAfter = await page.evaluate(() => caches.keys());
@@ -46,7 +46,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
 
     await page.reload();
     await waitForCatalog(page, '330');
-    expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.4.0');
+    expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.4.1');
     const st = await getAllStorage(page);
     expect(JSON.parse(st.pasargada_favorites_v1)).toEqual(['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']);
     expect(JSON.parse(st.pasargada_notes_v1)['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']).toBe('Nota antes da migração 1C');
@@ -59,7 +59,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
 
     await ensureControlledSW(page);
 
-    // Simula falha HTTP 500 em uma fonte durante tentativa de atualização para 0.4.0-2
+    // Simula falha HTTP 500 em uma fonte durante tentativa de atualização para 0.4.1-2
     await setServerState(request, { variants: ['sw-bump', 'fail-font'] });
     const updateFailed = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -71,8 +71,8 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
       };
     });
 
-    expect(updateFailed.caches).toContain('pasargada-app-0.4.0-1');
-    expect(updateFailed.caches).not.toContain('pasargada-app-0.4.0-2');
+    expect(updateFailed.caches).toContain('pasargada-app-0.4.1-1');
+    expect(updateFailed.caches).not.toContain('pasargada-app-0.4.1-2');
     expect(updateFailed.hasWaiting).toBe(false);
 
     // App anterior continua funcionando 100% offline
@@ -90,7 +90,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
 
     await ensureControlledSW(page);
 
-    // 1. HTML versão 9.9.9 incompatível com SW 0.4.0-2 -> aborta install e mantém 0.4.0-1
+    // 1. HTML versão 9.9.9 incompatível com SW 0.4.1-2 -> aborta install e mantém 0.4.1-1
     await setServerState(request, { variants: ['sw-bump', 'html-version-mismatch'] });
     const mismatchRes = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -101,8 +101,8 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(mismatchRes.caches).toContain('pasargada-app-0.4.0-1');
-    expect(mismatchRes.caches).not.toContain('pasargada-app-0.4.0-2');
+    expect(mismatchRes.caches).toContain('pasargada-app-0.4.1-1');
+    expect(mismatchRes.caches).not.toContain('pasargada-app-0.4.1-2');
     expect(mismatchRes.hasWaiting).toBe(false);
     await context.close();
 

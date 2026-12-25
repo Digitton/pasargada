@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
+const DEFAULT_PUBLISHED_SW_URL = 'https://digitton.github.io/pasargada/sw.js';
 
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
 const LICENSE_FILES = [
@@ -57,12 +59,31 @@ function parseCoreAssets(swText) {
 
 function parseCoreHashes(swText) {
   const m = swText.match(/const\s+CORE_ASSET_HASHES\s*=\s*\{([\s\S]*?)\};/);
-  if (!m) throw new Error('CORE_ASSET_HASHES não encontrado em sw.js');
+  if (!m) return null;
   const map = {};
   for (const line of m[1].matchAll(/['"]([^'"]+)['"]\s*:\s*['"]([0-9a-f]{64})['"]/gi)) {
     map[line[1]] = line[2].toLowerCase();
   }
   return map;
+}
+
+function parseCacheVersion(swText) {
+  const m = swText.match(/const\s+CACHE_VERSION\s*=\s*['"]([^'"]+)['"]/);
+  return m ? m[1] : null;
+}
+
+function parseAppVersion(swText) {
+  const m = swText.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+  return m ? m[1] : null;
+}
+
+function parseSwMetadata(swText) {
+  return {
+    appVersion: parseAppVersion(swText),
+    cacheVersion: parseCacheVersion(swText),
+    coreAssets: parseCoreAssets(swText),
+    coreAssetHashes: parseCoreHashes(swText)
+  };
 }
 
 function computeAllHashes(coreAssets) {
@@ -97,7 +118,169 @@ function syncHashes() {
   console.log(`CORE_ASSET_HASHES sincronizado (${coreAssets.length} entradas).`);
 }
 
-function verifyRelease() {
+function parseCliArgs(rawArgs) {
+  const opts = {
+    sync: false,
+    stageDir: null,
+    baselineSw: process.env.PASARGADA_PUBLISHED_SW || null,
+    baselineGitRef: null,
+    requirePublishedBaseline: false,
+    skipPublishedCheck: false
+  };
+
+  for (let i = 0; i < rawArgs.length; i += 1) {
+    const arg = rawArgs[i];
+    if (arg === '--sync') {
+      opts.sync = true;
+    } else if (arg === '--stage') {
+      opts.stageDir = rawArgs[++i] || null;
+      if (!opts.stageDir) {
+        throw new Error('Uso: node audit/release-integrity.mjs --stage <diretorio>');
+      }
+    } else if (arg === '--baseline-sw') {
+      opts.baselineSw = rawArgs[++i] || null;
+      if (!opts.baselineSw) {
+        throw new Error('Informe o caminho ou URL após --baseline-sw');
+      }
+    } else if (arg === '--baseline-git-ref') {
+      opts.baselineGitRef = rawArgs[++i] || null;
+      if (!opts.baselineGitRef) {
+        throw new Error('Informe a referência Git após --baseline-git-ref');
+      }
+    } else if (arg === '--require-published-baseline') {
+      opts.requirePublishedBaseline = true;
+    } else if (arg === '--skip-published-check') {
+      opts.skipPublishedCheck = true;
+    } else {
+      throw new Error(`Opção desconhecida: ${arg}`);
+    }
+  }
+  return opts;
+}
+
+async function fetchTextWithTimeout(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: ctrl.signal
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} ao obter ${url}`);
+    }
+    return await resp.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadPublishedBaselineSw(opts) {
+  if (opts.skipPublishedCheck) {
+    return { status: 'skipped', label: 'ignorado via --skip-published-check', text: null };
+  }
+
+  if (opts.baselineGitRef) {
+    const text = execFileSync('git', ['show', `${opts.baselineGitRef}:sw.js`], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      maxBuffer: 2 * 1024 * 1024
+    });
+    return { status: 'ok', label: `git:${opts.baselineGitRef}:sw.js`, text };
+  }
+
+  const target = opts.baselineSw || DEFAULT_PUBLISHED_SW_URL;
+  const isUrl = /^https?:\/\//i.test(target);
+
+  if (!isUrl) {
+    const absPath = path.resolve(process.cwd(), target);
+    if (!fs.existsSync(absPath)) {
+      throw new Error(`Arquivo de referência publicada não encontrado: ${absPath}`);
+    }
+    return { status: 'ok', label: target, text: fs.readFileSync(absPath, 'utf8') };
+  }
+
+  try {
+    const text = await fetchTextWithTimeout(target, 8000);
+    return { status: 'ok', label: target, text };
+  } catch (err) {
+    if (opts.requirePublishedBaseline || opts.baselineSw) {
+      throw new Error(`Falha ao obter sw.js publicado de referência (${target}): ${err.message}`);
+    }
+    return { status: 'unavailable', label: target, error: err.message, text: null };
+  }
+}
+
+function compareWithPublishedBaseline(currentMeta, publishedMeta, label) {
+  const errors = [];
+  if (!publishedMeta.cacheVersion) {
+    errors.push(`Não foi possível identificar CACHE_VERSION na referência publicada (${label}).`);
+    return { errors, summary: null };
+  }
+  if (!publishedMeta.coreAssetHashes) {
+    if (currentMeta.cacheVersion === publishedMeta.cacheVersion) {
+      errors.push(
+        `A referência publicada (${label}) não possui CORE_ASSET_HASHES; não é seguro reutilizar CACHE_VERSION '${currentMeta.cacheVersion}'.`
+      );
+      return { errors, summary: null };
+    }
+    return {
+      errors: [],
+      summary: `Referência publicada (${label}) sem CORE_ASSET_HASHES; transição de CACHE_VERSION aceita (${publishedMeta.cacheVersion} -> ${currentMeta.cacheVersion}).`
+    };
+  }
+
+  const pubAssets = publishedMeta.coreAssets;
+  const curAssets = currentMeta.coreAssets;
+  const pubSet = new Set(pubAssets);
+  const curSet = new Set(curAssets);
+
+  const added = curAssets.filter((a) => !pubSet.has(a));
+  const removed = pubAssets.filter((a) => !curSet.has(a));
+  const orderChanged = added.length === 0 && removed.length === 0 &&
+    curAssets.some((a, idx) => pubAssets[idx] !== a);
+
+  const changedHashes = [];
+  for (const asset of curAssets) {
+    if (!pubSet.has(asset)) continue;
+    const pubHash = publishedMeta.coreAssetHashes[asset];
+    const curHash = currentMeta.coreAssetHashes[asset];
+    if (!pubHash || pubHash !== curHash) {
+      changedHashes.push(asset);
+    }
+  }
+
+  const hasAssetChange = added.length > 0 || removed.length > 0 || orderChanged || changedHashes.length > 0;
+
+  if (!hasAssetChange) {
+    return {
+      errors: [],
+      summary: `Comparação com publicação (${label}): 0 recursos essenciais alterados (alteração apenas de docs/tests ou republicação idêntica permitida com CACHE_VERSION '${currentMeta.cacheVersion}').`
+    };
+  }
+
+  if (currentMeta.cacheVersion === publishedMeta.cacheVersion) {
+    const details = [];
+    if (added.length > 0) details.push(`adicionados: ${added.join(', ')}`);
+    if (removed.length > 0) details.push(`removidos: ${removed.join(', ')}`);
+    if (orderChanged) details.push('ordem de CORE_ASSETS alterada');
+    if (changedHashes.length > 0) details.push(`hash alterado: ${changedHashes.join(', ')}`);
+    errors.push(
+      `Reutilização bloqueada de CACHE_VERSION '${currentMeta.cacheVersion}' em relação à última publicação (${label}). ` +
+      `Recursos essenciais divergentes (${details.join(' | ')}). Incremente CACHE_VERSION em sw.js e execute npm run sync-release.`
+    );
+    return { errors, summary: null };
+  }
+
+  const totalDiffs = added.length + removed.length + changedHashes.length + (orderChanged ? 1 : 0);
+  return {
+    errors: [],
+    summary: `Comparação com publicação (${label}): ${totalDiffs} alteração(ões) em CORE_ASSETS com novo CACHE_VERSION (${publishedMeta.cacheVersion} -> ${currentMeta.cacheVersion}).`
+  };
+}
+
+async function verifyRelease(opts) {
   const errors = [];
   const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
   const swText = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
@@ -108,13 +291,17 @@ function verifyRelease() {
   const metaVer = (indexHtml.match(/<meta\s+name=["']pasargada-app-version["']\s+content=["']([^"']+)["']/i) || [])[1];
   const jsVer = (indexHtml.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/) || [])[1];
   const footerVer = (indexHtml.match(/id=["']app-version-footer["'][^>]*>Pasárgada\s+v([0-9]+\.[0-9]+\.[0-9]+)/i) || [])[1];
-  const swVer = (swText.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/) || [])[1];
+  const swVer = parseAppVersion(swText);
+  const swCacheVer = parseCacheVersion(swText);
   const readmeVer = (readmeText.match(/\*\*Versão do aplicativo:\*\*\s*`([^`]+)`/) || [])[1];
 
   const versions = { metaVer, jsVer, footerVer, swVer, readmeVer };
   const uniqueVersions = new Set(Object.values(versions).filter(Boolean));
   if (Object.values(versions).some((v) => !v) || uniqueVersions.size !== 1) {
     errors.push(`APP_VERSION inconsistente: ${JSON.stringify(versions)}`);
+  }
+  if (!swCacheVer) {
+    errors.push('CACHE_VERSION ausente ou inválido em sw.js');
   }
 
   // 2. Recursos do manifest.json
@@ -133,24 +320,29 @@ function verifyRelease() {
     errors.push('manifest.json sem array icons válido');
   }
 
-  // 3. Existência e hashes SHA-256 de todos os CORE_ASSETS
+  // 3. Existência e hashes SHA-256 de todos os CORE_ASSETS (somente leitura)
   const declaredHashes = parseCoreHashes(swText);
+  if (!declaredHashes) {
+    errors.push('CORE_ASSET_HASHES não encontrado em sw.js');
+  }
   let actualHashes = {};
   try {
     actualHashes = computeAllHashes(coreAssets);
   } catch (err) {
     errors.push(err.message);
   }
-  for (const asset of coreAssets) {
-    if (!declaredHashes[asset]) {
-      errors.push(`Hash SHA-256 ausente em sw.js para: ${asset}`);
-    } else if (actualHashes[asset] && declaredHashes[asset] !== actualHashes[asset]) {
-      errors.push(`Hash SHA-256 divergente para ${asset}: sw.js=${declaredHashes[asset]}, disco=${actualHashes[asset]}`);
+  if (declaredHashes) {
+    for (const asset of coreAssets) {
+      if (!declaredHashes[asset]) {
+        errors.push(`Hash SHA-256 ausente em sw.js para: ${asset}`);
+      } else if (actualHashes[asset] && declaredHashes[asset] !== actualHashes[asset]) {
+        errors.push(`Hash SHA-256 divergente para ${asset}: sw.js=${declaredHashes[asset]}, disco=${actualHashes[asset]}`);
+      }
     }
-  }
-  for (const declaredKey of Object.keys(declaredHashes)) {
-    if (!coreAssets.includes(declaredKey)) {
-      errors.push(`Hash extra em CORE_ASSET_HASHES não listado em CORE_ASSETS: ${declaredKey}`);
+    for (const declaredKey of Object.keys(declaredHashes)) {
+      if (!coreAssets.includes(declaredKey)) {
+        errors.push(`Hash extra em CORE_ASSET_HASHES não listado em CORE_ASSETS: ${declaredKey}`);
+      }
     }
   }
 
@@ -169,18 +361,51 @@ function verifyRelease() {
     }
   }
 
+  // 6. Comparação somente leitura com a última versão publicada com sucesso
+  let baselineNote = null;
+  if (errors.length === 0) {
+    try {
+      const baseline = await loadPublishedBaselineSw(opts);
+      if (baseline.status === 'ok') {
+        const currentMeta = {
+          appVersion: swVer,
+          cacheVersion: swCacheVer,
+          coreAssets,
+          coreAssetHashes: declaredHashes
+        };
+        const publishedMeta = parseSwMetadata(baseline.text);
+        const cmp = compareWithPublishedBaseline(currentMeta, publishedMeta, baseline.label);
+        errors.push(...cmp.errors);
+        baselineNote = cmp.summary;
+      } else if (baseline.status === 'unavailable') {
+        console.warn(
+          `[AVISO] Não foi possível consultar a referência publicada (${baseline.label}: ${baseline.error}). ` +
+          `Informe --baseline-sw <arquivo|url> ou --baseline-git-ref <ref> para validação completa.`
+        );
+        baselineNote = 'Comparação com publicação indisponível localmente (somente validação interna executada).';
+      } else {
+        baselineNote = 'Comparação com publicação ignorada explicitamente (--skip-published-check).';
+      }
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+
   if (errors.length > 0) {
     console.error('FALHA na verificação de integridade de release:');
     for (const e of errors) console.error(` - ${e}`);
     process.exit(1);
   }
 
-  console.log(`Integridade de release OK: v${swVer} | ${coreAssets.length} CORE_ASSETS com SHA-256 | ${LICENSE_FILES.length} licenças OFL | ${PUBLISH_ALLOWLIST.length} arquivos na allowlist de publicação.`);
+  console.log(
+    `Integridade de release OK: v${swVer} (cache ${swCacheVer}) | ${coreAssets.length} CORE_ASSETS com SHA-256 | ${LICENSE_FILES.length} licenças OFL | ${PUBLISH_ALLOWLIST.length} arquivos na allowlist.`
+  );
+  if (baselineNote) console.log(baselineNote);
 }
 
-function stagePublishDir(targetDirArg) {
-  verifyRelease();
-  const targetDir = path.resolve(process.cwd(), targetDirArg);
+async function stagePublishDir(opts) {
+  await verifyRelease(opts);
+  const targetDir = path.resolve(process.cwd(), opts.stageDir);
   if (targetDir === REPO_ROOT || !targetDir) {
     throw new Error('Diretório de staging inválido');
   }
@@ -196,15 +421,18 @@ function stagePublishDir(targetDirArg) {
   console.log(`Staging criado em ${targetDir} com ${PUBLISH_ALLOWLIST.length} arquivos + .nojekyll (sem tests/, docs/, .github/ ou README.md).`);
 }
 
-const args = process.argv.slice(2);
-if (args[0] === '--sync') {
-  syncHashes();
-} else if (args[0] === '--stage') {
-  if (!args[1]) {
-    console.error('Uso: node audit/release-integrity.mjs --stage <diretorio>');
-    process.exit(1);
+async function main() {
+  const opts = parseCliArgs(process.argv.slice(2));
+  if (opts.sync) {
+    syncHashes();
+  } else if (opts.stageDir) {
+    await stagePublishDir(opts);
+  } else {
+    await verifyRelease(opts);
   }
-  stagePublishDir(args[1]);
-} else {
-  verifyRelease();
 }
+
+main().catch((err) => {
+  console.error(`FALHA: ${err.message}`);
+  process.exit(1);
+});

@@ -66,8 +66,13 @@ function applyVariants(relPath, buf) {
     return getLegacySwBuffer();
   }
 
-  if (relPath === 'sw.js' && state.variants.has('sw-bump')) {
-    let txt = buf.toString('utf8').replace("'0.4.0-1'", "'0.4.0-2'");
+  if (relPath === 'sw.js' && (state.variants.has('sw-bump') || state.variants.has('sw-reuse-cache'))) {
+    let txt = buf.toString('utf8');
+    if (state.variants.has('sw-bump')) {
+      txt = txt.replace(/const\s+CACHE_VERSION\s*=\s*'([^']+)-1';/, "const CACHE_VERSION = '$1-2';");
+    } else if (state.variants.has('sw-reuse-cache')) {
+      txt = `// sim-reuse-cache\n${txt}`;
+    }
     if (state.variants.has('index-b') && !state.variants.has('hash-mismatch-index')) {
       const idxBuf = applyVariants('index.html', fs.readFileSync(path.join(REPO_ROOT, 'index.html')));
       const idxHash = sha256TextLF(idxBuf);
@@ -88,8 +93,8 @@ function applyVariants(relPath, buf) {
 
   if (relPath === 'index.html' && state.variants.has('html-version-mismatch')) {
     const txt = buf.toString('utf8').replace(
-      'name="pasargada-app-version" content="0.4.0"',
-      'name="pasargada-app-version" content="9.9.9"'
+      /(name="pasargada-app-version"\s+content=")[^"]+(")/,
+      '$19.9.9$2'
     );
     return Buffer.from(txt, 'utf8');
   }
@@ -200,6 +205,11 @@ function createRequestHandler(prefix, listenPort) {
     if (relPath === 'assets/fonts/lora-italic-latin.woff2' && state.variants.has('fail-font')) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end('Simulated font failure');
+      return;
+    }
+    if (relPath === 'poemas.json' && state.variants.has('fail-catalog')) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end('Simulated catalog failure');
       return;
     }
     const fullPath = path.resolve(REPO_ROOT, relPath);
