@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_SOMBREADO = path.resolve(__dirname, '../fixtures/poema-sombreado.json');
 
 test.describe('02 — Catálogo, Mesclagem e Proveniência', () => {
+  test.use({ serviceWorkers: 'block' });
   test.beforeEach(async ({ request }) => {
     await resetServer(request);
   });

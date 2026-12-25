@@ -9,6 +9,7 @@ const REPO_ROOT = path.resolve(__dirname, '../..');
 const PORT = Number(process.env.PORT || 4173);
 const PREFIX = '/pasargada';
 let legacyIndexCache = null;
+let legacySwCache = null;
 
 function getLegacyIndexBuffer() {
   if (!legacyIndexCache) {
@@ -20,12 +21,23 @@ function getLegacyIndexBuffer() {
   return legacyIndexCache;
 }
 
+function getLegacySwBuffer() {
+  if (!legacySwCache) {
+    legacySwCache = execSync('git show f001a93daa57dfb6acfebef701aa422919ef82b5:sw.js', {
+      cwd: REPO_ROOT,
+      maxBuffer: 2 * 1024 * 1024
+    });
+  }
+  return legacySwCache;
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon'
@@ -37,8 +49,12 @@ let state = {
 };
 
 function applyVariants(relPath, buf) {
+  if (relPath === 'sw.js' && state.variants.has('legacy-sw')) {
+    return getLegacySwBuffer();
+  }
+
   if (relPath === 'sw.js' && state.variants.has('sw-bump')) {
-    const txt = buf.toString('utf8').replace("'pasargada-v4'", "'pasargada-v4-teste2'");
+    const txt = buf.toString('utf8').replace("'0.4.0-1'", "'0.4.0-2'");
     return Buffer.from(txt, 'utf8');
   }
 
@@ -46,9 +62,21 @@ function applyVariants(relPath, buf) {
     return getLegacyIndexBuffer();
   }
 
+  if (relPath === 'index.html' && state.variants.has('html-version-mismatch')) {
+    const txt = buf.toString('utf8').replace(
+      'name="pasargada-app-version" content="0.4.0"',
+      'name="pasargada-app-version" content="9.9.9"'
+    );
+    return Buffer.from(txt, 'utf8');
+  }
+
   if (relPath === 'index.html' && state.variants.has('index-b')) {
     const txt = buf.toString('utf8').replace('<head>', '<head>\n  <meta name="pasargada-test-build" content="B" />');
     return Buffer.from(txt, 'utf8');
+  }
+
+  if (relPath === 'poemas.json' && state.variants.has('catalog-incompatible')) {
+    return Buffer.from(JSON.stringify({ versao_esquema: 99, poemas: [] }), 'utf8');
   }
 
   if (
@@ -144,6 +172,11 @@ const server = http.createServer((req, res) => {
     subPath = '/index.html';
   }
   const relPath = subPath.replace(/^\/+/, '');
+  if (relPath === 'assets/fonts/lora-italic-latin.woff2' && state.variants.has('fail-font')) {
+    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end('Simulated font failure');
+    return;
+  }
   const fullPath = path.resolve(REPO_ROOT, relPath);
 
   if (!fullPath.startsWith(REPO_ROOT + path.sep) || relPath.startsWith('.git')) {

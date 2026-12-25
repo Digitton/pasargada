@@ -295,7 +295,17 @@ test.describe('18 — Revisão 1A-R: Integridade, Lixeira, Metadados, Colisões 
     await p2.locator('#btn-restore-apply').click();
     await expect(p2.locator('#restore-message')).toContainText('Restauração concluída');
 
-    // Simula downgrade de versão usando legacy-index (lê as mesmas chaves base)
+    // Simula downgrade de versão usando legacy-index (limpa SW/caches para ler o index legado real)
+    await p2.evaluate(async () => {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    });
     await setServerState(request, { variants: ['legacy-index'] });
     await p2.goto('./');
     await waitForCatalog(p2, '331');

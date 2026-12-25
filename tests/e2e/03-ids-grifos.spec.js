@@ -4,6 +4,7 @@ import { resetServer, setServerState, waitForCatalog } from './helpers.mjs';
 const POEM_ID = 'luis-de-camoes-a-chaga-que-senhora-me-fizestes';
 
 test.describe('03 — Instabilidade de IDs e Índices de Grifos', () => {
+  test.use({ serviceWorkers: 'block' });
   test.beforeEach(async ({ request }) => {
     await resetServer(request);
   });
