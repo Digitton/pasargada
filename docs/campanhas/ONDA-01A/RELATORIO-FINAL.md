@@ -60,3 +60,11 @@ A **Subcampanha 1A — Proteção dos Dados Pessoais** foi concluída na branch 
 git log --oneline 497e4e9e2baec17faacc328e1a86dd7232bfe7c9..onda-01a/protecao-dados
 git diff 497e4e9e2baec17faacc328e1a86dd7232bfe7c9...onda-01a/protecao-dados
 ```
+
+## 7. Adendo — Revisão e Endurecimento `1A-R`
+
+A revisão complementar `1A-R` foi executada na mesma branch `onda-01a/protecao-dados` (preservando os commits `4614a8d` → `bd8d0de`) e documentada integralmente em [REVISAO-1A-R.md](REVISAO-1A-R.md).
+
+- **Commits `1A-R`:** `918b77b` (concorrência, journal, prévia e recuperação), `87691d1` (integridade de backup, lixeira, metadados e preservação pessoal), `feebb5b` (testes de regressão `1A-R`) e commit documental final.
+- **Resultado da verificação `1A-R`:** `npm run audit` inalterado + Playwright **46/46 passou** em 2 execuções consecutivas (`1.8m` e `1.4m`).
+- **Status:** `B010` e `B011` permanecem *"Em revisão"*, aguardando aceitação independente. Nenhum push, merge em `main`, publicação ou início da `1C`.

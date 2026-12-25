@@ -48,4 +48,32 @@ Nenhuma falha de produção foi encontrada nas validações finais; as três oco
 
 - Simulação de `QuotaExceededError` realizada via interceptação de `Storage.prototype.setItem`/`removeItem` (não preenchendo fisicamente a quota real de ~5 MiB do Chrome).
 - Teste de concorrência entre abas realizado com duas páginas no mesmo contexto Playwright em ambiente desktop (sem teste em dispositivos móveis reais ou abas suspensas pelo sistema operacional).
-- Execução apenas em Google Chrome desktop; nenhuma auditoria independente pelo ChatGPT foi realizada ainda sobre o código e os testes da `1A`.
+- Execução apenas em Google Chrome desktop; nenhuma auditoria independente pelo ChatGPT foi realizada ainda sobre o código e os testes da `1A`/`1A-R`.
+
+## 6. Revisão `1A-R` — Regressão e Endurecimento
+
+- **Duas passagens consecutivas finais (após endurecimento `1A-R` e correção dos 3 testes):**
+  - **Passagem 1 (`task-502`):** `npm run audit` OK (`320` catálogo, `13` embutidos, `330` união, `18` autores) + Playwright **46/46 passou** (`1.8m`).
+  - **Passagem 2 (`task-506`):** `npm run audit` OK (mesmos números) + Playwright **46/46 passou** (`1.4m`).
+
+### Matriz dos 11 Cenários Adicionais da `1A-R`
+
+| # | Cenário obrigatório `1A-R` | Spec / Teste | Passagem 1 | Passagem 2 |
+|---|---|---|---|---|
+| 1 | Restauração concorrente e recuperação do journal (TTL unificado `15 s`) | `17-revisao-1a-r-concorrencia.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 2 | Alteração de dados entre prévia e aplicação | `17-revisao-1a-r-concorrencia.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 3 | Falhas na finalização do journal (tombstone mínimo + retry) | `17-revisao-1a-r-concorrencia.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 4 | Journal malformado, chave não autorizada e timestamp futuro | `17-revisao-1a-r-concorrencia.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 5 | Exportação e restauração de backup grande (~1,4–1,5 MiB UTF-8) + limite multibyte `10 MiB` | `18-revisao-1a-r-integridade.spec.js`, `13-backup-validacao.spec.js` | Passou | Passou |
+| 6 | Mesclagem que ultrapassa limites de validação (`2.000` poemas) | `18-revisao-1a-r-integridade.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 7 | Preservação da lixeira no backup `v2`, merge FIFO `20` e falha parcial | `18-revisao-1a-r-integridade.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 8 | Round-trip de `contexto_migracao` em múltiplos ciclos `export → restore → export` | `18-revisao-1a-r-integridade.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 9 | Preservação de anotações não salvas com alerta de divergência | `17-revisao-1a-r-concorrencia.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 10 | Colisão entre IDs de poemas oficiais e pessoais | `18-revisao-1a-r-integridade.spec.js` (`@regressao-1AR`) | Passou | Passou |
+| 11 | Propriedades extras legadas + compatibilidade `v1`, `v2` antigo e `legacy-index` | `18-revisao-1a-r-integridade.spec.js` (`@regressao-1AR`) | Passou | Passou |
+
+### Falhas na 1ª Execução da `1A-R` (todas nos testes; corrigidas antes das passagens finais)
+
+1. `14-armazenamento-falhas.spec.js`: timeout padrão de `10 s` venceu antes do novo TTL unificado de `15 s` na recuperação pós-reload (ajustado para `{ timeout: 20000 }`).
+2. `17-revisao-1a-r-concorrencia.spec.js`: `window.__faultPlan` ainda estava ativo durante o `localStorage.setItem` simulado da outra aba (limpo antes da simulação).
+3. `18-revisao-1a-r-integridade.spec.js`: o teste inicial gravava `~1,32 MB` numa única nota acima de `MAX_NOTE_LEN` (`100.000`), corretamente quarentenada pela aplicação (ajustado para `16` notas válidas de `~88 KB`).

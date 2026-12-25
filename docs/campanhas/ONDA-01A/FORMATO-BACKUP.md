@@ -21,7 +21,8 @@ Chaves auxiliares introduzidas na `1A` (ignoradas caso o código seja revertido 
 - `pasargada_conflicts_v1`: `{ anotacoes: Record<poemId, string[]>, poemas_pessoais: Record<poemId, RawPoem[]> }`
 - `pasargada_quarantine_v1`: mapa de registros brutos ilegíveis preservados (`{ [chave@timestamp]: { chave, bruto, motivo, detectado_em } }`)
 - `pasargada_restore_journal_v1`: registro de recuperação de restauração (`journal`)
-- `pasargada_removed_poems_v1`: fila FIFO (até `20` itens) de poemas pessoais removidos recentemente (`{ poema, removido_em }`)
+- `pasargada_removed_poems_v1`: fila FIFO (até `20` itens) de poemas pessoais removidos recentemente (`{ poema, removido_em }`) — **incluída no backup `v2` a partir da `1A-R`**
+- `pasargada_migration_meta_v1`: contexto auxiliar persistente de migração (`{ esquema_ids, poemas, grifos }`) preservando metadados originais de órfãos e grifos através de múltiplos ciclos `export → restore → export` (**introduzida na `1A-R`**)
 - `pasargada__probe`: chave transitória usada apenas em `probeStorage()`
 
 ## 2. Formato do Backup Versionado (`v2`)
@@ -50,6 +51,7 @@ Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memór
       "luis-de-camoes-a-chaga-que-senhora-me-fizestes": "Impressão de leitura"
     },
     "poemas_pessoais": [],
+    "poemas_removidos": [],
     "conflitos": {
       "anotacoes": {},
       "poemas_pessoais": {}
@@ -82,7 +84,7 @@ Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memór
 
 - **`versao_texto`:** hash FNV-1a 32 bits em hexadecimal sobre o `texto` do poema em memória.
 - **Órfãos:** todo ID referenciado em `favoritos`, `versos_grifados` ou `anotacoes` sem poema correspondente no acervo em memória recebe entrada em `contexto_migracao.poemas` com `"orfao": true` e campos textuais nulos, e em `contexto_migracao.grifos` recebe `"texto_verso": null`.
-- **Na restauração:** `contexto_migracao` é informativo e **ignorado** no parse de aplicação.
+- **Na restauração (`1A-R`):** `contexto_migracao` é validado estritamente (`validateMigrationContext`) e **preservado/mesclado sem sobrescrever campos preenchidos com `null`** em `pasargada_migration_meta_v1`, garantindo retenção dos metadados originais de órfãos e versos grifados em múltiplos ciclos `export → restore → export`. Backups `v2` pré-`1A-R` (sem `poemas_removidos` ou sem `contexto_migracao`) continuam aceitos integralmente.
 
 ### 2.1 Compatibilidade com Backup Legado (`v1`)
 
@@ -94,12 +96,14 @@ Seções ausentes no arquivo legado (`preferencias`, `poemas_pessoais`, `conflit
 
 ## 3. Validação e Tratamento como Dados Não Confiáveis
 
-- Tamanho máximo do arquivo/texto: `5.000.000` bytes/caracteres (`file.size` verificado antes da leitura via `FileReader`).
+- Tamanho máximo do arquivo/texto: **`10 MiB` (`10.485.760` bytes UTF-8)** verificados de forma consistente por `getUtf8ByteLength()` tanto para arquivo (`file.size` + conteúdo) quanto para texto colado (e no importador de poemas).
+- Exportação de backups grandes (`1A-R`): tenta JSON formatado (*pretty*); se ultrapassar `10 MiB`, serializa em JSON compacto e avisa o leitor; se ainda assim ultrapassar `10 MiB`, realiza o download com aviso explícito e oferece o botão `#btn-export-backup-lite` (versão reduzida sem `dados_ilegiveis` e sem `poemas_removidos`).
 - `JSON.parse` protegido; qualquer raiz que não seja objeto simples (ex.: array de poemas → mensagem orientando a usar *Importar poemas*) é rejeitada.
 - `versao_esquema` em `v2`: apenas inteiro `2` é aceito; se `> 2`, rejeita com instrução para atualizar o aplicativo.
 - Verificação recursiva de chaves perigosas (`__proto__`, `constructor`, `prototype`) em qualquer nível do JSON → rejeição imediata.
 - Mapas construídos com `Object.create(null)`.
-- Propriedades de poemas pessoais copiadas por **whitelist** (`autor`, `titulo`, `texto`, `datas`, `pais`, `movimento_literario`, `biografia`, `livro`, `ano`, `fonte_url`) com limites estritos de comprimento (`autor <= 300`, `titulo <= 500`, `texto <= 200.000`, `ano <= 50`, demais `<= 5.000`), sem aplicar `.trim()` interno nas linhas de `texto`.
+- Propriedades de poemas pessoais (`1A-R`): `sanitizePoemRecord(..., { preserveExtras: true })` valida os campos padrão (`autor`, `titulo`, `texto`, `datas`, `pais`, `movimento_literario`, `biografia`, `livro`, `ano`, `fonte_url`) e **preserva até 30 propriedades extras próprias seguras** (nomes `1–80` chars fora de `DANGEROUS_KEYS`, valores primitivos seguros ou listas planas de até 50 primitivos seguros; strings extras `<= 10.000` chars), rejeitando objetos aninhados ou chaves perigosas. `poemas_removidos` passa pelo mesmo validador estrito (sem descarte silencioso).
+- Validação pós-mesclagem (`1A-R`): `planRestore()` revalida **todos** os alvos finais com `VALIDATORS[k]` antes de habilitar `#btn-restore-apply`; `applyRestore()` também aborta caso `plan.ok === false`.
 - Qualquer erro de validação rejeita o arquivo inteiro (listando até 5 caminhos com erro) sem modificar o `localStorage`.
 - Toda exibição em UI utiliza `textContent` ou `escapeHtml()`, impedindo injeção HTML/XSS.
 
@@ -112,7 +116,8 @@ Seções ausentes no arquivo legado (`preferencias`, `poemas_pessoais`, `conflit
 - **Poemas pessoais:** comparados por ID derivado (`slugify(autor)-slugify(titulo)`). Se ausente localmente, adiciona; se igual nos campos de whitelist, mantém; se divergente, mantém o local e registra o do backup em `conflitos.poemas_pessoais[poemId]`.
 - **Preferências:** somente incluídas no plano se o leitor marcar explicitamente a opção *"Aplicar preferências do backup"* (desmarcada por padrão).
 - **Conflitos e `dados_ilegiveis` do backup:** unidos sem duplicatas; entradas de `dados_ilegiveis` vão para `pasargada_quarantine_v1` sob chave `nome@importado-<timestamp>`.
-- **Órfãos:** preservados integralmente.
+- **Removidos recentemente (`poemas_removidos`, `1A-R`):** na mesclagem, deduplicados por `(id, texto, removido_em)`, ordenados do mais recente ao mais antigo e truncados para FIFO `20` (com aviso prévio caso itens antigos sejam descartados); na substituição, substituídos apenas se presentes no backup.
+- **Órfãos e metadados de migração:** preservados integralmente (inclusive `titulo`, `autor`, `versao_texto`, `total_versos` e `texto_verso`).
 
 ### 4.2 Modo `Substituir`
 - Aplica os valores do backup para cada seção **presente** no arquivo.
@@ -135,11 +140,14 @@ O `localStorage` do navegador não oferece transações atômicas entre múltipl
    - Se o rollback tiver sucesso integral, o journal é removido e o usuário é informado de que os dados anteriores foram mantidos.
    - Se o rollback também falhar (falha dupla grave), o **journal é mantido** no `localStorage` e a interface oferece download imediato dos dados anteriores reconstruídos a partir do `snapshot`.
 5. **Conclusão e limpeza do journal:** após todos os alvos serem gravados e verificados, `removeItem(journal)` é chamado e verificado (`getItem === null`). Caso a remoção falhe, tenta-se marcar `estado: 'concluido'` para que a próxima inicialização apenas limpe o registro sem fazer rollback indevido.
-6. **Recuperação na inicialização (`recoverInterruptedRestore`):** ao abrir o aplicativo, antes de carregar `state`:
-   - Se existir journal `estado: 'concluido'`, ele é removido.
-   - Se existir journal `estado: 'pendente'` de outra aba há menos de 5 segundos, trata-se como bloqueio temporário de aba ativa e reagenda-se a checagem após 5 segundos.
-   - Se existir journal `estado: 'pendente'` expirado ou órfão (ex.: aba fechada no meio da gravação), executa-se rollback automático a partir do `snapshot`, remove-se o journal em caso de sucesso e exibe-se alerta informando que os dados anteriores foram recuperados.
-   - Se o journal estiver ilegível ou tiver `versao !== 1`, **não** é alterado nem removido, exibindo alerta e opção de download do registro bruto.
+6. **Recuperação na inicialização (`recoverInterruptedRestore` — `1A-R`):** ao abrir o aplicativo, antes de carregar `state`:
+   - Todo journal é validado integralmente por `validateJournal()`, exigindo `versao: 1`, `id`, `aba`, `iniciado_em` numérico finito não negativo, `estado` (`'pendente' | 'concluido'`) e **todas as chaves de `snapshot` e `alvo` pertencentes à lista explícita `AUTHORIZED_JOURNAL_KEYS`** (restringe atuação apenas às chaves do Pasárgada, impedindo sobrescrita de chaves de outros aplicativos na mesma origem).
+   - Se existir journal `estado: 'concluido'`, tenta-se removê-lo; caso a remoção falhe, sinaliza-se `state.journalCleanupFailed = true` com alerta persistente e botão `#btn-retry-journal-cleanup`.
+   - Se existir journal `estado: 'pendente'` com timestamp no futuro além da tolerância de desvio de relógio (`age < -5 s`), ele é preservado como suspeito/ilegível (`corruptJournalRaw`) sem rollback.
+   - Se existir journal `estado: 'pendente'` de outra aba dentro do **TTL unificado de `15 s`** (`JOURNAL_LOCK_TTL_MS`), tanto `isLockedByOtherTab()` quanto `recoverInterruptedRestore()` tratam-no como bloqueio temporário de aba ativa e reagendam a checagem automaticamente.
+   - Se existir journal `estado: 'pendente'` expirado (`>= 15 s`) ou da própria aba, executa-se rollback automático restrito a `AUTHORIZED_JOURNAL_KEYS`, finaliza-se a limpeza via `finalizeJournalCleanup()` (remoção ou marcador mínimo `{ estado: 'concluido', snapshot: {} }` se a remoção falhar) e exibe-se alerta informando que os dados anteriores foram recuperados.
+   - Se o journal estiver ilegível, malformado ou contiver chave não autorizada, **não** é alterado nem removido, exibindo alerta e opção de download do registro bruto.
+   - **Detecção de alteração entre prévia e aplicação (`1A-R`):** ao analisar um backup, registra-se `computeLocalStateFingerprint()` (`fnv1a32` sobre as chaves de `AUTHORIZED_JOURNAL_KEYS` e `state.unsavedNotes`). Ao clicar em *Aplicar restauração*, se o estado local tiver mudado, a aplicação é recusada, a prévia é recalculada, `#restore-confirm-replace` é desmarcado e exige-se nova confirmação.
 7. **Concorrência entre abas e versões:**
    - Um listener `storage` sincroniza alterações nas chaves vindas de outras abas e respeita um lock brando enquanto outra aba mantém um journal `pendente` ativo (`isLockedByOtherTab()`), recusando novas gravações concorrentes durante a restauração. Limitação documentada: edições simultâneas em milissegundos em chaves distintas não têm lock distribuído rígido (*last-write-wins* residual).
    - **Justificativa da escolha conservadora (rollback vs. roll-forward):** em falhas de armazenamento ou interrupção, voltar ao estado comprovadamente íntegro anterior à operação evita consolidar dados incompletos ou corrompidos; além disso, como os dados das 8 chaves mantêm o formato legado, o downgrade de código continua legível pela versão anterior, embora **reverter o código no servidor por si só não restaure dados já sobrescritos no navegador do usuário** (por isso o snapshot/rollback local e o backup exportável são indispensáveis).
@@ -148,5 +156,6 @@ O `localStorage` do navegador não oferece transações atômicas entre múltipl
 ## 6. Ajustes Menores Observados na Implementação
 
 - `looksLikeBackupObject()` (no importador de poemas) rejeita também objetos JSON genéricos que contenham `favoritos`, `versos_grifados` ou `anotacoes` sem `autor`/`titulo`, orientando o leitor a usar *Restaurar backup*.
-- `isLockedByOtherTab()` considera ativo um journal `pendente` de outra aba com até `30 s` de idade, enquanto `recoverInterruptedRestore()` aguarda `5 s` antes de assumir interrupção e executar rollback automático.
+- `isLockedByOtherTab()` considera ativo um journal `pendente` de outra aba com até `30 s` de idade, enquanto `recoverInterruptedRestore()` aguarda `5 s` antes de assumir interrupção e executar rollback automático. *(Corrigido na `1A-R`: TTL unificado em `15 s` via `getActiveOtherTabJournalState()`.)*
+- Na `1A-R`, adicionaram-se: `AUTHORIZED_JOURNAL_KEYS`, `validateJournal()`, `finalizeJournalCleanup()` + `#btn-retry-journal-cleanup`, fingerprint de prévia (`computeLocalStateFingerprint()`), limite unificado em bytes UTF-8 (`10 MiB`), validação pós-mesclagem, inclusão de `poemas_removidos` no backup `v2`, persistência de `contexto_migracao` (`pasargada_migration_meta_v1`), preservação de propriedades extras seguras em poemas pessoais, guarda contra colisão de ID com poemas oficiais na remoção e alerta explícito de divergência em anotações não salvas sob evento `storage`.
 - Durante a exportação (`buildBackupPayload()`), chaves atualmente em estado `corrupt`/`invalid` ainda não quarentenadas são incluídas em `dados.dados_ilegiveis` sob o sufixo `@nao-quarentenado-<timestamp>`, garantindo preservação mesmo se o leitor exportar antes de gravar qualquer alteração.

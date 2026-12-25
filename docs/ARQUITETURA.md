@@ -111,7 +111,8 @@ Os nomes e formatos JSON das 8 chaves legadas permanecem inalterados para compat
 | `pasargada_conflicts_v1` | `{ anotacoes, poemas_pessoais }` | Auxiliar (1A) | Conflitos preservados na mesclagem e resolvidos em `#conflicts-list` |
 | `pasargada_quarantine_v1` | `Record<chave@ts, { chave, bruto, motivo, detectado_em }>` | Auxiliar (1A) | Quarentena de valores `corrupt`/`invalid` antes de sobrescrita |
 | `pasargada_restore_journal_v1` | `{ versao: 1, id, aba, iniciado_em, estado, snapshot, alvo }` | Auxiliar (1A) | Snapshot/lock/rollback em `applyRestore` e `recoverInterruptedRestore` |
-| `pasargada_removed_poems_v1` | `Array<{ poema, removido_em }>` (máx. 20 FIFO) | Auxiliar (1A) | Recuperação local após remoção de poemas pessoais |
+| `pasargada_removed_poems_v1` | `Array<{ poema, removido_em }>` (máx. 20 FIFO) | Auxiliar (1A / 1A-R) | Recuperação local após remoção de poemas pessoais; incluída no backup `v2` a partir da `1A-R` |
+| `pasargada_migration_meta_v1` | `{ esquema_ids, poemas, grifos }` | Auxiliar (1A-R) | Preserva metadados originais de órfãos e grifos (`contexto_migracao`) através de múltiplos ciclos `export → restore → export` |
 | `pasargada__probe` | `'1'` (efêmera) | Auxiliar (1A) | Gravada e removida em `probeStorage()` na carga |
 
 ## 7. Service Worker, Cache e Publicação
