@@ -3619,6 +3619,13 @@
         ctx.fillText('PASÁRGADA • POESIA CLÁSSICA', canvas.width / 2, canvas.height - 96);
       }
 
+      const CARD_FONT_SPECS = [
+        '400 44px "EB Garamond"',
+        '600 32px "EB Garamond"',
+        'italic 26px "Lora"',
+        '500 20px "Inter"'
+      ];
+
       function openShareModal() {
         const opts = buildCardOptions();
         els.cardExcerptSelect.innerHTML = opts.map((o) => `<option value="${escapeHtml(o.text)}">${escapeHtml(o.label)}</option>`).join('');
@@ -3627,15 +3634,12 @@
         els.shareModal.classList.add('open');
         drawShareCard();
         if (document.fonts && typeof document.fonts.load === 'function') {
-          Promise.allSettled([
-            document.fonts.load('400 44px "EB Garamond"'),
-            document.fonts.load('600 32px "EB Garamond"'),
-            document.fonts.load('italic 26px "Lora"'),
-            document.fonts.load('500 20px "Inter"'),
-            document.fonts.ready
-          ]).then(() => {
-            if (els.shareModal.classList.contains('open')) drawShareCard();
-          });
+          const needFontLoad = CARD_FONT_SPECS.some((spec) => !document.fonts.check(spec));
+          if (needFontLoad) {
+            Promise.allSettled(CARD_FONT_SPECS.map((spec) => document.fonts.load(spec)).concat([document.fonts.ready])).then(() => {
+              if (els.shareModal.classList.contains('open')) drawShareCard();
+            });
+          }
         }
       }
 
@@ -6013,6 +6017,11 @@
       });
 
       loadCatalogJson();
+      if (document.fonts && typeof document.fonts.load === 'function') {
+        CARD_FONT_SPECS.forEach((spec) => {
+          document.fonts.load(spec).catch(() => {});
+        });
+      }
 
       // Initialize
       probeStorage();
