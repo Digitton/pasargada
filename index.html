@@ -1576,6 +1576,7 @@
           <button type="button" id="btn-download-recovery" class="icon-btn is-hidden">Baixar dados anteriores (recuperação)</button>
           <button type="button" id="btn-download-corrupt-journal" class="icon-btn is-hidden">Baixar registro bruto</button>
           <button type="button" id="btn-download-quarantine" class="icon-btn is-hidden">Baixar dados ilegíveis</button>
+          <button type="button" id="btn-retry-journal-cleanup" class="icon-btn is-hidden">Finalizar limpeza do registro</button>
         </div>
       </div>
 
@@ -1696,8 +1697,25 @@
         quarantine: 'pasargada_quarantine_v1',
         journal: 'pasargada_restore_journal_v1',
         removedPoems: 'pasargada_removed_poems_v1',
+        migrationMeta: 'pasargada_migration_meta_v1',
         probe: 'pasargada__probe'
       };
+      const AUTHORIZED_JOURNAL_KEYS = new Set([
+        STORAGE_KEYS.theme,
+        STORAGE_KEYS.fontSizeIdx,
+        STORAGE_KEYS.lineHeightIdx,
+        STORAGE_KEYS.glossaryOn,
+        STORAGE_KEYS.favorites,
+        STORAGE_KEYS.notes,
+        STORAGE_KEYS.highlights,
+        STORAGE_KEYS.customPoems,
+        AUX_KEYS.conflicts,
+        AUX_KEYS.quarantine,
+        AUX_KEYS.removedPoems,
+        AUX_KEYS.migrationMeta
+      ]);
+      const JOURNAL_LOCK_TTL_MS = 15000;
+      const JOURNAL_CLOCK_DRIFT_TOLERANCE_MS = 5000;
       const TAB_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
       const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -2042,15 +2060,62 @@
         return { status: 'ok', value: check.value, raw, error: null };
       }
 
+      function validateJournal(j) {
+        if (!isPlainObject(j)) return { ok: false, error: 'Registro não é objeto' };
+        if (hasDangerousKey(j)) return { ok: false, error: 'Propriedade perigosa no registro' };
+        if (j.versao !== 1) return { ok: false, error: 'Versão de registro desconhecida' };
+        if (j.estado !== 'pendente' && j.estado !== 'concluido') return { ok: false, error: 'Estado de registro inválido' };
+        if (typeof j.id !== 'string' || !j.id.trim() || j.id.length > 120) return { ok: false, error: 'ID de registro inválido' };
+        if (typeof j.aba !== 'string' || !j.aba.trim() || j.aba.length > 120) return { ok: false, error: 'Identificador de aba inválido' };
+        if (typeof j.iniciado_em !== 'number' || !Number.isFinite(j.iniciado_em) || j.iniciado_em < 0) return { ok: false, error: 'Timestamp de registro inválido' };
+        if (j.app_versao !== undefined && (typeof j.app_versao !== 'string' || j.app_versao.length > 40)) {
+          return { ok: false, error: 'Versão do app no registro inválida' };
+        }
+        if (!isPlainObject(j.snapshot)) return { ok: false, error: 'Snapshot ausente ou inválido' };
+        const snapKeys = Object.keys(j.snapshot);
+        for (let i = 0; i < snapKeys.length; i++) {
+          const k = snapKeys[i];
+          if (DANGEROUS_KEYS.has(k) || !AUTHORIZED_JOURNAL_KEYS.has(k)) {
+            return { ok: false, error: `Chave não autorizada no snapshot: ${k}` };
+          }
+          const v = j.snapshot[k];
+          if (v !== null && typeof v !== 'string') {
+            return { ok: false, error: `Valor inválido no snapshot para ${k}` };
+          }
+        }
+        if (j.alvo !== undefined) {
+          if (!isPlainObject(j.alvo)) return { ok: false, error: 'Alvo do registro inválido' };
+          const targetKeys = Object.keys(j.alvo);
+          for (let i = 0; i < targetKeys.length; i++) {
+            const k = targetKeys[i];
+            if (DANGEROUS_KEYS.has(k) || !AUTHORIZED_JOURNAL_KEYS.has(k)) {
+              return { ok: false, error: `Chave não autorizada no alvo: ${k}` };
+            }
+            if (typeof j.alvo[k] !== 'string') {
+              return { ok: false, error: `Valor inválido no alvo para ${k}` };
+            }
+          }
+        }
+        return { ok: true, value: j };
+      }
+
+      function getActiveOtherTabJournalState(j) {
+        if (!j || j.estado !== 'pendente') return { status: 'inactive', age: 0 };
+        if (j.id === ownJournalId) return { status: 'own', age: 0 };
+        const age = Date.now() - j.iniciado_em;
+        if (age < -JOURNAL_CLOCK_DRIFT_TOLERANCE_MS) return { status: 'future-drift', age };
+        if (j.aba !== TAB_ID && age < JOURNAL_LOCK_TTL_MS) return { status: 'active-other', age };
+        return { status: 'expired', age };
+      }
+
       function isLockedByOtherTab() {
         try {
           const raw = window.localStorage.getItem(AUX_KEYS.journal);
           if (!raw) return false;
           const j = JSON.parse(raw);
-          if (!isPlainObject(j) || j.versao !== 1 || j.estado !== 'pendente') return false;
-          if (j.id && j.id === ownJournalId) return false;
-          const age = Date.now() - Number(j.iniciado_em || 0);
-          return age >= 0 && age < 30000;
+          const v = validateJournal(j);
+          if (!v.ok) return false;
+          return getActiveOtherTabJournalState(v.value).status === 'active-other';
         } catch (err) {
           return false;
         }
@@ -2201,8 +2266,12 @@
         unsavedNotes: new Set(),
         pendingRecoveryJournal: null,
         corruptJournalRaw: null,
+        journalCleanupFailed: false,
+        journalCleanupJournal: null,
         recentRecoveryMessage: '',
         otherTabLock: false,
+        restorePreviewStale: false,
+        unsavedNoteDivergences: new Set(),
         activeTab: 'poemas',
         savedSubtab: 'poemas',
         activeTrail: 'todos',
@@ -2331,14 +2400,67 @@
         const keys = Object.keys(snapshot);
         for (let i = 0; i < keys.length; i++) {
           const k = keys[i];
-          if (DANGEROUS_KEYS.has(k)) continue;
+          if (DANGEROUS_KEYS.has(k) || !AUTHORIZED_JOURNAL_KEYS.has(k)) {
+            return { ok: false, error: `Chave não autorizada no snapshot: ${k}` };
+          }
+          const v = snapshot[k];
+          if (v !== null && typeof v !== 'string') {
+            return { ok: false, error: `Valor inválido no snapshot para ${k}` };
+          }
+        }
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
           const res = writeRaw(k, snapshot[k]);
           if (!res.ok) return res;
         }
         return { ok: true };
       }
 
+      function finalizeJournalCleanup(journal) {
+        const rmRes = writeRaw(AUX_KEYS.journal, null);
+        if (rmRes.ok) {
+          state.journalCleanupFailed = false;
+          state.journalCleanupJournal = null;
+          return { ok: true, method: 'removed' };
+        }
+        const minimalDone = {
+          versao: 1,
+          id: journal && typeof journal.id === 'string' && journal.id ? journal.id : `j-${Date.now().toString(36)}`,
+          aba: journal && typeof journal.aba === 'string' && journal.aba ? journal.aba : TAB_ID,
+          iniciado_em: journal && typeof journal.iniciado_em === 'number' && Number.isFinite(journal.iniciado_em) ? journal.iniciado_em : Date.now(),
+          estado: 'concluido',
+          snapshot: {}
+        };
+        const markRes = writeRaw(AUX_KEYS.journal, JSON.stringify(minimalDone));
+        if (markRes.ok) {
+          state.journalCleanupFailed = false;
+          state.journalCleanupJournal = null;
+          return { ok: true, method: 'tombstone' };
+        }
+        state.journalCleanupFailed = true;
+        state.journalCleanupJournal = journal || minimalDone;
+        return { ok: false, method: 'failed', error: markRes.error || rmRes.error };
+      }
+
       let recoveryRetryTimer = null;
+      function scheduleRecoveryRecheck(age) {
+        if (recoveryRetryTimer) return;
+        const delay = Math.max(250, JOURNAL_LOCK_TTL_MS - Math.max(0, age) + 250);
+        recoveryRetryTimer = setTimeout(() => {
+          recoveryRetryTimer = null;
+          recoverInterruptedRestore();
+          loadPersistedState();
+          rebuildPoems();
+          applyTheme();
+          applyFontSize();
+          applyLineHeight();
+          applyGlossaryToggle();
+          renderList();
+          renderReader();
+          updateStorageAlert();
+        }, delay);
+      }
+
       function recoverInterruptedRestore() {
         state.pendingRecoveryJournal = null;
         state.corruptJournalRaw = null;
@@ -2349,7 +2471,11 @@
         } catch (err) {
           return;
         }
-        if (raw === null) return;
+        if (raw === null) {
+          state.journalCleanupFailed = false;
+          state.journalCleanupJournal = null;
+          return;
+        }
         let j = null;
         try {
           j = JSON.parse(raw);
@@ -2357,41 +2483,42 @@
           state.corruptJournalRaw = raw;
           return;
         }
-        if (!isPlainObject(j) || j.versao !== 1 || hasDangerousKey(j) || !isPlainObject(j.snapshot) || (j.estado !== 'pendente' && j.estado !== 'concluido')) {
+        const validated = validateJournal(j);
+        if (!validated.ok) {
           state.corruptJournalRaw = raw;
           return;
         }
+        j = validated.value;
         if (j.estado === 'concluido') {
-          writeRaw(AUX_KEYS.journal, null);
+          const rm = writeRaw(AUX_KEYS.journal, null);
+          if (rm.ok) {
+            state.journalCleanupFailed = false;
+            state.journalCleanupJournal = null;
+          } else {
+            state.journalCleanupFailed = true;
+            state.journalCleanupJournal = j;
+          }
           return;
         }
-        const age = Date.now() - Number(j.iniciado_em || 0);
-        if (j.aba && j.aba !== TAB_ID && age >= 0 && age < 5000) {
+        const lockInfo = getActiveOtherTabJournalState(j);
+        if (lockInfo.status === 'future-drift') {
+          state.corruptJournalRaw = raw;
+          return;
+        }
+        if (lockInfo.status === 'own') {
+          return;
+        }
+        if (lockInfo.status === 'active-other') {
           state.otherTabLock = true;
-          if (!recoveryRetryTimer) {
-            recoveryRetryTimer = setTimeout(() => {
-              recoveryRetryTimer = null;
-              recoverInterruptedRestore();
-              loadPersistedState();
-              rebuildPoems();
-              applyTheme();
-              applyFontSize();
-              applyLineHeight();
-              applyGlossaryToggle();
-              renderList();
-              renderReader();
-              updateStorageAlert();
-            }, 5000);
-          }
+          scheduleRecoveryRecheck(lockInfo.age);
           return;
         }
         const rb = rollbackFromSnapshot(j.snapshot);
         if (rb.ok) {
-          const rm = writeRaw(AUX_KEYS.journal, null);
-          if (!rm.ok) {
-            writeRaw(AUX_KEYS.journal, JSON.stringify(Object.assign({}, j, { estado: 'concluido' })));
-          }
-          state.recentRecoveryMessage = 'Uma restauração anterior foi interrompida; seus dados anteriores foram recuperados.';
+          const cleanup = finalizeJournalCleanup(j);
+          state.recentRecoveryMessage = cleanup.ok
+            ? 'Uma restauração anterior foi interrompida; seus dados anteriores foram recuperados.'
+            : 'Uma restauração anterior foi interrompida e revertida, mas a limpeza do registro de recuperação falhou.';
         } else {
           state.pendingRecoveryJournal = j;
         }
@@ -2444,6 +2571,7 @@
         btnDownloadRecovery: document.getElementById('btn-download-recovery'),
         btnDownloadCorruptJournal: document.getElementById('btn-download-corrupt-journal'),
         btnDownloadQuarantine: document.getElementById('btn-download-quarantine'),
+        btnRetryJournalCleanup: document.getElementById('btn-retry-journal-cleanup'),
         btnRestoreFile: document.getElementById('btn-restore-file'),
         restoreFileInput: document.getElementById('restore-file-input'),
         restorePasteInput: document.getElementById('restore-paste-input'),
@@ -2512,6 +2640,8 @@
           msgs.push('Falha grave em restauração; dados anteriores preservados no registro de recuperação.');
         } else if (state.corruptJournalRaw) {
           msgs.push('Registro de recuperação desconhecido ou ilegível preservado.');
+        } else if (state.journalCleanupFailed) {
+          msgs.push('Registro de recuperação concluído ainda pendente de limpeza.');
         } else if (state.otherTabLock) {
           msgs.push('Restauração em andamento em outra aba.');
         } else if (!storageHealth.available) {
@@ -3535,7 +3665,27 @@
 
       // Helpers for Backup v2, Validation, Restore Journal & Data Modal
       let activeRestoreParsed = null;
+      let activeRestorePreviewFingerprint = null;
       let pendingRemovePoemId = null;
+
+      function computeLocalStateFingerprint() {
+        const sortedKeys = Array.from(AUTHORIZED_JOURNAL_KEYS).sort();
+        const parts = [];
+        for (let i = 0; i < sortedKeys.length; i++) {
+          const k = sortedKeys[i];
+          let raw = '__ERR__';
+          try {
+            const v = window.localStorage.getItem(k);
+            raw = v === null ? '__NULL__' : v;
+          } catch (err) {
+            raw = '__ERR__';
+          }
+          parts.push(`${k}=${raw}`);
+        }
+        const unsaved = Array.from(state.unsavedNotes).sort().map((id) => `${id}:${state.notes[id] || ''}`);
+        parts.push(`__UNSAVED__=${unsaved.join('\u001e')}`);
+        return fnv1a32(parts.join('\u001f'));
+      }
 
       function fnv1a32(str) {
         let h = 0x811c9dc5;
@@ -4228,12 +4378,12 @@
         if (failedRes) {
           const rb = rollbackFromSnapshot(snapshot);
           if (rb.ok) {
-            writeRaw(AUX_KEYS.journal, null);
+            const cleanup = finalizeJournalCleanup(journal);
             ownJournalId = null;
             return {
               ok: false,
               stage: 'write-rolled-back',
-              reason: `Restauração falhou (${describeStorageError(failedRes)}); seus dados anteriores foram mantidos.`
+              reason: `Restauração falhou (${describeStorageError(failedRes)}); seus dados anteriores foram mantidos.${cleanup.ok ? '' : ' A limpeza do registro de recuperação falhou.'}`
             };
           } else {
             state.pendingRecoveryJournal = journal;
@@ -4247,13 +4397,12 @@
           }
         }
 
-        const rmRes = writeRaw(AUX_KEYS.journal, null);
+        const cleanup = finalizeJournalCleanup(journal);
         let warnCleanup = '';
-        if (!rmRes.ok) {
-          const markDone = writeRaw(AUX_KEYS.journal, JSON.stringify(Object.assign({}, journal, { estado: 'concluido' })));
-          if (!markDone.ok) {
-            warnCleanup = ' A limpeza do registro de recuperação falhou, mas os dados foram gravados.';
-          }
+        if (cleanup.method === 'tombstone') {
+          warnCleanup = ' O registro de recuperação foi marcado como concluído, mas não pôde ser removido totalmente.';
+        } else if (!cleanup.ok) {
+          warnCleanup = ' A limpeza do registro de recuperação falhou; tente finalizá-la no painel de dados.';
         }
 
         ownJournalId = null;
@@ -4301,6 +4450,9 @@
         }
         if (sum.keptSections.length > 0) {
           lines.push(`Seções ausentes/não selecionadas (serão mantidas): ${escapeHtml(sum.keptSections.join(', '))}.`);
+        }
+        if (state.restorePreviewStale) {
+          lines.push('<span style="color:#b45309;font-weight:600;">Atenção: os dados locais foram alterados desde esta prévia. Clique em "Aplicar restauração" para atualizar e revisar novamente.</span>');
         }
 
         els.restorePreviewContent.innerHTML = lines.map((l) => `<div style="margin-bottom:3px;">${l}</div>`).join('');
@@ -4352,6 +4504,9 @@
         } else if (state.corruptJournalRaw) {
           statusMsgs.push('Registro de recuperação desconhecido ou ilegível preservado (não alterado automaticamente).');
           statusKind = 'warn';
+        } else if (state.journalCleanupFailed) {
+          statusMsgs.push('Registro de recuperação concluído ainda pendente de limpeza.');
+          statusKind = 'warn';
         } else if (!storageHealth.available) {
           statusMsgs.push(`Armazenamento local indisponível (${storageHealth.probeError || 'somente sessão'}).`);
           statusKind = 'error';
@@ -4374,6 +4529,9 @@
         els.btnDownloadRecovery.classList.toggle('is-hidden', !state.pendingRecoveryJournal);
         els.btnDownloadCorruptJournal.classList.toggle('is-hidden', !state.corruptJournalRaw);
         els.btnDownloadQuarantine.classList.toggle('is-hidden', Object.keys(state.quarantine).length === 0 && badKeys.length === 0);
+        if (els.btnRetryJournalCleanup) {
+          els.btnRetryJournalCleanup.classList.toggle('is-hidden', !state.journalCleanupFailed);
+        }
 
         // Operações pendentes (notas não salvas)
         if (state.unsavedNotes.size > 0) {
@@ -4507,6 +4665,20 @@
         downloadJsonFile(`pasargada-dados-ilegiveis-${new Date().toISOString().slice(0, 10)}.json`, collectUnreadableMap());
       });
 
+      if (els.btnRetryJournalCleanup) {
+        els.btnRetryJournalCleanup.addEventListener('click', () => {
+          const cleanup = finalizeJournalCleanup(state.journalCleanupJournal);
+          if (cleanup.ok) {
+            state.recentRecoveryMessage = '';
+            showToast(cleanup.method === 'removed' ? 'Registro de recuperação removido' : 'Registro marcado como concluído');
+          } else {
+            showToast(`Não foi possível limpar o registro: ${cleanup.error || 'falha de armazenamento'}`, 'error');
+          }
+          updateStorageAlert();
+          renderDataModal();
+        });
+      }
+
       els.conflictsList.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-resolve-conflict]');
         if (!btn) return;
@@ -4597,11 +4769,15 @@
         const res = parseBackupText(text);
         if (!res.ok) {
           activeRestoreParsed = null;
+          activeRestorePreviewFingerprint = null;
+          state.restorePreviewStale = false;
           els.restorePreview.classList.add('is-hidden');
           setSectionMsg(els.restoreMessage, `Backup rejeitado sem alterar dados: ${res.errors.join(' | ')}`, 'error');
           return;
         }
         activeRestoreParsed = res;
+        activeRestorePreviewFingerprint = computeLocalStateFingerprint();
+        state.restorePreviewStale = false;
         els.restoreConfirmReplace.checked = false;
         els.restoreApplyPrefs.checked = false;
         setSectionMsg(els.restoreMessage, '', 'ok');
@@ -4640,12 +4816,24 @@
 
       els.btnRestoreCancel.addEventListener('click', () => {
         activeRestoreParsed = null;
+        activeRestorePreviewFingerprint = null;
+        state.restorePreviewStale = false;
         els.restorePreview.classList.add('is-hidden');
         setSectionMsg(els.restoreMessage, 'Restauração cancelada; nenhum dado foi alterado.', 'ok');
       });
 
       els.btnRestoreApply.addEventListener('click', () => {
         if (!activeRestoreParsed) return;
+        const currentFp = computeLocalStateFingerprint();
+        if (activeRestorePreviewFingerprint !== null && currentFp !== activeRestorePreviewFingerprint) {
+          activeRestorePreviewFingerprint = currentFp;
+          state.restorePreviewStale = false;
+          els.restoreConfirmReplace.checked = false;
+          renderRestorePreview();
+          setSectionMsg(els.restoreMessage, 'Os dados locais mudaram desde a geração da prévia. A prévia foi atualizada; revise e confirme novamente.', 'warn');
+          showToast('Dados locais mudaram — prévia atualizada', 'error');
+          return;
+        }
         const modeEl = document.querySelector('input[name="restore-mode"]:checked');
         const mode = modeEl ? modeEl.value : 'merge';
         if (mode === 'replace' && !els.restoreConfirmReplace.checked) {
@@ -4661,6 +4849,8 @@
           return;
         }
         activeRestoreParsed = null;
+        activeRestorePreviewFingerprint = null;
+        state.restorePreviewStale = false;
         els.restorePreview.classList.add('is-hidden');
         els.restorePasteInput.value = '';
         const sum = plan.summary;
@@ -5021,6 +5211,8 @@
         if (e.key === AUX_KEYS.journal) {
           if (e.newValue === null) {
             state.otherTabLock = false;
+            state.journalCleanupFailed = false;
+            state.journalCleanupJournal = null;
             loadPersistedState();
             rebuildPoems();
             applyTheme();
@@ -5029,9 +5221,27 @@
             applyGlossaryToggle();
             renderList();
             renderReader();
+            if (activeRestoreParsed && activeRestorePreviewFingerprint !== null) {
+              state.restorePreviewStale = computeLocalStateFingerprint() !== activeRestorePreviewFingerprint;
+              renderRestorePreview();
+            }
             updateStorageAlert();
           } else {
-            state.otherTabLock = isLockedByOtherTab();
+            let age = 0;
+            try {
+              const parsedJ = JSON.parse(e.newValue);
+              const vJ = validateJournal(parsedJ);
+              if (vJ.ok) {
+                const info = getActiveOtherTabJournalState(vJ.value);
+                state.otherTabLock = info.status === 'active-other';
+                age = info.age;
+              } else {
+                state.otherTabLock = false;
+              }
+            } catch (err) {
+              state.otherTabLock = false;
+            }
+            if (state.otherTabLock) scheduleRecoveryRecheck(age);
             updateStorageAlert();
           }
           return;
