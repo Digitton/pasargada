@@ -1,11 +1,11 @@
 {
+  "id": "./",
   "name": "Pasárgada — Poesia Clássica",
   "short_name": "Pasárgada",
   "description": "Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), 100% offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#F6F1E5",
   "theme_color": "#8B3A2B",
   "lang": "pt-BR",
@@ -14,13 +14,25 @@
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
