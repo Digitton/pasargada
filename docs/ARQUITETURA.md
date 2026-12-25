@@ -1,8 +1,8 @@
 # Pasárgada — Arquitetura Vigente
 
-> Este documento descreve o estado **real e observado** do aplicativo na base de código atual, e não a arquitetura-alvo futura (ver [PLANO-DIRETOR.md](PLANO-DIRETOR.md) §3).
+> Este documento combina o **snapshot histórico da Onda 00** (onde explicitamente indicado) com as atualizações já implementadas nas subcampanhas **`1A` / `1A-R`** (armazenamento, backup, recuperação) e **`1C`** (fontes locais, Service Worker isolado/atômico, manifest e versionamento `v0.4.0`). Não representa a arquitetura-alvo futura (ver [PLANO-DIRETOR.md](PLANO-DIRETOR.md) §3).
 
-## 1. Identificação da Base Analisada
+## 1. Identificação da Base Analisada *(snapshot histórico Onda 00 + evolução `1A/1A-R/1C`)*
 
 | Campo | Valor observado |
 |---|---|
@@ -12,18 +12,19 @@
 | Publicação observada | `https://digitton.github.io/pasargada/` (comprovadamente idêntica aos 4 arquivos principais de `HEAD` em 2026-12-10) |
 | Stack de produção | HTML5, CSS3, JavaScript ES6+ em IIFE única, JSON estático e Service Worker (zero dependências de runtime ou bundler) |
 
-## 2. Inventário de Arquivos de Produção
+## 2. Inventário de Arquivos de Produção *(atualizado na `1C`)*
 
-| Arquivo | Tamanho Git (LF) | Tamanho Working (CRLF) | Papel na aplicação |
-|---|---:|---:|---|
-| [index.html](../index.html) | 110.173 B | 112.846 B | Aplicação monolítica (2.674 linhas): metadados PWA, CSS, marcação HTML, JS, glossário e 13 poemas embutidos |
-| [poemas.json](../poemas.json) | 492.100 B | 495.941 B | Catálogo externo com 320 registros (16 autores/heterônimos × 20 poemas, em blocos contíguos por autor) |
-| [sw.js](../sw.js) | — | 2.174 B | Service Worker (`CACHE_NAME = 'pasargada-v4'`): precache, estratégias de fetch e limpeza de cache |
-| [manifest.json](../manifest.json) | — | 686 B | Manifesto Web App (`start_url: "./"`, `scope: "./"`, `display: "standalone"`, `orientation: "portrait-primary"`) |
-| [README.md](../README.md) | — | 1.838 B | Documentação inicial desatualizada (refere 101 poemas, 14 autores e `pasargada-v1`) |
-| [icons/icon-192.png](../icons/icon-192.png), [icons/icon-512.png](../icons/icon-512.png) | binário | binário | Ícones PWA declarados com `purpose: "any maskable"` |
+| Arquivo / Pasta | Papel na aplicação | Estado |
+|---|---|---|
+| [index.html](../index.html) | Aplicação monolítica (`v0.4.0`): `@font-face` locais, CSS, HTML, JS, glossário e 13 poemas embutidos | Atualizado (`1A`, `1A-R`, `1C`) |
+| [poemas.json](../poemas.json) | Catálogo externo com `320` registros (`495.941 B` working / `492.100 B` LF) | Intacto (Onda 00 — pendente `1B`) |
+| [sw.js](../sw.js) | Service Worker (`pasargada-app-0.4.0-1`): precache atômico isolado, `cache: 'reload'`, `ignoreSearch: true` e `SKIP_WAITING` controlado | Atualizado (`1C`) |
+| [manifest.json](../manifest.json) | Manifesto Web App (`id: "./"`, `start_url: "./"`, `scope: "./"`, `standalone`, sem `orientation`, ícones `any`/`maskable` separados) | Atualizado (`1C`) |
+| [assets/fonts/](../assets/fonts/) | 10 arquivos WOFF2 variáveis locais (`EB Garamond`, `Inter`, `Lora`, `latin` + `latin-ext`, `509,2 KiB`) + 3 licenças `SIL OFL 1.1` em `licenses/` | Adicionado (`1C`) |
+| [icons/](../icons/) | `icon-192.png`, `icon-512.png` (`any`) e `icon-maskable-192.png`, `icon-maskable-512.png` (`maskable`, zona segura `56%`) | Ampliado (`1C`) |
+| [README.md](../README.md) | Documentação atualizada para `v0.4.0`, `320`/`330` poemas, fontes locais e procedimento de atualização de `CACHE_VERSION` | Atualizado (`1C`) |
 
-## 3. Mapa Estrutural de `index.html`
+## 3. Mapa Estrutural de `index.html` *(snapshot histórico da Onda 00 — linhas deslocadas após `1A/1A-R/1C`)*
 
 | Faixa de linhas | Bloco | Responsabilidades principais |
 |---|---|---|
@@ -40,7 +41,7 @@
 | [L2300–L2606](../index.html#L2300-L2606) | Eventos e dados | Listeners de busca, abas, trilhas, lista, versos/glossário, preferências, modais, importação JSON e exportação de backup |
 | [L2609–L2672](../index.html#L2609-L2672) | Catálogo async e SW | `loadCatalogJson()`, registro de `./sw.js`, banner `#update-banner`, inicialização da UI |
 
-## 4. Modelo de Dados e Semântica de Identificação
+## 4. Modelo de Dados e Semântica de Identificação *(snapshot histórico da Onda 00 — migração pendente para `1B`)*
 
 ### 4.1 Registro bruto (`poemas.json`, `BUILTIN_POEMS` e importação)
 ```json
@@ -72,7 +73,7 @@
 - **IDs derivados:** `authorId = slugify(raw.autor)` e `poemId = "${authorId}-${slugify(raw.titulo)}"`. Qualquer alteração em `autor` ou `titulo` gera um novo ID e rompe referências salvas.
 - **Índice de grifo (`data-verse-idx`):** inteiro `0..N-1` atribuído sequencialmente em `renderReader` ([L2029–L2040](../index.html#L2029-L2040)) apenas aos versos **não vazios** após `.trim()`, de forma contínua através de todas as estrofes. `getAllHighlightedQuotes` ([L1748–L1764](../index.html#L1748-L1764)) usa `getPoemLines(poem)[idx]`, que também aplica `.trim().split('\n').map(l => l.trim()).filter(Boolean)`. Assim, linhas em branco de separação de estrofes não alteram o índice, mas inserir, remover, juntar ou dividir versos desloca todos os índices posteriores.
 
-## 5. Fluxo de Inicialização e Carga do Catálogo
+## 5. Fluxo de Inicialização e Carga do Catálogo *(snapshot histórico da Onda 00 — atualizado conceitualmente por `1A` e `1C`)*
 
 ```mermaid
 sequenceDiagram
@@ -115,23 +116,22 @@ Os nomes e formatos JSON das 8 chaves legadas permanecem inalterados para compat
 | `pasargada_migration_meta_v1` | `{ esquema_ids, poemas, grifos }` | Auxiliar (1A-R) | Preserva metadados originais de órfãos e grifos (`contexto_migracao`) através de múltiplos ciclos `export → restore → export` |
 | `pasargada__probe` | `'1'` (efêmera) | Auxiliar (1A) | Gravada e removida em `probeStorage()` na carga |
 
-## 7. Service Worker, Cache e Publicação
+## 7. Service Worker, Cache e Publicação *(atualizado na `1C`)*
 
-- **Constantes ([sw.js](../sw.js#L1-L9)):** `CACHE_NAME = 'pasargada-v4'`, `CORE_ASSETS = ['./', './index.html', './poemas.json', './manifest.json', './icons/icon-192.png', './icons/icon-512.png']`.
-- **Instalação ([sw.js](../sw.js#L11-L17)):** faz `cache.addAll(CORE_ASSETS)` e chama `self.skipWaiting()` imediatamente.
-- **Ativação ([sw.js](../sw.js#L19-L27)):** exclui **todas** as chaves em `caches.keys()` cujo nome difere de `CACHE_NAME` e chama `self.clients.claim()`. No domínio de publicação `https://digitton.github.io/pasargada/`, a origem (`https://digitton.github.io`) é compartilhada com quaisquer outros sites/PWAs sob o mesmo usuário GitHub.
-- **Interceptação (`fetch`, [sw.js](../sw.js#L29-L63)):**
-  - Só intercepta `GET` para a mesma origem ou `fonts.googleapis.com` / `fonts.gstatic.com`.
-  - `url.pathname.endsWith('/poemas.json')`: **network-first** com fallback para `caches.match(event.request)`.
-  - Demais recursos (shell, ícones, fontes): **cache-first com atualização em segundo plano** (`networkFetch` executa sempre em paralelo e grava no cache apenas se `response.status === 200`, sem `event.waitUntil`).
-- **Aviso de atualização ([index.html](../index.html#L2621-L2661)):** exibe `#update-banner` quando `updatefound` leva um novo SW ao estado `installed` com controlador ativo ou em `controllerchange` quando já havia controlador; `#btn-apply-update` executa apenas `window.location.reload()`.
+- **Constantes ([sw.js](../sw.js)):** `APP_VERSION = '0.4.0'`, `CATALOG_SCHEMA_VERSION = 1`, `CACHE_NAMESPACE = 'pasargada-app-'`, `CACHE_VERSION = '0.4.0-1'`, `CACHE_NAME = 'pasargada-app-0.4.0-1'`, `LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4']`.
+- **`CORE_ASSETS` (18 entradas, `1.282,1 KiB` únicos):** `./`, `./index.html`, `./poemas.json`, `./manifest.json`, 4 ícones (`any` + `maskable`) e 10 arquivos WOFF2 locais. Nenhuma dependência externa de Google Fonts.
+- **Instalação atômica (`install`):** busca todos os recursos com `new Request(url, { cache: 'reload' })` (`N10`), exige `status === 200` não opaco, valida meta `pasargada-app-version`, esquema mínimo de `poemas.json` e `manifest.json`; em falha, exclui o cache parcial e aborta a instalação. Chama `skipWaiting()` automaticamente **apenas** na transição única a partir de `pasargada-v1..v4` (quando não existe nenhum cache `pasargada-app-*`); em atualizações futuras, aguarda `{ type: 'SKIP_WAITING' }`.
+- **Ativação (`activate`):** remove exclusivamente caches do namespace `pasargada-app-*` diferentes do ativo e os 4 caches legados explícitos (`P06`), preservando integralmente caches de outros aplicativos em `digitton.github.io`. Emite `OFFLINE_READY` aos clientes.
+- **Interceptação (`fetch`):** somente `GET` dentro de `self.registration.scope`, servindo **cache-first estritamente de `CACHE_NAME`** com `{ ignoreSearch: true }` (`N09`) e fallback de navegação para `./index.html`. Recursos fora do precache passam à rede sem contaminar `CACHE_NAME`.
+- Detalhes completos em [ESTRATEGIA-OFFLINE-E-ATUALIZACOES.md](campanhas/ONDA-01C/ESTRATEGIA-OFFLINE-E-ATUALIZACOES.md) e [FONTES-E-LICENCAS.md](campanhas/ONDA-01C/FONTES-E-LICENCAS.md).
+- **Aviso de atualização e sinalização offline (`1C`):** `#update-banner` exibe aviso quando há `waitingWorker` (ou `controllerchange` iniciado por outra aba); `#btn-apply-update` bloqueia recarga durante restaurações ou com `state.unsavedNotes` e envia `{ type: 'SKIP_WAITING' }` quando seguro; `#offline-status` exibe prontidão real reportada por `OFFLINE_READY` / `GET_STATUS`.
 
-## 8. Dependências Externas e APIs do Navegador
+## 8. Dependências Externas e APIs do Navegador *(atualizado na `1C`)*
 
-- **Dependências externas:** Google Fonts (`fonts.googleapis.com` e `fonts.gstatic.com`) em [index.html#L15-L17](../index.html#L15-L17). Não há bibliotecas JS/CSS externas de runtime.
-- **APIs Web utilizadas:** `localStorage`, `fetch`, `ServiceWorker` / `CacheStorage`, `FileReader`, `Blob` / `URL.createObjectURL`, `CanvasRenderingContext2D` (`fillText`, `measureText`, `toDataURL`, `toBlob`), `navigator.clipboard.writeText` (com fallback `document.execCommand('copy')`), `navigator.share` / `navigator.canShare`, `window.speechSynthesis` / `SpeechSynthesisUtterance`.
+- **Dependências externas:** **nenhuma** em runtime. Fontes tipográficas (`EB Garamond`, `Inter`, `Lora`) foram internalizadas em [assets/fonts/](../assets/fonts/) na Subcampanha `1C` (removendo Google Fonts).
+- **APIs Web utilizadas:** `localStorage`, `fetch`, `ServiceWorker` / `CacheStorage` / `MessageChannel`, `FileReader`, `Blob` / `URL.createObjectURL`, `CanvasRenderingContext2D` (`fillText`, `measureText`, `toDataURL`, `toBlob`), `FontFaceSet` (`document.fonts`), `navigator.clipboard.writeText` (com fallback `document.execCommand('copy')`), `navigator.share` / `navigator.canShare`, `window.speechSynthesis` / `SpeechSynthesisUtterance`.
 
-## 9. Mapa Funcionalidade → Implementação → Armazenamento
+## 9. Mapa Funcionalidade → Implementação → Armazenamento *(snapshot histórico da Onda 00 — ver `ONDA-01A` e `ONDA-01C` para backup/SW atuais)*
 
 Cobertura integral das funcionalidades existentes listadas no Plano Diretor (§2.1):
 
@@ -157,11 +157,13 @@ Cobertura integral das funcionalidades existentes listadas no Plano Diretor (§2
 | Exportação de backup parcial | `#btn-export-backup` ([L2588–L2606](../index.html#L2588-L2606)) | Lê `favorites`, `highlights`, `notes` em memória |
 | PWA offline e aviso de atualização | [sw.js](../sw.js) + registro e `#update-banner` ([L2621–L2661](../index.html#L2621-L2661)) | Cache Storage (`pasargada-v4`) |
 
-## 10. Divergências de Versionamento Observadas
+## 10. Versionamento Coerente *(atualizado na `1C` — `N07`)*
 
-| Fonte | Versão / Identificador exibido |
-|---|---|
-| Rodapé do modal Dados (`index.html#L1464`) | `Pasárgada v0.3.0 • PWA Offline` |
-| Commit `0935c64` | `v0.2.0: amplia catálogo de poemas` |
-| Service Worker ([sw.js#L1](../sw.js#L1)) | `CACHE_NAME = 'pasargada-v4'` |
-| [README.md](../README.md) | `pasargada-v1` / 101 poemas / 14 autores |
+| Identificador | Valor vigente | Finalidade |
+|---|---|---|
+| `APP_VERSION` / `<meta name="pasargada-app-version">` / rodapé / `backup.app_versao` | `0.4.0` | Versão do aplicativo |
+| `CATALOG_SCHEMA_VERSION` | `1` | Versão do esquema do catálogo `poemas.json` |
+| `BACKUP_SCHEMA_VERSION` / `backup.versao_esquema` | `2` | Versão do formato de backup |
+| `CACHE_NAMESPACE` + `CACHE_VERSION` (`sw.js`) | `pasargada-app-0.4.0-1` | Identificador isolado do cache atômico do Service Worker |
+
+*(Nota histórica: na Onda 00 havia divergência entre rodapé `v0.3.0`, commit `v0.2.0`, SW `pasargada-v4` e `README.md` `pasargada-v1`, unificada na `1C`.)*

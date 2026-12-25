@@ -15,12 +15,12 @@
 | B011 | Validação de armazenamento, erros visíveis e integridade de dados | 01 (1A / 1A-R) | P0 | Em revisão (avaliação documental favorável da 1A/1A-R; sem auditoria independente do código pelo ChatGPT) | P05, N02 (1B) |
 | B012 | IDs estáveis, compatibilidade e migração de favoritos/notas/grifos | 01 (1B) | P0 | Planejado | P03, N04 |
 | B013 | Fonte única do catálogo, atualização de registros e reconciliação dos embutidos | 01 (1B) | P0 | Planejado | P02, N03, N11 |
-| B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Planejado | P04 |
-| B015 | Service Worker, isolamento de cache e atualização consistente | 01 (1C; P06 isolado antecipável antes da próxima publicação) | P0 | Planejado | P06, N02 (1B), N09, N10 |
+| B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Em revisão (implementação concluída na 1C) | P04 |
+| B015 | Service Worker, isolamento de cache e atualização consistente | 01 (1C) | P0 | Em revisão (implementação concluída na 1C) | P06, N07, N09, N10, N02 (1B) |
 | B016 | Acessibilidade crítica (teclado/foco/contraste) e correções de navegação urgentes | 01 (1D) | P1 | Planejado | P08, N13 |
 | B020 | Separar CSS e JS em módulos sem regressões | 02 | P1 | Planejado | — |
 | B021 | Testes automatizados e integração contínua adequada à base simples | 02 | P1 | Planejado | N06, N12 |
-| B022 | Esquema versionado, validador de catálogo e documentação técnica | 02 | P1 | Planejado | P12, N07, N11 |
+| B022 | Esquema versionado, validador de catálogo e documentação técnica | 02 | P1 | Planejado | P12, N07 (parcial: versionamento alinhado na 1C), N11 |
 | B030 | Entidades autor, obra, edição, poema e heterônimo; preservar IDs | 03 | P1 | Planejado | — |
 | B031 | Fonte textual, referência bibliográfica, datas, grafia e metadados | 03 | P1 | Planejado | P09, N11 |
 | B032 | Revisão de estrofes, indentação, divergências, atribuição e edição | 03 (P10 coordenado com 1B/03) | P1 | Planejado | P02, P10, N11 |
@@ -32,7 +32,7 @@
 | B042 | Continuar leitura, posição, histórico e marcadores | 04 | P1 | Planejado | P14 |
 | B043 | Modos Leitura/Livro/Estudo e controles tipográficos completos | 04 | P1 | Planejado | P10 |
 | B044 | Grifos múltiplos, estrofes e anotações por verso | 04 | P1 | Planejado | N06 |
-| B045 | Acessibilidade integral, responsividade, retorno e navegação mobile | 04 (N08 planejado na 1C) | P1 | Planejado | P08, N08, N13 |
+| B045 | Acessibilidade integral, responsividade, retorno e navegação mobile | 04 (N08 concluído na 1C) | P1 | Planejado | P08, N08 (1C), N13 |
 | B046 | Cartões de versos: ajuste de texto, estilos e compartilhamento | 04 | P2 | Planejado | P13, N05 |
 | B050 | Busca global, filtros, relevância, flexões, frases e salto ao verso | 05 | P1 | Planejado | N12 |
 | B051 | Coleções pessoais e antologias particulares | 05 | P1 | Planejado | — |
@@ -48,7 +48,7 @@
 | B066 | Estatísticas pessoais opcionais, sem metas impostas | 06 | P3 | Planejado | — |
 | B070 | Reavaliar desempenho/armazenamento, JSON vs. IndexedDB/SQLite FTS5 | 07 ou antes | P2 | Planejado | N06 |
 | B071 | Capacitor, pacote Android AAB, ícones e abertura | 07 | P1 | Planejado | — |
-| B072 | Política de privacidade, direitos, acessibilidade e testes reais | 07 | P0 | Planejado | N08 |
+| B072 | Política de privacidade, direitos, acessibilidade e testes reais | 07 | P0 | Planejado | N08 (1C) |
 | B073 | Preparar publicação Play Store; conferir exigências vigentes e testes de distribuição | 07 | P1 | Planejado | — |
 | B074 | Atualização versionada do catálogo, backup portátil e compartilhamento nativo | 07 | P1 | Planejado | — |
 | B075 | Notificação e widget opcionais de Poema do Dia | 07 | P3 | Planejado | — |
@@ -57,7 +57,9 @@
 
 Todos os novos achados `N01–N13` identificados na Onda 00 puderam ser vinculados aos 44 itens existentes do backlog (`B000–B075`), sem necessidade de criar novos IDs. Conforme decisões `D009–D012` ([DECISOES.md](DECISOES.md)):
 - A sequência da Onda 01 é **`1A → 1C → 1B → 1D`**, com antecipação obrigatória da correção isolada do isolamento de caches (`P06`) antes da próxima publicação em produção.
-- `N08` (revisão de `orientation` e ícones `maskable` em `manifest.json`, originalmente em `B072`/`B045`) foi alocado na **1C**.
+- `N08` (revisão de `orientation` e ícones `maskable` em `manifest.json`, originalmente em `B072`/`B045`) foi implementado na **1C** (em revisão).
+- `N07` (coerência de versionamento entre `index.html`, `sw.js`, modal de dados, backups e `README.md`) foi implementado na **1C** (`v0.4.0`; esquema de catálogo e validador seguem na Onda 02 em `B022`).
+- `B014` (`P04`) e `B015` (`P06`, `N09`, `N10`) estão *"Em revisão (implementação concluída na 1C)"*, aguardando revisão independente.
 - `N13` (contraste nos três temas) permanece na **1D** (`B016`).
 - `P10` será coordenado com a migração textual da **1B** e a curadoria da **Onda 03** (`B032`).
 - `P14` (retomar última leitura) permanece na **Onda 04** (`B042`).
