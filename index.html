@@ -6,6 +6,7 @@
   <title>Pasárgada — Antologia de Poesia Clássica</title>
   <meta name="description" content="Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), 100% offline." />
   <meta name="theme-color" content="#8B3A2B" />
+  <meta name="pasargada-app-version" content="0.4.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Pasárgada" />
@@ -1647,6 +1648,7 @@
         <h3>Seus dados neste dispositivo</h3>
         <div id="data-summary" class="data-summary"></div>
         <div id="storage-status" class="msg-ok visible"></div>
+        <div id="offline-status" class="msg-ok" role="status" aria-live="polite"></div>
         <div id="pending-ops" class="is-hidden"></div>
         <div id="conflicts-list"></div>
         <div class="modal-row" style="margin-top:8px;">
@@ -1741,7 +1743,7 @@
         </div>
       </div>
 
-      <p style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.3.0 • PWA Offline</p>
+      <p id="app-version-footer" style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.4.0 • PWA Offline</p>
     </div>
   </div>
 
@@ -1751,7 +1753,7 @@
   </div>
 
   <div id="update-banner" class="update-banner" role="status" aria-live="polite">
-    <span>Nova versão ou acervo disponível</span>
+    <span id="update-banner-text">Nova versão disponível — seus dados pessoais serão preservados.</span>
     <button type="button" id="btn-apply-update" class="update-btn">Atualizar agora</button>
   </div>
 
@@ -1759,7 +1761,8 @@
 
   <script>
     (function () {
-      const APP_VERSION = '0.3.0';
+      const APP_VERSION = '0.4.0';
+      const CATALOG_SCHEMA_VERSION = 1;
       const BACKUP_SCHEMA_VERSION = 2;
       const STORAGE_KEYS = {
         theme: 'pasargada_theme_v2',
@@ -2487,6 +2490,9 @@
         otherTabLock: false,
         restorePreviewStale: false,
         unsavedNoteDivergences: new Set(),
+        catalogIncompatible: false,
+        offlineReady: false,
+        offlineInfo: null,
         activeTab: 'poemas',
         savedSubtab: 'poemas',
         activeTrail: 'todos',
@@ -2839,6 +2845,7 @@
         exportMessage: document.getElementById('export-message'),
         dataSummary: document.getElementById('data-summary'),
         storageStatus: document.getElementById('storage-status'),
+        offlineStatus: document.getElementById('offline-status'),
         pendingOps: document.getElementById('pending-ops'),
         conflictsList: document.getElementById('conflicts-list'),
         btnDownloadRecovery: document.getElementById('btn-download-recovery'),
@@ -2925,6 +2932,9 @@
         }
         if (badKeys.length > 0) {
           msgs.push(`Dados ilegíveis preservados sem sobrescrita (${badKeys.length} chave(s)).`);
+        }
+        if (state.catalogIncompatible) {
+          msgs.push('Catálogo incompatível com esta versão do aplicativo; mantendo poemas carregados.');
         }
         if (state.unsavedNotes.size > 0) {
           msgs.push(`${state.unsavedNotes.size} anotação(ões) mantida(s) apenas em memória.`);
@@ -5018,10 +5028,23 @@
           statusMsgs.push('Restauração em andamento em outra aba.');
           statusKind = 'warn';
         }
+        if (state.catalogIncompatible) {
+          statusMsgs.push('Catálogo recebido é incompatível com esta versão; mantendo poemas carregados.');
+          statusKind = statusKind === 'error' ? 'error' : 'warn';
+        }
         if (state.recentRecoveryMessage) {
           statusMsgs.push(state.recentRecoveryMessage);
         }
         setSectionMsg(els.storageStatus, statusMsgs.join(' '), statusKind);
+        if (els.offlineStatus) {
+          if (state.offlineReady && state.offlineInfo) {
+            setSectionMsg(els.offlineStatus, `Pronto para uso offline (v${state.offlineInfo.appVersion || APP_VERSION} • ${state.offlineInfo.assetCount}/${state.offlineInfo.expectedAssetCount} recursos em cache).`, 'ok');
+          } else if ('serviceWorker' in navigator) {
+            setSectionMsg(els.offlineStatus, 'Preparando recursos offline...', 'warn');
+          } else {
+            setSectionMsg(els.offlineStatus, 'Uso offline indisponível neste navegador.', 'warn');
+          }
+        }
 
         els.btnDownloadRecovery.classList.toggle('is-hidden', !state.pendingRecoveryJournal && !state.ambiguousJournal);
         els.btnDownloadCorruptJournal.classList.toggle('is-hidden', !state.corruptJournalRaw);
@@ -5739,47 +5762,139 @@
           const resp = await fetch('./poemas.json');
           if (!resp.ok) return;
           const data = await resp.json();
-          if (Array.isArray(data) && data.length > 0) {
-            state.catalogData = data;
-            rebuildPoems();
-            renderList();
-            renderReader();
+          const valid = Array.isArray(data) &&
+            data.length > 0 &&
+            Boolean(data[0]) &&
+            typeof data[0].autor === 'string' &&
+            typeof data[0].titulo === 'string' &&
+            typeof data[0].texto === 'string';
+          if (!valid) {
+            state.catalogIncompatible = true;
+            updateStorageAlert();
+            showToast('Catálogo incompatível com esta versão do aplicativo. Mantendo dados carregados.', 'error');
+            return;
           }
+          state.catalogIncompatible = false;
+          state.catalogData = data;
+          rebuildPoems();
+          renderList();
+          renderReader();
+          updateStorageAlert();
         } catch (err) {}
       }
       const updateBanner = document.getElementById('update-banner');
+      const updateBannerText = document.getElementById('update-banner-text');
       const btnApplyUpdate = document.getElementById('btn-apply-update');
+      const appVersionFooter = document.getElementById('app-version-footer');
+      if (appVersionFooter) {
+        appVersionFooter.textContent = `Pasárgada v${APP_VERSION} • PWA Offline`;
+      }
+
+      let swReg = null;
+      let waitingWorker = null;
+      let userRequestedUpdate = false;
+      let offlineToastShown = false;
+
+      function showUpdateBanner(message, buttonLabel) {
+        if (!updateBanner) return;
+        if (updateBannerText && message) updateBannerText.textContent = message;
+        if (btnApplyUpdate && buttonLabel) btnApplyUpdate.textContent = buttonLabel;
+        updateBanner.classList.add('visible');
+      }
+
+      function applyOfflineStatus(payload, hadControllerAtBoot) {
+        if (!payload || typeof payload !== 'object') return;
+        state.offlineReady = Boolean(payload.ready);
+        state.offlineInfo = payload;
+        if (els.dataModal && els.dataModal.classList.contains('open')) {
+          renderDataModal();
+        }
+        if (state.offlineReady && !hadControllerAtBoot && !offlineToastShown) {
+          offlineToastShown = true;
+          showToast(`Aplicativo pronto para uso offline (v${payload.appVersion || APP_VERSION})`);
+        }
+      }
+
       if (btnApplyUpdate) {
         btnApplyUpdate.addEventListener('click', () => {
-          window.location.reload();
+          if (ownJournalId !== null || isLockedByOtherTab()) {
+            const msg = 'Aguarde a conclusão da restauração de dados antes de atualizar.';
+            showUpdateBanner(msg, 'Atualizar agora');
+            showToast(msg, 'error');
+            return;
+          }
+          if (state.unsavedNotes.size > 0) {
+            const msg = 'Há anotações não salvas em memória. Salve ou copie antes de atualizar para não perdê-las.';
+            showUpdateBanner(msg, 'Atualizar agora');
+            showToast(msg, 'error');
+            return;
+          }
+          const targetWaiting = waitingWorker || (swReg && swReg.waiting);
+          if (targetWaiting) {
+            userRequestedUpdate = true;
+            btnApplyUpdate.disabled = true;
+            btnApplyUpdate.textContent = 'Atualizando...';
+            targetWaiting.postMessage({ type: 'SKIP_WAITING' });
+          } else {
+            window.location.reload();
+          }
         });
       }
 
       if ('serviceWorker' in navigator) {
         const hadController = Boolean(navigator.serviceWorker.controller);
-        let bannerShown = false;
-        const showUpdateBanner = () => {
-          if (bannerShown || !updateBanner) return;
-          bannerShown = true;
-          updateBanner.classList.add('visible');
-        };
+
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          const data = event.data;
+          if (!data || typeof data !== 'object') return;
+          if (data.type === 'OFFLINE_READY' || data.type === 'SW_STATUS') {
+            applyOfflineStatus(data, hadController);
+          }
+        });
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (hadController) showUpdateBanner();
+          if (userRequestedUpdate && state.unsavedNotes.size === 0 && ownJournalId === null && !isLockedByOtherTab()) {
+            window.location.reload();
+            return;
+          }
+          if (hadController) {
+            waitingWorker = null;
+            if (btnApplyUpdate) btnApplyUpdate.disabled = false;
+            showUpdateBanner('Nova versão ativada. Recarregue quando terminar para usar a versão mais recente.', 'Recarregar agora');
+          }
         });
+
+        const requestSwStatus = (worker) => {
+          if (!worker) return;
+          try {
+            const ch = new MessageChannel();
+            ch.port1.onmessage = (e) => applyOfflineStatus(e.data, hadController);
+            worker.postMessage({ type: 'GET_STATUS' }, [ch.port2]);
+          } catch (err) {
+            try { worker.postMessage({ type: 'GET_STATUS' }); } catch (e) {}
+          }
+        };
 
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').then((reg) => {
+            swReg = reg;
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              waitingWorker = reg.waiting;
+              showUpdateBanner('Nova versão disponível — seus dados pessoais serão preservados.', 'Atualizar agora');
+            }
+            if (reg.active) {
+              requestSwStatus(reg.active);
+            }
             reg.addEventListener('updatefound', () => {
               const installing = reg.installing;
               if (!installing) return;
               installing.addEventListener('statechange', () => {
                 if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                  showUpdateBanner();
+                  waitingWorker = installing;
+                  showUpdateBanner('Nova versão disponível — seus dados pessoais serão preservados.', 'Atualizar agora');
                 }
               });
             });
-            // Check for updates whenever the user returns to the app online
             document.addEventListener('visibilitychange', () => {
               if (document.visibilityState === 'visible' && navigator.onLine) {
                 reg.update().catch(() => {});
