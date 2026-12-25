@@ -1,4 +1,8 @@
-const CACHE_NAME = 'pasargada-v4';
+const APP_VERSION = '0.4.0';
+const CACHE_NAMESPACE = 'pasargada-app-';
+const CACHE_VERSION = '0.4.0-1';
+const CACHE_NAME = `${CACHE_NAMESPACE}${CACHE_VERSION}`;
+const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4'];
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +11,14 @@ const CORE_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
+
+function getScopePath() {
+  return new URL(self.registration.scope).pathname;
+}
+
+function isOwnedCacheKey(key) {
+  return key !== CACHE_NAME && (key.startsWith(CACHE_NAMESPACE) || LEGACY_CACHE_NAMES.includes(key));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,7 +32,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        keys.filter(isOwnedCacheKey).map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
   );
@@ -29,42 +41,44 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  const isSameOrigin = url.origin === self.location.origin;
+  const scopePath = getScopePath();
+  const isInAppScope = url.origin === self.location.origin && url.pathname.startsWith(scopePath);
   const isGoogleFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 
-  if (!isSameOrigin && !isGoogleFont) return;
+  if (!isInAppScope && !isGoogleFont) return;
 
-  // Network-first for poemas.json so new catalog updates appear immediately when online,
-  // falling back seamlessly to cache when offline (airplane mode).
-  if (isSameOrigin && url.pathname.endsWith('/poemas.json')) {
+  // Network-first for poemas.json within app scope (replaced by atomic versioned strategy in next step)
+  if (isInAppScope && url.pathname.endsWith('/poemas.json')) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
           if (response && response.status === 200) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)));
           }
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(event.request)))
     );
     return;
   }
 
-  // Cache-first with background refresh for app shell, icons, and fonts
+  // Cache-first restricted strictly to app-owned CACHE_NAME
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const networkFetch = fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              const copy = response.clone();
+              event.waitUntil(cache.put(event.request, copy));
+            }
+            return response;
+          })
+          .catch(() => cached);
 
-      return cached || networkFetch;
-    })
+        return cached || networkFetch;
+      })
+    )
   );
 });
