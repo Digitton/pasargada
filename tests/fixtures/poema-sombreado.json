@@ -1,0 +1,13 @@
+[
+  {
+    "autor": "Autor Fictício de Teste",
+    "datas": "1900–1950",
+    "pais": "Brasil",
+    "movimento_literario": "FICTÍCIO — dado de teste",
+    "biografia": "FICTÍCIO — dado de teste para validação de sombreamento.",
+    "livro": "Livro Fictício",
+    "ano": 1925,
+    "titulo": "Poema Fictício Sombreado",
+    "texto": "Texto importado (versão antiga).\nSegunda linha antiga."
+  }
+]

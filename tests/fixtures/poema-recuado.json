@@ -1,0 +1,13 @@
+[
+  {
+    "autor": "Autor Fictício de Teste",
+    "datas": "1900–1950",
+    "pais": "Portugal",
+    "movimento_literario": "FICTÍCIO — dado de teste",
+    "biografia": "FICTÍCIO — dado de teste para validação de recuo.",
+    "livro": "Caderno Recuado Fictício",
+    "ano": 1922,
+    "titulo": "Poema Fictício Com Recuo",
+    "texto": "Verso sem recuo inicial\n    Verso recuado com quatro espaços\n\u00a0\u00a0Verso recuado com espaco nao quebravel"
+  }
+]

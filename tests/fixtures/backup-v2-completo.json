@@ -1,0 +1,45 @@
+{
+  "formato": "pasargada-backup",
+  "versao_esquema": 2,
+  "app": "Pasárgada",
+  "app_versao": "0.3.0",
+  "exportado_em": "2026-12-11T10:00:00.000Z",
+  "dados": {
+    "preferencias": {
+      "tema": "escuro",
+      "tamanho_fonte_idx": 4,
+      "entrelinha_idx": 2,
+      "glossario_ativo": false
+    },
+    "favoritos": [
+      "luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver",
+      "autor-orfao-ficticio-poema-removido"
+    ],
+    "versos_grifados": {
+      "luis-de-camoes-a-chaga-que-senhora-me-fizestes": [0, 3],
+      "autor-orfao-ficticio-poema-removido": [1]
+    },
+    "anotacoes": {
+      "luis-de-camoes-a-chaga-que-senhora-me-fizestes": "FICTÍCIO — anotação v2 do backup completo",
+      "autor-orfao-ficticio-poema-removido": "FICTÍCIO — anotação órfã preservada"
+    },
+    "poemas_pessoais": [
+      {
+        "autor": "Autor Fictício de Teste",
+        "datas": "1900–1950",
+        "pais": "Brasil",
+        "movimento_literario": "FICTÍCIO — dado de teste",
+        "biografia": "FICTÍCIO — poema pessoal no backup v2.",
+        "livro": "Caderno Fictício v2",
+        "ano": 1940,
+        "titulo": "Poema Fictício do Backup",
+        "texto": "Verso um do backup.\nVerso dois do backup."
+      }
+    ],
+    "conflitos": {
+      "anotacoes": {},
+      "poemas_pessoais": {}
+    },
+    "dados_ilegiveis": {}
+  }
+}

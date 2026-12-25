@@ -1,0 +1,19 @@
+{
+  "formato": "pasargada-backup",
+  "versao_esquema": 2,
+  "app": "Pasárgada",
+  "exportado_em": "2026-12-11T10:00:00.000Z",
+  "dados": {
+    "preferencias": {
+      "tema": "roxo-invalido",
+      "tamanho_fonte_idx": 99
+    },
+    "favoritos": "nao-e-array",
+    "versos_grifados": {
+      "luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver": ["zero"]
+    },
+    "anotacoes": {
+      "ID INVÁLIDO": 12345
+    }
+  }
+}

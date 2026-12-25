@@ -1,0 +1,13 @@
+[
+  {
+    "autor": "Autor Fictício XSS",
+    "datas": "1900–1950",
+    "pais": "Brasil",
+    "movimento_literario": "FICTÍCIO — dado de teste",
+    "biografia": "FICTÍCIO — teste de sanitização contra XSS.",
+    "livro": "Teste XSS",
+    "ano": 1950,
+    "titulo": "Título <img src=x onerror=\"window.__xss=1\"> seguro",
+    "texto": "Verso <script>window.__xss=2</script> fictício."
+  }
+]

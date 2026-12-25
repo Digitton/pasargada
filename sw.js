@@ -1,70 +1,220 @@
-const CACHE_NAME = 'pasargada-v4';
+const APP_VERSION = '0.4.0';
+const CATALOG_SCHEMA_VERSION = 1;
+const CACHE_NAMESPACE = 'pasargada-app-';
+const CACHE_VERSION = '0.4.0-1';
+const CACHE_NAME = `${CACHE_NAMESPACE}${CACHE_VERSION}`;
+const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4'];
 const CORE_ASSETS = [
   './',
   './index.html',
   './poemas.json',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
+  './assets/fonts/eb-garamond-normal-latin.woff2',
+  './assets/fonts/eb-garamond-normal-latin-ext.woff2',
+  './assets/fonts/eb-garamond-italic-latin.woff2',
+  './assets/fonts/eb-garamond-italic-latin-ext.woff2',
+  './assets/fonts/inter-normal-latin.woff2',
+  './assets/fonts/inter-normal-latin-ext.woff2',
+  './assets/fonts/lora-normal-latin.woff2',
+  './assets/fonts/lora-normal-latin-ext.woff2',
+  './assets/fonts/lora-italic-latin.woff2',
+  './assets/fonts/lora-italic-latin-ext.woff2'
 ];
 
+const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
+const CORE_ASSET_HASHES = {
+  './': '1795a98c4b6fe451429a86459f1908328111d5871e5601b524576fbdbcdbe37a',
+  './index.html': '1795a98c4b6fe451429a86459f1908328111d5871e5601b524576fbdbcdbe37a',
+  './poemas.json': 'b47a656d17c92d63a5c8fd586ea2d95d87615e4aeb418ab5c82de7b49c200107',
+  './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
+  './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',
+  './icons/icon-512.png': '9bd43d8ea1207c2b33264bbde8deaed58d84b6b468ee6a771076a69c075b2cf6',
+  './icons/icon-maskable-192.png': '017312522a42c6625a89c1c85141a97feba126c7b875a0beae88ae7efc5a5560',
+  './icons/icon-maskable-512.png': 'f6674192efad38d1757c958dfa21a25646ce0c6b5045fa0220615b02a27aea36',
+  './assets/fonts/eb-garamond-normal-latin.woff2': '88603384163d301aebd5bd769832a8bfe3c9004ec24178417b9817f0ad32c63b',
+  './assets/fonts/eb-garamond-normal-latin-ext.woff2': 'f8d3fa06e20989a938972165406a1b731cdc7fe33ff2b0b6798c75aa63709901',
+  './assets/fonts/eb-garamond-italic-latin.woff2': 'c664773f7e1d42d36326aa457becf7674236168c74cf7d74e87e5778ef7640f9',
+  './assets/fonts/eb-garamond-italic-latin-ext.woff2': 'fa866520f8b7fb646ebc730fd0d3cbf8945db74d92f25fdd6fee486808652fdf',
+  './assets/fonts/inter-normal-latin.woff2': '7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90',
+  './assets/fonts/inter-normal-latin-ext.woff2': '8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110',
+  './assets/fonts/lora-normal-latin.woff2': 'ddb8c66035104e233fc024669183aad3738b6daa16deee2ebb1241bd0f98ace1',
+  './assets/fonts/lora-normal-latin-ext.woff2': '2a2d9c22c9863086a23f5013fede1428585321812b25f2662542c39d02967c5e',
+  './assets/fonts/lora-italic-latin.woff2': '723cc14fe86bc9fadb2f5f34efb421d246edb240a18d2a7828d2edc041d79996',
+  './assets/fonts/lora-italic-latin-ext.woff2': '3bb65e234cd07a69127592cafd08ce4242a1a4ace24dcc4c466881693fc74867'
+};
+
+function getScopePath() {
+  return new URL(self.registration.scope).pathname;
+}
+
+function isOwnedCacheKey(key) {
+  return key !== CACHE_NAME && (key.startsWith(CACHE_NAMESPACE) || LEGACY_CACHE_NAMES.includes(key));
+}
+
+function isValidCatalogData(data) {
+  return Array.isArray(data) &&
+    data.length > 0 &&
+    Boolean(data[0]) &&
+    typeof data[0].autor === 'string' &&
+    typeof data[0].titulo === 'string' &&
+    typeof data[0].texto === 'string';
+}
+
+async function computeAssetSha256(assetPath, response) {
+  let bytes;
+  if (TEXT_ASSETS.has(assetPath)) {
+    const txt = await response.clone().text();
+    bytes = new TextEncoder().encode(txt.replace(/\r\n/g, '\n'));
+  } else {
+    bytes = await response.clone().arrayBuffer();
+  }
+  const digest = await self.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function verifyAssetResponse(assetPath, response) {
+  if (!response || !response.ok || response.status !== 200 || response.type === 'opaque') {
+    throw new Error(`Falha ao obter recurso essencial: ${assetPath}`);
+  }
+  if (assetPath === './' || assetPath === './index.html') {
+    const html = await response.clone().text();
+    const metaMatch = html.match(/<meta\s+name=["']pasargada-app-version["']\s+content=["']([^"']+)["']/i);
+    if (metaMatch && metaMatch[1] !== APP_VERSION) {
+      throw new Error(`Versão incompatível entre HTML (${metaMatch[1]}) e SW (${APP_VERSION})`);
+    }
+  } else if (assetPath === './poemas.json') {
+    const data = await response.clone().json();
+    if (!isValidCatalogData(data)) {
+      throw new Error('Catálogo poemas.json inválido ou incompatível');
+    }
+  } else if (assetPath === './manifest.json') {
+    const manifest = await response.clone().json();
+    if (!manifest || typeof manifest.name !== 'string') {
+      throw new Error('manifest.json inválido');
+    }
+  }
+  const expectedHash = CORE_ASSET_HASHES[assetPath];
+  if (expectedHash && self.crypto && self.crypto.subtle) {
+    const actualHash = await computeAssetSha256(assetPath, response);
+    if (actualHash !== expectedHash) {
+      throw new Error(`Integridade divergente para ${assetPath}: esperado ${expectedHash}, obtido ${actualHash}`);
+    }
+  }
+}
+
+async function precacheVersionAtomically() {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    for (const assetPath of CORE_ASSETS) {
+      const assetUrl = new URL(assetPath, self.registration.scope).toString();
+      const req = new Request(assetUrl, { cache: 'reload' });
+      const resp = await fetch(req);
+      await verifyAssetResponse(assetPath, resp);
+      await cache.put(assetUrl, resp);
+    }
+  } catch (err) {
+    await caches.delete(CACHE_NAME);
+    throw err;
+  }
+
+  // Transição única da produção legada (pasargada-v1..v4 cujo HTML antigo não envia SKIP_WAITING)
+  const keys = await caches.keys();
+  const hasLegacy = keys.some((k) => LEGACY_CACHE_NAMES.includes(k));
+  const hasPreviousNamespaced = keys.some((k) => k !== CACHE_NAME && k.startsWith(CACHE_NAMESPACE));
+  if (hasLegacy && !hasPreviousNamespaced) {
+    await self.skipWaiting();
+  }
+}
+
+async function checkCacheCompleteness() {
+  const exists = await caches.has(CACHE_NAME);
+  if (!exists) return { ready: false, assetCount: 0 };
+  const cache = await caches.open(CACHE_NAME);
+  let matched = 0;
+  for (const assetPath of CORE_ASSETS) {
+    const assetUrl = new URL(assetPath, self.registration.scope).toString();
+    const hit = await cache.match(assetUrl, { ignoreSearch: true });
+    if (hit) matched += 1;
+  }
+  return { ready: matched === CORE_ASSETS.length, assetCount: matched };
+}
+
+function buildStatusPayload(type, check) {
+  return {
+    type,
+    ready: Boolean(check.ready),
+    appVersion: APP_VERSION,
+    catalogSchemaVersion: CATALOG_SCHEMA_VERSION,
+    cacheVersion: CACHE_VERSION,
+    cacheName: CACHE_NAME,
+    assetCount: check.assetCount,
+    expectedAssetCount: CORE_ASSETS.length
+  };
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(precacheVersionAtomically());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      )
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(isOwnedCacheKey).map((k) => caches.delete(k)));
+    await self.clients.claim();
+    const check = await checkCacheCompleteness();
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const msg = buildStatusPayload('OFFLINE_READY', check);
+    for (const client of clients) {
+      client.postMessage(msg);
+    }
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type === 'GET_STATUS') {
+    event.waitUntil((async () => {
+      const check = await checkCacheCompleteness();
+      const payload = buildStatusPayload('SW_STATUS', check);
+      if (event.ports && event.ports[0]) {
+        event.ports[0].postMessage(payload);
+      } else if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage(payload);
+      }
+    })());
+  }
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  const isSameOrigin = url.origin === self.location.origin;
-  const isGoogleFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  const scopePath = getScopePath();
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(scopePath)) return;
 
-  if (!isSameOrigin && !isGoogleFont) return;
+  // Estratégia atômica: cache-first estritamente no CACHE_NAME da versão ativa
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(event.request, { ignoreSearch: true });
+    if (cached) return cached;
 
-  // Network-first for poemas.json so new catalog updates appear immediately when online,
-  // falling back seamlessly to cache when offline (airplane mode).
-  if (isSameOrigin && url.pathname.endsWith('/poemas.json')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
+    if (event.request.mode === 'navigate') {
+      const indexUrl = new URL('./index.html', self.registration.scope).toString();
+      const fallback = await cache.match(indexUrl, { ignoreSearch: true });
+      if (fallback) return fallback;
+    }
 
-  // Cache-first with background refresh for app shell, icons, and fonts
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
-  );
+    // Recursos fora do precache versionado não contaminam CACHE_NAME
+    return fetch(event.request);
+  })());
 });

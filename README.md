@@ -1,25 +1,32 @@
-# Pasárgada — Pacote PWA (Fase 1)
+# Pasárgada — Antologia de Poesia Clássica (PWA Offline)
 
-Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), pronta para publicação gratuita no **GitHub Pages** e instalação no Android como aplicativo 100% offline.
+Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), publicada via **GitHub Pages** em `/pasargada/` e instalável como PWA 100% offline.
 
-## Conteúdo do pacote
-- `index.html` — Interface editorial (temas Sépia/Claro/Escuro, busca instantânea, favoritos, anotações e Poema Aleatório).
-- `poemas.json` — Acervo atual com 101 poemas de 14 autores em domínio público.
-- `manifest.json` — Metadados de instalação do PWA (nome, tema e ícones).
-- `sw.js` — Service Worker para cache local (funciona em modo avião após o primeiro acesso).
-- `icons/` — Ícones do aplicativo (`192x192` e `512x512`).
+- **Versão do aplicativo:** `0.4.0`
+- **Esquema de backup:** `v2`
+- **Namespace / versão de cache do Service Worker:** `pasargada-app-0.4.0-1`
+- **Acervo atual:** `320` registros em `poemas.json` (`330` poemas de `18` autores após mesclagem com os `13` poemas embutidos e `3` sobreposições)
 
-## Como publicar no GitHub Pages (3 minutos)
-1. Crie um repositório público no GitHub (por exemplo, `pasargada`).
-2. Clique em **Add file → Upload files** e arraste **todos os arquivos e a pasta `icons/`** de dentro deste pacote.
-3. Clique em **Commit changes**.
-4. Vá em **Settings → Pages**. Em **Branch**, escolha `main` e pasta `/ (root)`, depois clique em **Save**.
-5. Em cerca de 1 minuto o endereço `https://<seu-usuario>.github.io/pasargada/` ficará no ar.
+## Conteúdo principal
+- `index.html` — Interface editorial (temas Sépia/Claro/Escuro, busca instantânea, favoritos, grifos, anotações, backup/restauração v2, gestão de poemas pessoais e cartões de versos PNG).
+- `poemas.json` — Catálogo externo com `320` registros em domínio público.
+- `assets/fonts/` — Fontes tipográficas locais WOFF2 (`EB Garamond`, `Inter` e `Lora`, subsets `latin` e `latin-ext`) e respectivas licenças SIL OFL 1.1 em `assets/fonts/licenses/`.
+- `manifest.json` — Metadados de instalação do PWA (orientação livre, escopo `./`, ícones `any` e `maskable` separados).
+- `sw.js` — Service Worker com namespace exclusivo de cache (`pasargada-app-*`), precache atômico e validação de versão.
+- `icons/` — Ícones convencionais (`icon-192.png`, `icon-512.png`) e maskable (`icon-maskable-192.png`, `icon-maskable-512.png`).
+
+## Como publicar no GitHub Pages
+1. Publique o repositório na branch `main` (pasta `/ (root)` em **Settings → Pages**).
+2. Mantenha `index.html`, `poemas.json`, `manifest.json`, `sw.js`, `assets/fonts/` e `icons/`.
+3. A aplicação é servida sob `https://<usuario>.github.io/pasargada/` sem interferir nos caches de outros aplicativos na mesma origem.
 
 ## Como instalar no Android
-1. Abra o link do GitHub Pages no **Google Chrome** do celular.
-2. Toque no menu **⋮** (três pontinhos) e selecione **Instalar aplicativo** (ou **Adicionar à tela inicial**).
-3. Abra o ícone do **Pasárgada** uma vez com internet para o Service Worker salvar os poemas e as fontes. Depois disso, ele funciona 100% offline.
+1. Abra o endereço do GitHub Pages no **Google Chrome** do celular.
+2. No menu **⋮**, selecione **Instalar aplicativo** (ou **Adicionar à tela inicial**).
+3. Abra o **Pasárgada** uma vez com internet até o painel de dados confirmar *"Pronto para uso offline"*.
 
-## Como atualizar o catálogo no futuro
-Quando coletar novos poemas no Colab, basta substituir o arquivo `poemas.json` no repositório do GitHub (e, se quiser forçar atualização imediata do cache, alterar `pasargada-v1` para `pasargada-v2` na primeira linha de `sw.js`).
+## Como publicar uma nova versão do aplicativo ou catálogo
+Para manter consistência atômica entre `index.html`, `poemas.json`, fontes e ícones:
+1. Atualize `APP_VERSION` em `index.html` (constante e `<meta name="pasargada-app-version">`) e em `sw.js` quando houver mudança de versão do aplicativo.
+2. Incremente `CACHE_VERSION` em `sw.js` (ex.: `0.4.0-1` → `0.4.0-2`) sempre que atualizar `index.html`, `poemas.json`, `manifest.json`, fontes ou ícones.
+3. Os leitores receberão o aviso de nova versão disponível sem perder dados pessoais nem anotações não salvas.

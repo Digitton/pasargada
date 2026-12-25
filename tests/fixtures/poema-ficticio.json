@@ -1,0 +1,13 @@
+[
+  {
+    "autor": "Autor Fictício de Teste",
+    "datas": "1900–1950",
+    "pais": "Brasil",
+    "movimento_literario": "FICTÍCIO — dado de teste",
+    "biografia": "FICTÍCIO — dado de teste para validação de importação.",
+    "livro": "Caderno Fictício",
+    "ano": 1935,
+    "titulo": "Poema Fictício Novo",
+    "texto": "Primeiro verso fictício de teste.\nSegundo verso fictício de teste.\n\nTerceiro verso após estrofe.\nQuarto verso de encerramento."
+  }
+]

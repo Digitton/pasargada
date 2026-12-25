@@ -1,0 +1,125 @@
+# Pasárgada — Registro de Decisões Arquiteturais e de Governança
+
+## D001 — Aprovação inicial em princípio das propostas do Plano Diretor
+- **Data:** 2026-12-09 (consolidado em 2026-12-10)
+- **Contexto:** Elaboração do Plano Diretor a partir da proposta original e inspeção estática do repositório.
+- **Decisão:** Todas as propostas da análise inicial foram aceitas em princípio pelo responsável; prioridade e implementação de cada item permanecem sujeitas à validação e autorização por campanha.
+- **Consequências:** Nenhuma mudança de código entra em produção sem campanha específica com escopo, critérios de aceite e revisão.
+
+## D002 — Divisão de papéis no desenvolvimento
+- **Data:** 2026-12-09 (consolidado em 2026-12-10)
+- **Contexto:** Fluxo de trabalho assistido por múltiplos agentes sob direção do responsável pelo projeto.
+- **Decisão:** O responsável detém decisões, escopo e aprovação final; o ChatGPT atua predominantemente em análise, planejamento, proposição de requisitos e revisão independente; o Antigravity executa a implementação, testes e evidências.
+- **Consequências:** Entregáveis de campanha devem ser verificáveis e revisáveis por leitura de diff, documentos e relatórios de teste.
+
+## D003 — Manutenção da stack web pura e estratégia offline-first
+- **Data:** 2026-12-09 (consolidado em 2026-12-10)
+- **Contexto:** Escolha tecnológica para evolução do PWA até posterior empacotamento Android.
+- **Decisão:** Manter HTML, CSS e JavaScript puro (com módulos ES a partir da Onda 02) e estratégia offline-first; não antecipar frameworks ou SQLite antes de evidência de necessidade (reavaliação em torno de mil poemas ou medição objetiva).
+- **Consequências:** Zero dependências de runtime no aplicativo publicado e compatibilidade direta com GitHub Pages.
+
+## D004 — Versionamento do Plano Diretor e execução por ondas
+- **Data:** 2026-12-09 (consolidado em 2026-12-10)
+- **Contexto:** Necessidade de histórico rastreável de planejamento e auditoria.
+- **Decisão:** Versionar o Plano Diretor em [docs/PLANO-DIRETOR.md](PLANO-DIRETOR.md) e conduzir o projeto por campanhas incrementais a partir da Onda 00 (Consolidação e Auditoria).
+- **Consequências:** Cada onda produz documentação própria sob `docs/campanhas/`.
+
+## D005 — IDs permanentes de backlog e preservação da proposta original
+- **Data:** 2026-12-09 (consolidado em 2026-12-10)
+- **Contexto:** Rastreabilidade de entregas entre ondas.
+- **Decisão:** Adotar IDs estáveis (`B000–B075`) sem reutilização e preservar a proposta original fielmente no repositório.
+- **Consequências:** Referências cruzadas entre backlog, decisões, código e testes permanecem consistentes ao longo do projeto.
+
+## D006 — Ferramental de testes de referência (`@playwright/test` e `axe-core` em `tests/`)
+- **Data:** 2026-12-10
+- **Contexto:** A Onda 00 exige reproduzir falhas de Service Worker, Cache Storage, emulação offline, captura de download, área de transferência, Canvas 2D e navegação por teclado em navegador real, além de auditoria estática de catálogo e contraste.
+- **Alternativas consideradas:**
+  1. Apenas scripts Node + JSDOM: não executa Service Worker real, Cache API, fontes via rede/offline nem `CanvasRenderingContext2D` nativo.
+  2. Baixar binário Chromium dedicado via `playwright install`: duplicaria ~150+ MiB de navegador e não estava autorizado.
+  3. `@playwright/test@1.65.2` + `axe-core@4.14.1` como `devDependencies` isoladas em `tests/`, utilizando o Google Chrome já instalado no host (`channel: 'chrome'`) e servidor Node puro (`tests/server/serve.mjs`) sem dependências externas.
+- **Decisão:** Adotar a alternativa 3 para a suíte de referência da Onda 00, mantendo zero dependências de runtime na aplicação e nenhum arquivo de teste referenciado por `index.html` ou `sw.js`.
+- **Status:** **Aprovada** pelo responsável em 2026-12-10. `tests/` permanece no repositório principal exclusivamente com dados fictícios e sem informações sensíveis.
+- **Consequências e aviso operacional:** O repositório fica reproduzível localmente via `cd tests && npm ci && npm run audit && npx playwright test` (desde que Chrome esteja instalado). **Atenção para publicação:** como o GitHub Pages publica a partir da raiz do branch `main`, se a branch contendo `tests/` for integrada à `main`, os arquivos commitados em `tests/` (exceto `node_modules/` e `output/`, ignorados no `.gitignore`) ficarão acessíveis publicamente via HTTP sob `/pasargada/tests/...`, embora não sejam carregados pela PWA. O responsável deverá decidir antes do merge à `main` se mantém `tests/` no repositório ou se configura exclusão/fluxo separado de publicação.
+
+## D007 — Cópias fiéis de `PLANO-DIRETOR.md` e `VISAO-DO-PROJETO.md` em `docs/`
+- **Data:** 2026-12-10
+- **Contexto:** Na abertura da Onda 00, o Plano Diretor e a proposta original encontravam-se apenas fora do repositório Git (`..\PLANO-DIRETOR-PASARGADA.md` e `..\proposta_pasargada.md`).
+- **Decisão:** Copiar ambos integralmente (hash SHA-256 idêntico) para [docs/PLANO-DIRETOR.md](PLANO-DIRETOR.md) e [docs/VISAO-DO-PROJETO.md](VISAO-DO-PROJETO.md), sem edições de conteúdo.
+- **Consequências:** Correções factuais ao snapshot inicial (como o SHA do commit vs. árvore e tamanhos CRLF vs. LF) são registradas separadamente em [DIAGNOSTICO.md](campanhas/ONDA-00/DIAGNOSTICO.md) sem alterar os documentos originais.
+
+## D008 — Convenção de testes de caracterização (`@baseline` vs. `@achado-Pxx`/`@achado-Nxx`)
+- **Data:** 2026-12-10
+- **Contexto:** Na Onda 00 é proibido corrigir o código de produção, mas é obrigatório comprovar e tornar reproduzíveis os achados antes da Onda 01.
+- **Decisão:** Adotar duas marcas nos testes E2E: `@baseline` (comportamento vigente sadio que deve permanecer verde em todas as ondas) e `@achado-Pxx`/`@achado-Nxx` (testes de caracterização que afirmam o comportamento defeituoso atual na Onda 00 e serão intencionalmente invertidos nas subcampanhas da Onda 01+ quando cada problema for corrigido).
+- **Status:** **Mantida** em 2026-12-10.
+- **Consequências:** A suíte inteira roda verde (100% pass) na Onda 00 como linha de base verificável e fornece critério objetivo de inversão para o aceite da Onda 01.
+
+## D009 — Alteração da sequência da Onda 01 para `1A → 1C → 1B → 1D`
+- **Data:** 2026-12-10
+- **Contexto:** Revisão das dependências entre proteção de dados, offline/cache, curadoria editorial e acessibilidade após a Onda 00.
+- **Decisão:** Alterar a sequência planejada da Onda 01 para **`1A → 1C → 1B → 1D`** (substituindo a ordem anterior `1A → 1B → 1C → 1D` de `PLANO-ONDA-01.md`).
+- **Consequências:** Protegem-se primeiro os dados pessoais (`1A`), depois estabiliza-se o offline/Service Worker (`1C`) enquanto ocorre a revisão editorial necessária para consolidar o catálogo e migrar os IDs (`1B`), encerrando a onda com acessibilidade e contraste (`1D`).
+
+## D010 — Antecipação da correção isolada de caches alheios (`P06`) antes de publicar em produção
+- **Data:** 2026-12-10
+- **Contexto:** Em `sw.js`, a ativação exclui todos os caches da origem `digitton.github.io` diferentes de `CACHE_NAME`. A subcampanha `1A` não altera `sw.js`.
+- **Decisão:** Antecipar a correção isolada da exclusão indevida de caches de outros aplicativos na mesma origem antes da próxima publicação de produção (seja por micro-subcampanha `1C-P06` com autorização própria, seja executando `1C` antes de qualquer publicação).
+- **Consequências:** Nenhuma entrega da `1A` deve ser publicada em produção no GitHub Pages sem que a correção isolada de `P06` esteja aplicada ou acompanhada.
+
+## D011 — Alocação definitiva de `P14`, `N08`, `N13` e `P10`
+- **Data:** 2026-12-10
+- **Contexto:** Definição de escopo para os achados com alocação pendente ao fim da Onda 00.
+- **Decisão:**
+  - Manter `P14` (retomar última leitura) na Onda 04 (`B042`).
+  - Incluir `N08` (revisão de `orientation` e ícones `maskable` em `manifest.json`) na subcampanha `1C`.
+  - Manter `N13` na subcampanha `1D`, exigindo testes de contraste nos três temas (`sepia`, `claro`, `escuro`).
+  - Coordenar `P10` (preservação de indentação dos versos) com a migração textual da `1B` e a curadoria da Onda 03 (`B032`).
+- **Consequências:** Escopos das subcampanhas `1A–1D` ficam delimitados sem sobreposição ou antecipação indevida.
+
+## D012 — Política de revisão editorial para obras e biografias divergentes (`P02`, `N11`)
+- **Data:** 2026-12-10
+- **Contexto:** Os três poemas sobrepostos entre `BUILTIN_POEMS` e `poemas.json` (*Canção do Exílio*, *A Carolina*, *Acrobata da Dor*) e as 11 biografias coincidentes apresentam divergências textuais e estróficas.
+- **Decisão:** Não selecionar automaticamente nem as versões embutidas nem as versões de `poemas.json`. Realizar comparação editorial documentada das três obras e revisão factual das onze biografias divergentes durante a subcampanha `1B` (e continuidade na Onda 03), adotando edições textuais verificáveis que preservem grafia, pontuação, estrofes e atribuição.
+- **Consequências:** A `1B` exige etapa explícita de confronto e registro das fontes antes de consolidar a fonte única em `poemas.json`.
+
+## D013 — Marca `@aceite-Pxx` / `@aceite-Nxx` para testes invertidos
+- **Data:** 2026-12-19
+- **Contexto:** Na Subcampanha `1A`, os testes de caracterização `@achado-P01` e `@achado-P05` foram invertidos conforme [D008](#d008--conven%C3%A7%C3%A3o-de-testes-de-caracteriza%C3%A7%C3%A3o-baseline-vs-achado-pxxachado-nxx) para exigir o comportamento corrigido.
+- **Decisão:** Marcar testes invertidos com `@aceite-Pxx` / `@aceite-Nxx`, preservando `@baseline` para guardas de regressão e mantendo `@achado-…` para achados ainda abertos nas próximas subcampanhas.
+- **Consequências:** Facilita distinguir na saída do Playwright o que já foi corrigido/validado do que permanece intencionalmente caracterizado como defeito pendente.
+
+## D014 — Camada de armazenamento verificada com quarentena e sem gravação na carga
+- **Data:** 2026-12-19
+- **Contexto:** `safeReadStorage`/`safeWriteStorage` engoliam exceções silenciosamente e `applyTheme`/`applyFontSize`/`applyLineHeight`/`applyGlossaryToggle` gravavam no `localStorage` durante a inicialização (`P05`).
+- **Decisão:** Adotar leitura com validação tipada (`readKey`) distinguindo `ok`, `missing`, `corrupt`, `invalid` e `unavailable`; separar aplicação visual de persistência (`persistPreference`); verificar toda gravação (`writeKey`) por releitura imediata; arquivar dados brutos ilegíveis em `pasargada_quarantine_v1` antes de qualquer sobrescrita (abortando se a quarentena falhar); reverter mutações em memória de favoritos/grifos em caso de falha; e manter anotações não salvas em memória com retry, cópia e aviso `beforeunload`.
+- **Consequências:** Elimina falsas confirmações de salvamento e impede sobrescrita silenciosa de dados corrompidos ou incompatíveis.
+
+## D015 — Journal de restauração com rollback conservador e lixeira local FIFO
+- **Data:** 2026-12-19
+- **Contexto:** O `localStorage` não dispõe de transações atômicas entre múltiplas chaves, e a restauração de backup ou remoção de poemas pessoais envolve múltiplas escritas.
+- **Decisão:** Exigir gravação verificada de um journal único (`pasargada_restore_journal_v1`) com snapshot bruto antes de alterar qualquer chave na restauração (sem modo forçado destrutivo), executando rollback conservador em falha parcial ou inicialização subsequente após interrupção, e manter o journal em falha dupla com download de recuperação. Na remoção de poemas pessoais, gravar primeiro cópia em fila FIFO (`pasargada_removed_poems_v1`, máx. 20) antes de remover do armazenamento principal.
+- **Consequências:** Consome `~2×` espaço durante a restauração, mas protege contra perda silenciosa em quota esgotada, interrupções e abas concorrentes.
+
+## D016 — Endurecimento da Revisão `1A-R` (TTL unificado, escopo de journal, bytes UTF-8, lixeira e metadados)
+- **Data:** 2026-12-25
+- **Contexto:** A revisão complementar `1A-R` identificou divergência de TTL (`5 s` vs. `30 s`), ausência de lista explícita de chaves autorizadas no journal, ausência de verificação de alteração entre prévia e aplicação, inconsistência entre bytes e caracteres no limite de backup (`5 MB`), ausência de validação pós-mesclagem, omissão da lixeira e descarte de `contexto_migracao` e propriedades extras legadas no round-trip, além de risco de exclusão de registros oficiais em colisão de IDs.
+- **Decisão:** Unificar o TTL do journal em `15 s` (`JOURNAL_LOCK_TTL_MS`) com tolerância de clock drift (`5 s`); restringir rollback/validação a `AUTHORIZED_JOURNAL_KEYS`; exigir fingerprint local antes de aplicar restauração; adotar fallback de marcador mínimo (`estado: 'concluido', snapshot: {}`) + botão `#btn-retry-journal-cleanup` em falha de limpeza; unificar limite de backup/importação em `10 MiB` UTF-8 (com exportação compacta e opção reduzida); validar pós-mesclagem; incluir `poemas_removidos` no backup `v2`; persistir `contexto_migracao` em `pasargada_migration_meta_v1`; preservar até 30 propriedades extras seguras em poemas pessoais; bloquear remoção de associações quando houver colisão com poema oficial; e sinalizar divergências entre abas em anotações não salvas.
+- **Consequências:** Mantém compatibilidade integral com as 8 chaves legadas, backups `v1` e backups `v2` pré-`1A-R`, preparando a migração da `1B` sem executá-la antecipadamente. `B010` e `B011` permanecem *"Em revisão"*, aguardando aceitação independente.
+
+## D017 — Namespace exclusivo de cache e estratégia atômica de atualização do Service Worker (`1C` / `P06` / `N09` / `N10`)
+- **Data:** 2026-12-25
+- **Contexto:** Na origem compartilhada `digitton.github.io`, o `sw.js` legado (`pasargada-v4`) excluía caches de outros aplicativos no `activate`, servia `index.html` cache-first e `poemas.json` network-first (misturando versões), não usava `cache: 'reload'` nem `ignoreSearch: true`, e executava `skipWaiting()` incondicionalmente no `install`.
+- **Decisão:** Adotar namespace exclusivo `pasargada-app-` (`CACHE_NAME = 'pasargada-app-0.4.0-1'`), lista explícita de caches legados removíveis (`pasargada-v1..v4`), escopo estrito de `fetch` sob `self.registration.scope`, precache atômico com `new Request(url, { cache: 'reload' })` e validação de `HTML`/`poemas.json`/`manifest.json` (com exclusão de cache parcial em falha), transição única automática apenas quando `pasargada-v1..v4` existir sem namespace novo, e ativação explícita via `waiting` + `{ type: 'SKIP_WAITING' }` entre versões novas (bloqueando recarga se houver anotação não salva ou restauração ativa, e sem recarregar abas secundárias).
+- **Consequências:** Elimina o bloqueio de publicação registrado em `D010` (condicionado à aceitação e revisão independente da `1C`). Exige incrementar `CACHE_VERSION` em `sw.js` a cada release publicado.
+
+## D018 — Fontes WOFF2 locais licenciadas (`SIL OFL 1.1`) e versionamento coerente `v0.4.0` (`1C` / `P04` / `N07` / `N08`)
+- **Data:** 2026-12-25
+- **Contexto:** As fontes tipográficas dependiam do Google Fonts (perdendo-se offline), o `manifest.json` restringia orientação para `portrait-primary` e misturava `purpose: "any maskable"`, e havia 4 versões divergentes entre `index.html`, `sw.js`, commits e `README.md`.
+- **Decisão:** Incorporar 10 arquivos WOFF2 variáveis oficiais (`EB Garamond`, `Inter`, `Lora`, subsets `latin` + `latin-ext`, `509,2 KiB` total) em `assets/fonts/` com as 3 licenças `SIL OFL 1.1` em `assets/fonts/licenses/`, removendo todas as requisições externas de tipografia; remover `orientation` do `manifest.json` e separar ícones `any` e `maskable` com zona segura (`56%` diagonal vs. `80%` círculo seguro); e alinhar a versão do aplicativo em `0.4.0` (distinta de `CATALOG_SCHEMA_VERSION = 1`, `BACKUP_SCHEMA_VERSION = 2` e `CACHE_VERSION = '0.4.0-1'`).
+- **Consequências:** Experiência tipográfica idêntica 100% offline (inclusive em cartões de versos PNG), maior acessibilidade em rotação horizontal e rastreabilidade clara entre código, backup, SW e documentação.
+
+## D019 — Verificação criptográfica SHA-256 de release no SW e publicação seletiva no GitHub Pages (`1C` — encerramento)
+- **Data:** 2026-12-25
+- **Contexto:** Na preparação da publicação `v0.4.0`, constatou-se que: (a) a validação estrutural isolada no `sw.js` não impedia combinar arquivos estruturalmente válidos de builds diferentes; (b) uma aba aberta desde a 1ª visita (`hadController === false`) não exibia aviso quando outra aba ativava nova versão; e (c) publicar diretamente da raiz de `main` exporia `tests/` e `docs/` em `/pasargada/`.
+- **Decisão:** Adicionar `CORE_ASSET_HASHES` (SHA-256 normalizado em LF para texto e bruto para binário) em `sw.js`, automatizado por `tests/audit/release-integrity.mjs` (`--sync`, verificação e `--stage`); corrigir `activeControllerSeen` / `state.updateActivatedPendingReload` em `index.html`; e adotar `.github/workflows/deploy-pages.yml` publicando exclusivamente `_site/` (21 arquivos de produção + 3 licenças OFL + `.nojekyll`) no GitHub Pages, mantendo `tests/` e `docs/` apenas no repositório (sem ambientes remotos separados DEV/PROD).
+- **Consequências:** Garante coerência criptográfica real entre os recursos de cada release, aviso confiável em abas antigas desde a 1ª visita e artefato publicado mínimo e portátil entre provedores. Exige `npm run sync-release` antes de publicar alterações em `CORE_ASSETS`.
