@@ -1586,6 +1586,7 @@
         <p>Gera um arquivo JSON versionado (v2) com favoritos, versos grifados, anotações, poemas pessoais importados, preferências, conflitos e dados ilegíveis preservados, além de contexto auxiliar para futuras migrações.</p>
         <div class="modal-row">
           <button type="button" id="btn-export-backup" class="icon-btn primary-action">Exportar backup (.json)</button>
+          <button type="button" id="btn-export-backup-lite" class="icon-btn is-hidden">Exportar versão reduzida</button>
         </div>
         <div id="export-message" role="status" aria-live="polite" class="msg-ok"></div>
       </div>
@@ -1644,7 +1645,7 @@
       <!-- 5. Poemas pessoais -->
       <div class="modal-section" id="section-personal-poems">
         <h3>Poemas pessoais</h3>
-        <p>Gerencie os poemas importados manualmente. Removidos ficam disponíveis na recuperação local recente (até 20 itens; não incluída no backup).</p>
+        <p>Gerencie os poemas importados manualmente. Removidos ficam disponíveis na recuperação local recente (até 20 itens; incluída no backup v2).</p>
         <div id="personal-poems-list"></div>
         <div id="remove-confirm" class="restore-preview is-hidden">
           <div id="remove-confirm-text"></div>
@@ -1723,19 +1724,36 @@
       const MAX_LIST_LEN = 10000;
       const MAX_POEMS_LIST = 2000;
       const MAX_NOTE_LEN = 100000;
-      const MAX_BACKUP_BYTES = 5000000;
+      const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+      const MAX_POEM_EXTRA_KEYS = 30;
+      const MAX_POEM_EXTRA_ARRAY_LEN = 50;
+      const MAX_POEM_EXTRA_STR_LEN = 10000;
+      const MAX_REMOVED_POEMS = 20;
       const RESTORE_ORDER = [
         STORAGE_KEYS.favorites,
         STORAGE_KEYS.highlights,
         STORAGE_KEYS.notes,
         AUX_KEYS.conflicts,
         AUX_KEYS.quarantine,
+        AUX_KEYS.removedPoems,
+        AUX_KEYS.migrationMeta,
         STORAGE_KEYS.customPoems,
         STORAGE_KEYS.theme,
         STORAGE_KEYS.fontSizeIdx,
         STORAGE_KEYS.lineHeightIdx,
         STORAGE_KEYS.glossaryOn
       ];
+
+      function getUtf8ByteLength(str) {
+        const s = String(str || '');
+        if (typeof TextEncoder !== 'undefined') {
+          return new TextEncoder().encode(s).byteLength;
+        }
+        if (typeof Blob !== 'undefined') {
+          return new Blob([s]).size;
+        }
+        return s.length;
+      }
 
       const FONT_SIZES = [17, 19, 21, 24, 27];
       const LINE_HEIGHTS = [
@@ -1850,7 +1868,15 @@
         return { ok: true, value: out };
       }
 
-      function sanitizePoemWhitelist(raw, pathPrefix) {
+      function isSafeExtraPrimitive(v) {
+        if (v === null || typeof v === 'boolean') return true;
+        if (typeof v === 'number') return Number.isFinite(v);
+        if (typeof v === 'string') return v.length <= MAX_POEM_EXTRA_STR_LEN;
+        return false;
+      }
+
+      function sanitizePoemRecord(raw, pathPrefix, options) {
+        const preserveExtras = Boolean(options && options.preserveExtras);
         if (!isPlainObject(raw)) return { ok: false, error: `${pathPrefix}: deve ser objeto` };
         if (typeof raw.autor !== 'string' || !raw.autor.trim()) return { ok: false, error: `${pathPrefix}.autor: obrigatório` };
         if (typeof raw.titulo !== 'string' || !raw.titulo.trim()) return { ok: false, error: `${pathPrefix}.titulo: obrigatório` };
@@ -1883,6 +1909,34 @@
             return { ok: false, error: `${pathPrefix}.ano: deve ser número ou texto` };
           }
         }
+        if (preserveExtras) {
+          const baseSet = new Set(POEM_WHITELIST_KEYS);
+          const allKeys = Object.keys(raw);
+          let extraCount = 0;
+          for (let i = 0; i < allKeys.length; i++) {
+            const k = allKeys[i];
+            if (baseSet.has(k)) continue;
+            if (DANGEROUS_KEYS.has(k)) return { ok: false, error: `${pathPrefix}.${k}: propriedade não permitida` };
+            if (!k || k.length > 80) return { ok: false, error: `${pathPrefix}.${k}: nome de propriedade inválido` };
+            extraCount += 1;
+            if (extraCount > MAX_POEM_EXTRA_KEYS) return { ok: false, error: `${pathPrefix}: excede ${MAX_POEM_EXTRA_KEYS} propriedades adicionais` };
+            const v = raw[k];
+            if (v === undefined) continue;
+            if (isSafeExtraPrimitive(v)) {
+              out[k] = v;
+            } else if (Array.isArray(v)) {
+              if (v.length > MAX_POEM_EXTRA_ARRAY_LEN) return { ok: false, error: `${pathPrefix}.${k}: lista adicional excede ${MAX_POEM_EXTRA_ARRAY_LEN} itens` };
+              const cleanArr = [];
+              for (let j = 0; j < v.length; j++) {
+                if (!isSafeExtraPrimitive(v[j])) return { ok: false, error: `${pathPrefix}.${k}[${j}]: tipo não permitido` };
+                cleanArr.push(v[j]);
+              }
+              out[k] = cleanArr;
+            } else {
+              return { ok: false, error: `${pathPrefix}.${k}: tipo de propriedade adicional não permitido` };
+            }
+          }
+        }
         return { ok: true, value: out };
       }
 
@@ -1891,16 +1945,9 @@
         if (val.length > MAX_POEMS_LIST) return { ok: false, error: `poemas_pessoais excede ${MAX_POEMS_LIST} itens` };
         const out = [];
         for (let i = 0; i < val.length; i++) {
-          const r = val[i];
-          if (!isPlainObject(r)) return { ok: false, error: `poemas_pessoais[${i}]: deve ser objeto` };
-          if (typeof r.autor !== 'string' || !r.autor.trim()) return { ok: false, error: `poemas_pessoais[${i}].autor inválido` };
-          if (typeof r.titulo !== 'string' || !r.titulo.trim()) return { ok: false, error: `poemas_pessoais[${i}].titulo inválido` };
-          if (typeof r.texto !== 'string' || !r.texto.trim()) return { ok: false, error: `poemas_pessoais[${i}].texto inválido` };
-          const copy = {};
-          Object.keys(r).forEach((k) => {
-            if (!DANGEROUS_KEYS.has(k)) copy[k] = r[k];
-          });
-          out.push(copy);
+          const s = sanitizePoemRecord(val[i], `poemas_pessoais[${i}]`, { preserveExtras: true });
+          if (!s.ok) return s;
+          out.push(s.value);
         }
         return { ok: true, value: out };
       }
@@ -1939,7 +1986,7 @@
             if (!Array.isArray(arr)) return { ok: false, error: `conflitos.poemas_pessoais["${k}"]: deve ser array` };
             const clean = [];
             for (let j = 0; j < arr.length; j++) {
-              const s = sanitizePoemWhitelist(arr[j], `conflitos.poemas_pessoais["${k}"][${j}]`);
+              const s = sanitizePoemRecord(arr[j], `conflitos.poemas_pessoais["${k}"][${j}]`, { preserveExtras: true });
               if (!s.ok) return s;
               clean.push(s.value);
             }
@@ -1972,18 +2019,102 @@
       }
 
       function validateRemovedPoems(val) {
-        if (!Array.isArray(val)) return { ok: false, error: 'removedPoems deve ser array' };
+        if (!Array.isArray(val)) return { ok: false, error: 'poemas_removidos deve ser array' };
+        if (val.length > MAX_REMOVED_POEMS) return { ok: false, error: `poemas_removidos excede ${MAX_REMOVED_POEMS} itens` };
         const out = [];
-        for (let i = 0; i < Math.min(val.length, 20); i++) {
+        for (let i = 0; i < val.length; i++) {
           const item = val[i];
-          if (isPlainObject(item) && isPlainObject(item.poema) && typeof item.poema.autor === 'string' && typeof item.poema.titulo === 'string' && typeof item.poema.texto === 'string') {
-            out.push({
-              poema: item.poema,
-              removido_em: typeof item.removido_em === 'string' ? item.removido_em : new Date().toISOString()
-            });
+          if (!isPlainObject(item)) return { ok: false, error: `poemas_removidos[${i}]: deve ser objeto` };
+          const s = sanitizePoemRecord(item.poema, `poemas_removidos[${i}].poema`, { preserveExtras: true });
+          if (!s.ok) return s;
+          if (typeof item.removido_em !== 'string' || !item.removido_em.trim() || item.removido_em.length > 60) {
+            return { ok: false, error: `poemas_removidos[${i}].removido_em: data inválida` };
           }
+          out.push({
+            poema: s.value,
+            removido_em: item.removido_em
+          });
         }
         return { ok: true, value: out };
+      }
+
+      function validateMigrationContext(val) {
+        if (!isPlainObject(val)) return { ok: false, error: 'contexto_migracao deve ser objeto' };
+        if (hasDangerousKey(val)) return { ok: false, error: 'contexto_migracao contém propriedade não permitida' };
+        const esquema = val.esquema_ids === undefined ? 'slug(autor)-slug(titulo)' : val.esquema_ids;
+        if (typeof esquema !== 'string' || !esquema.trim() || esquema.length > 120) {
+          return { ok: false, error: 'contexto_migracao.esquema_ids inválido' };
+        }
+        const poemsOut = createNullMap();
+        if (val.poemas !== undefined) {
+          if (!isPlainObject(val.poemas)) return { ok: false, error: 'contexto_migracao.poemas deve ser objeto' };
+          const pKeys = Object.keys(val.poemas);
+          if (pKeys.length > MAX_LIST_LEN) return { ok: false, error: `contexto_migracao.poemas excede ${MAX_LIST_LEN} entradas` };
+          for (let i = 0; i < pKeys.length; i++) {
+            const id = pKeys[i];
+            if (!isValidId(id)) return { ok: false, error: `contexto_migracao.poemas["${id}"]: ID inválido` };
+            const entry = val.poemas[id];
+            if (!isPlainObject(entry)) return { ok: false, error: `contexto_migracao.poemas["${id}"]: deve ser objeto` };
+            const strLimits = [
+              ['titulo', 500],
+              ['autor', 300],
+              ['id_legado', 400],
+              ['origem', 60],
+              ['versao_texto', 80]
+            ];
+            const clean = {};
+            for (let j = 0; j < strLimits.length; j++) {
+              const [field, maxLen] = strLimits[j];
+              const fv = entry[field];
+              if (fv === undefined) continue;
+              if (fv !== null && (typeof fv !== 'string' || fv.length > maxLen)) {
+                return { ok: false, error: `contexto_migracao.poemas["${id}"].${field} inválido` };
+              }
+              clean[field] = fv;
+            }
+            if (entry.orfao !== undefined) {
+              if (entry.orfao !== null && typeof entry.orfao !== 'boolean') {
+                return { ok: false, error: `contexto_migracao.poemas["${id}"].orfao inválido` };
+              }
+              clean.orfao = entry.orfao;
+            }
+            if (entry.total_versos !== undefined) {
+              if (entry.total_versos !== null && (!Number.isInteger(entry.total_versos) || entry.total_versos < 0 || entry.total_versos > 100000)) {
+                return { ok: false, error: `contexto_migracao.poemas["${id}"].total_versos inválido` };
+              }
+              clean.total_versos = entry.total_versos;
+            }
+            if (!('id_legado' in clean)) clean.id_legado = id;
+            poemsOut[id] = clean;
+          }
+        }
+        const grifosOut = [];
+        if (val.grifos !== undefined) {
+          if (!Array.isArray(val.grifos)) return { ok: false, error: 'contexto_migracao.grifos deve ser array' };
+          if (val.grifos.length > 50000) return { ok: false, error: 'contexto_migracao.grifos excede 50000 itens' };
+          const seen = new Set();
+          for (let i = 0; i < val.grifos.length; i++) {
+            const g = val.grifos[i];
+            if (!isPlainObject(g)) return { ok: false, error: `contexto_migracao.grifos[${i}]: deve ser objeto` };
+            if (!isValidId(g.poema_id)) return { ok: false, error: `contexto_migracao.grifos[${i}].poema_id inválido` };
+            if (!Number.isInteger(g.indice) || g.indice < 0 || g.indice > 9999) {
+              return { ok: false, error: `contexto_migracao.grifos[${i}].indice inválido` };
+            }
+            if (g.texto_verso !== undefined && g.texto_verso !== null && (typeof g.texto_verso !== 'string' || g.texto_verso.length > 20000)) {
+              return { ok: false, error: `contexto_migracao.grifos[${i}].texto_verso inválido` };
+            }
+            const gk = `${g.poema_id}#${g.indice}`;
+            if (!seen.has(gk)) {
+              seen.add(gk);
+              grifosOut.push({
+                poema_id: g.poema_id,
+                indice: g.indice,
+                texto_verso: g.texto_verso === undefined ? null : g.texto_verso
+              });
+            }
+          }
+        }
+        return { ok: true, value: { esquema_ids: esquema, poemas: poemsOut, grifos: grifosOut } };
       }
 
       const VALIDATORS = {
@@ -1997,7 +2128,8 @@
         [STORAGE_KEYS.customPoems]: validateCustomPoemsStored,
         [AUX_KEYS.conflicts]: validateConflicts,
         [AUX_KEYS.quarantine]: validateQuarantine,
-        [AUX_KEYS.removedPoems]: validateRemovedPoems
+        [AUX_KEYS.removedPoems]: validateRemovedPoems,
+        [AUX_KEYS.migrationMeta]: validateMigrationContext
       };
 
       const storageHealth = {
@@ -2263,6 +2395,7 @@
         conflicts: { anotacoes: createNullMap(), poemas_pessoais: createNullMap() },
         quarantine: createNullMap(),
         removedPoems: [],
+        migrationMeta: { esquema_ids: 'slug(autor)-slug(titulo)', poemas: createNullMap(), grifos: [] },
         unsavedNotes: new Set(),
         pendingRecoveryJournal: null,
         corruptJournalRaw: null,
@@ -2317,10 +2450,20 @@
               prevUnsaved[id] = state.notes[id];
             }
           });
-          state.notes = res.status === 'ok' ? res.value : createNullMap();
+          const incomingNotes = res.status === 'ok' ? res.value : createNullMap();
+          const diverged = [];
+          Object.keys(prevUnsaved).forEach((id) => {
+            const incomingVal = Object.prototype.hasOwnProperty.call(incomingNotes, id) ? incomingNotes[id] : '';
+            if (incomingVal !== prevUnsaved[id]) {
+              diverged.push(id);
+              state.unsavedNoteDivergences.add(id);
+            }
+          });
+          state.notes = incomingNotes;
           Object.keys(prevUnsaved).forEach((id) => {
             state.notes[id] = prevUnsaved[id];
           });
+          return { diverged };
         } else if (key === STORAGE_KEYS.highlights) {
           state.highlights = res.status === 'ok' ? res.value : createNullMap();
         } else if (key === STORAGE_KEYS.customPoems) {
@@ -2331,7 +2474,10 @@
           state.quarantine = res.status === 'ok' ? res.value : createNullMap();
         } else if (key === AUX_KEYS.removedPoems) {
           state.removedPoems = res.status === 'ok' ? res.value : [];
+        } else if (key === AUX_KEYS.migrationMeta) {
+          state.migrationMeta = res.status === 'ok' ? res.value : { esquema_ids: 'slug(autor)-slug(titulo)', poemas: createNullMap(), grifos: [] };
         }
+        return { diverged: [] };
       }
 
       function loadPersistedState() {
@@ -2339,6 +2485,7 @@
         loadSingleKeyIntoState(AUX_KEYS.conflicts);
         loadSingleKeyIntoState(AUX_KEYS.quarantine);
         loadSingleKeyIntoState(AUX_KEYS.removedPoems);
+        loadSingleKeyIntoState(AUX_KEYS.migrationMeta);
       }
 
       function mergeExternalPoems(items, sourceTag) {
@@ -2563,6 +2710,7 @@
         btnImportPaste: document.getElementById('btn-import-paste'),
         importMessage: document.getElementById('import-message'),
         btnExportBackup: document.getElementById('btn-export-backup'),
+        btnExportBackupLite: document.getElementById('btn-export-backup-lite'),
         exportMessage: document.getElementById('export-message'),
         dataSummary: document.getElementById('data-summary'),
         storageStatus: document.getElementById('storage-status'),
@@ -2652,6 +2800,9 @@
         }
         if (state.unsavedNotes.size > 0) {
           msgs.push(`${state.unsavedNotes.size} anotação(ões) mantida(s) apenas em memória.`);
+        }
+        if (state.unsavedNoteDivergences.size > 0) {
+          msgs.push(`Outra aba alterou ${state.unsavedNoteDivergences.size} anotação(ões) não salva(s) localmente.`);
         }
         if (state.recentRecoveryMessage && msgs.length === 0) {
           msgs.push(state.recentRecoveryMessage);
@@ -3125,6 +3276,7 @@
           const res = writeKey(STORAGE_KEYS.notes, state.notes);
           if (res.ok) {
             state.unsavedNotes.clear();
+            state.unsavedNoteDivergences.clear();
             if (statusEl) {
               statusEl.classList.remove('is-error');
               statusEl.textContent = hasText ? 'Salvo no dispositivo' : 'Nenhuma nota';
@@ -3203,6 +3355,7 @@
               return;
             }
             state.unsavedNotes.clear();
+            state.unsavedNoteDivergences.clear();
             if (textarea) textarea.value = '';
             if (statusEl) {
               statusEl.classList.remove('is-error');
@@ -3726,6 +3879,17 @@
         return `${slugify(raw.autor)}-${slugify(raw.titulo)}`;
       }
 
+      function canonicalPoemExtras(raw) {
+        if (!isPlainObject(raw)) return '';
+        const baseSet = new Set(POEM_WHITELIST_KEYS);
+        const extras = Object.keys(raw).filter((k) => !baseSet.has(k) && !DANGEROUS_KEYS.has(k) && raw[k] !== undefined).sort();
+        const obj = {};
+        for (let i = 0; i < extras.length; i++) {
+          obj[extras[i]] = raw[extras[i]];
+        }
+        return JSON.stringify(obj);
+      }
+
       function poemsEqualCanonical(a, b) {
         for (let i = 0; i < POEM_WHITELIST_KEYS.length; i++) {
           const k = POEM_WHITELIST_KEYS[i];
@@ -3733,7 +3897,82 @@
           const bv = b[k] === undefined || b[k] === null ? '' : String(b[k]);
           if (av !== bv) return false;
         }
-        return true;
+        return canonicalPoemExtras(a) === canonicalPoemExtras(b);
+      }
+
+      function cloneMigrationContext(ctx) {
+        const out = {
+          esquema_ids: (ctx && typeof ctx.esquema_ids === 'string' && ctx.esquema_ids) ? ctx.esquema_ids : 'slug(autor)-slug(titulo)',
+          poemas: createNullMap(),
+          grifos: []
+        };
+        if (ctx && isPlainObject(ctx.poemas)) {
+          Object.keys(ctx.poemas).forEach((id) => {
+            const p = ctx.poemas[id];
+            if (isPlainObject(p)) out.poemas[id] = Object.assign({}, p);
+          });
+        }
+        if (ctx && Array.isArray(ctx.grifos)) {
+          ctx.grifos.forEach((g) => {
+            if (isPlainObject(g)) out.grifos.push({ poema_id: g.poema_id, indice: g.indice, texto_verso: g.texto_verso === undefined ? null : g.texto_verso });
+          });
+        }
+        return out;
+      }
+
+      function mergeMigrationContext(base, incoming, mode) {
+        const out = cloneMigrationContext(base);
+        if (!isPlainObject(incoming)) return out;
+        if (typeof incoming.esquema_ids === 'string' && incoming.esquema_ids.trim() && (mode === 'replace' || !out.esquema_ids)) {
+          out.esquema_ids = incoming.esquema_ids;
+        }
+        if (isPlainObject(incoming.poemas)) {
+          Object.keys(incoming.poemas).forEach((id) => {
+            const inc = incoming.poemas[id];
+            if (!isPlainObject(inc)) return;
+            const cur = isPlainObject(out.poemas[id]) ? Object.assign({}, out.poemas[id]) : { id_legado: id };
+            Object.keys(inc).forEach((field) => {
+              const val = inc[field];
+              if (val === undefined) return;
+              if (mode === 'replace') {
+                if (val !== null || cur[field] === undefined) cur[field] = val;
+              } else {
+                if (cur[field] === undefined || cur[field] === null) cur[field] = val;
+              }
+            });
+            if (!cur.id_legado) cur.id_legado = id;
+            out.poemas[id] = cur;
+          });
+        }
+        if (Array.isArray(incoming.grifos)) {
+          const byKey = createNullMap();
+          out.grifos.forEach((g, idx) => { byKey[`${g.poema_id}#${g.indice}`] = idx; });
+          incoming.grifos.forEach((g) => {
+            if (!isPlainObject(g) || !isValidId(g.poema_id) || !Number.isInteger(g.indice)) return;
+            const gk = `${g.poema_id}#${g.indice}`;
+            const nextText = g.texto_verso === undefined ? null : g.texto_verso;
+            if (Object.prototype.hasOwnProperty.call(byKey, gk)) {
+              const existing = out.grifos[byKey[gk]];
+              if (mode === 'replace') {
+                if (nextText !== null) existing.texto_verso = nextText;
+              } else if (existing.texto_verso === null || existing.texto_verso === undefined) {
+                existing.texto_verso = nextText;
+              }
+            } else {
+              byKey[gk] = out.grifos.length;
+              out.grifos.push({ poema_id: g.poema_id, indice: g.indice, texto_verso: nextText });
+            }
+          });
+        }
+        return out;
+      }
+
+      function getOfficialCollision(poemId) {
+        if (BUILTIN_POEMS.some((p) => getPoemIdFromRaw(p) === poemId)) return 'embutido';
+        if (Array.isArray(state.catalogData) && state.catalogData.some((p) => p && p.autor && p.titulo && getPoemIdFromRaw(p) === poemId)) {
+          return 'catalogo';
+        }
+        return null;
       }
 
       function collectUnreadableMap() {
@@ -3755,7 +3994,8 @@
         return map;
       }
 
-      function buildBackupPayload() {
+      function buildBackupPayload(options) {
+        const lite = Boolean(options && options.lite);
         const favArr = Array.from(state.favorites);
         const hlObj = {};
         Object.keys(state.highlights).forEach((id) => {
@@ -3774,6 +4014,11 @@
           Object.keys(p).forEach((k) => { if (!DANGEROUS_KEYS.has(k)) c[k] = p[k]; });
           return c;
         });
+        const removedArr = lite ? [] : state.removedPoems.map((item) => {
+          const pCopy = {};
+          Object.keys(item.poema).forEach((k) => { if (!DANGEROUS_KEYS.has(k)) pCopy[k] = item.poema[k]; });
+          return { poema: pCopy, removido_em: item.removido_em };
+        });
         const conflictsObj = {
           anotacoes: {},
           poemas_pessoais: {}
@@ -3785,16 +4030,21 @@
           conflictsObj.poemas_pessoais[id] = state.conflicts.poemas_pessoais[id].slice();
         });
         const unreadableObj = {};
-        const uMap = collectUnreadableMap();
-        Object.keys(uMap).forEach((k) => { unreadableObj[k] = uMap[k]; });
+        if (!lite) {
+          const uMap = collectUnreadableMap();
+          Object.keys(uMap).forEach((k) => { unreadableObj[k] = uMap[k]; });
+        }
 
+        const storedMeta = cloneMigrationContext(state.migrationMeta);
         const refIds = new Set(favArr);
         Object.keys(hlObj).forEach((id) => refIds.add(id));
         Object.keys(notesObj).forEach((id) => refIds.add(id));
         customArr.forEach((p) => refIds.add(getPoemIdFromRaw(p)));
+        Object.keys(storedMeta.poemas).forEach((id) => refIds.add(id));
 
         const poemsMeta = {};
         refIds.forEach((id) => {
+          const prev = storedMeta.poemas[id] || null;
           const poem = state.poems.find((p) => p.id === id);
           if (poem) {
             const author = getAuthorById(poem.autorId);
@@ -3803,35 +4053,51 @@
               titulo: poem.titulo,
               autor: author.nome,
               id_legado: id,
-              origem: state.poemOrigins[id] || 'desconhecida',
+              origem: state.poemOrigins[id] || (prev && prev.origem) || 'desconhecida',
               orfao: false,
               versao_texto: fnv1a32(poem.texto),
               total_versos: lines.length
             };
           } else {
             poemsMeta[id] = {
-              titulo: null,
-              autor: null,
-              id_legado: id,
-              origem: 'desconhecida',
+              titulo: prev && prev.titulo !== undefined ? prev.titulo : null,
+              autor: prev && prev.autor !== undefined ? prev.autor : null,
+              id_legado: (prev && prev.id_legado) || id,
+              origem: (prev && prev.origem) || 'desconhecida',
               orfao: true,
-              versao_texto: null,
-              total_versos: null
+              versao_texto: prev && prev.versao_texto !== undefined ? prev.versao_texto : null,
+              total_versos: prev && prev.total_versos !== undefined ? prev.total_versos : null
             };
           }
         });
 
+        const storedGrifosByKey = createNullMap();
+        storedMeta.grifos.forEach((g) => {
+          storedGrifosByKey[`${g.poema_id}#${g.indice}`] = g;
+        });
         const grifosMeta = [];
+        const seenGrifos = new Set();
         Object.keys(hlObj).forEach((id) => {
           const poem = state.poems.find((p) => p.id === id);
           const allLines = poem ? getPoemLines(poem) : null;
           hlObj[id].forEach((idx) => {
+            const gk = `${id}#${idx}`;
+            seenGrifos.add(gk);
+            const prevG = storedGrifosByKey[gk];
+            const liveLine = allLines && allLines[idx] !== undefined ? allLines[idx] : null;
             grifosMeta.push({
               poema_id: id,
               indice: idx,
-              texto_verso: allLines && allLines[idx] !== undefined ? allLines[idx] : null
+              texto_verso: liveLine !== null ? liveLine : (prevG && prevG.texto_verso !== undefined ? prevG.texto_verso : null)
             });
           });
+        });
+        storedMeta.grifos.forEach((g) => {
+          const gk = `${g.poema_id}#${g.indice}`;
+          if (!seenGrifos.has(gk) && g.texto_verso !== null && g.texto_verso !== undefined) {
+            seenGrifos.add(gk);
+            grifosMeta.push({ poema_id: g.poema_id, indice: g.indice, texto_verso: g.texto_verso });
+          }
         });
 
         return {
@@ -3840,6 +4106,7 @@
           app: 'Pasárgada',
           app_versao: APP_VERSION,
           exportado_em: new Date().toISOString(),
+          ...(lite ? { versao_reduzida: true } : {}),
           dados: {
             preferencias: {
               tema: state.theme,
@@ -3851,11 +4118,12 @@
             versos_grifados: hlObj,
             anotacoes: notesObj,
             poemas_pessoais: customArr,
+            poemas_removidos: removedArr,
             conflitos: conflictsObj,
             dados_ilegiveis: unreadableObj
           },
           contexto_migracao: {
-            esquema_ids: 'slug(autor)-slug(titulo)',
+            esquema_ids: storedMeta.esquema_ids || 'slug(autor)-slug(titulo)',
             poemas: poemsMeta,
             grifos: grifosMeta
           }
@@ -3894,8 +4162,10 @@
         const hl = take(STORAGE_KEYS.highlights, validateHighlights, createNullMap());
         const notes = take(STORAGE_KEYS.notes, validateNotes, createNullMap());
         const custom = take(STORAGE_KEYS.customPoems, validateCustomPoemsStored, []);
+        const removed = take(AUX_KEYS.removedPoems, validateRemovedPoems, []);
+        const migrationMeta = take(AUX_KEYS.migrationMeta, validateMigrationContext, null);
         const conf = take(AUX_KEYS.conflicts, validateConflicts, { anotacoes: createNullMap(), poemas_pessoais: createNullMap() });
-        return {
+        const out = {
           formato: 'pasargada-backup',
           versao_esquema: BACKUP_SCHEMA_VERSION,
           app: 'Pasárgada',
@@ -3913,10 +4183,13 @@
             versos_grifados: hl,
             anotacoes: notes,
             poemas_pessoais: custom,
+            poemas_removidos: removed,
             conflitos: conf,
             dados_ilegiveis: unreadable
           }
         };
+        if (migrationMeta) out.contexto_migracao = migrationMeta;
+        return out;
       }
 
       function looksLikeBackupObject(obj) {
@@ -3931,8 +4204,9 @@
         if (typeof text !== 'string' || !text.trim()) {
           return { ok: false, errors: ['Arquivo ou texto vazio.'] };
         }
-        if (text.length > MAX_BACKUP_BYTES) {
-          return { ok: false, errors: [`Arquivo excede o limite máximo de ${MAX_BACKUP_BYTES} caracteres.`] };
+        const byteLen = getUtf8ByteLength(text);
+        if (byteLen > MAX_BACKUP_BYTES) {
+          return { ok: false, errors: [`Arquivo excede o limite máximo de ${MAX_BACKUP_BYTES} bytes (atual: ${byteLen} bytes).`] };
         }
         let root;
         try {
@@ -3952,6 +4226,7 @@
 
         const errors = [];
         const present = createNullMap();
+        let migrationContext = null;
         let formatLabel = '';
         let version = 0;
         let exportDate = typeof root.exportado_em === 'string' ? root.exportado_em : null;
@@ -4024,12 +4299,17 @@
             } else {
               const pList = [];
               for (let i = 0; i < d.poemas_pessoais.length; i++) {
-                const s = sanitizePoemWhitelist(d.poemas_pessoais[i], `dados.poemas_pessoais[${i}]`);
+                const s = sanitizePoemRecord(d.poemas_pessoais[i], `dados.poemas_pessoais[${i}]`, { preserveExtras: true });
                 if (!s.ok) errors.push(s.error);
                 else pList.push(s.value);
               }
               present.poemas_pessoais = pList;
             }
+          }
+          if ('poemas_removidos' in d && d.poemas_removidos !== undefined) {
+            const r = validateRemovedPoems(d.poemas_removidos);
+            if (!r.ok) errors.push(`dados.poemas_removidos: ${r.error}`);
+            else present.poemas_removidos = r.value;
           }
           if ('conflitos' in d && d.conflitos !== undefined) {
             const r = validateConflicts(d.conflitos);
@@ -4040,6 +4320,11 @@
             const r = validateQuarantine(d.dados_ilegiveis);
             if (!r.ok) errors.push(`dados.dados_ilegiveis: ${r.error}`);
             else present.dados_ilegiveis = r.value;
+          }
+          if ('contexto_migracao' in root && root.contexto_migracao !== undefined) {
+            const r = validateMigrationContext(root.contexto_migracao);
+            if (!r.ok) errors.push(`contexto_migracao: ${r.error}`);
+            else migrationContext = r.value;
           }
         } else if (!('formato' in root) && (root.app === undefined || root.app === 'Pasárgada') && ('favoritos' in root || 'versos_grifados' in root || 'anotacoes' in root)) {
           formatLabel = 'Backup legado (v1)';
@@ -4066,7 +4351,7 @@
         if (errors.length > 0) {
           return { ok: false, errors: errors.slice(0, 5) };
         }
-        return { ok: true, version, formatLabel, exportDate, sections: present };
+        return { ok: true, version, formatLabel, exportDate, sections: present, migrationContext };
       }
 
       function countHighlightVerses(hlMap) {
@@ -4097,9 +4382,10 @@
           mode,
           affectedSections: [],
           keptSections: [],
-          added: { favoritos: 0, grifos: 0, anotacoes: 0, poemas: 0 },
+          added: { favoritos: 0, grifos: 0, anotacoes: 0, poemas: 0, removidos: 0 },
           conflicts: { anotacoes: 0, poemas: 0 },
           counts: {},
+          droppedRemoved: 0,
           orphansAfter: 0
         };
 
@@ -4107,6 +4393,7 @@
         const curHl = state.highlights;
         const curNotes = state.notes;
         const curCustom = state.customPoems;
+        const curRemoved = state.removedPoems;
         const curConf = state.conflicts;
         const curQuar = state.quarantine;
 
@@ -4114,6 +4401,7 @@
         let nextHl = curHl;
         let nextNotes = curNotes;
         let nextCustom = curCustom;
+        let nextRemoved = curRemoved;
         let nextConf = {
           anotacoes: createNullMap(),
           poemas_pessoais: createNullMap()
@@ -4238,6 +4526,43 @@
           summary.keptSections.push('Poemas pessoais');
         }
 
+        // Poemas removidos recentemente (lixeira local FIFO 20)
+        if ('poemas_removidos' in s) {
+          summary.affectedSections.push('Removidos recentemente');
+          if (mode === 'replace') {
+            nextRemoved = s.poemas_removidos.slice(0, MAX_REMOVED_POEMS);
+            summary.added.removidos = nextRemoved.length;
+          } else {
+            const seenRem = new Set();
+            const merged = [];
+            const pushRem = (entry, isIncoming) => {
+              const key = `${getPoemIdFromRaw(entry.poema)}|${entry.poema.texto}|${entry.removido_em}`;
+              if (!seenRem.has(key)) {
+                seenRem.add(key);
+                merged.push(entry);
+                if (isIncoming) summary.added.removidos += 1;
+              }
+            };
+            curRemoved.forEach((e) => pushRem(e, false));
+            s.poemas_removidos.forEach((e) => pushRem(e, true));
+            merged.sort((a, b) => String(b.removido_em || '').localeCompare(String(a.removido_em || '')));
+            if (merged.length > MAX_REMOVED_POEMS) {
+              summary.droppedRemoved = merged.length - MAX_REMOVED_POEMS;
+            }
+            nextRemoved = merged.slice(0, MAX_REMOVED_POEMS);
+          }
+          targets[AUX_KEYS.removedPoems] = nextRemoved;
+          summary.counts.removidos = `${curRemoved.length} → ${nextRemoved.length}`;
+        } else {
+          summary.keptSections.push('Removidos recentemente');
+        }
+
+        // Contexto auxiliar de migração (sempre preservado/mesclado sem sobrescrever com null)
+        if (parsed.migrationContext) {
+          const nextMeta = mergeMigrationContext(state.migrationMeta, parsed.migrationContext, mode);
+          targets[AUX_KEYS.migrationMeta] = nextMeta;
+        }
+
         // Conflitos do backup
         if ('conflitos' in s) {
           summary.affectedSections.push('Conflitos');
@@ -4309,11 +4634,32 @@
           targets[AUX_KEYS.quarantine] = nextQuar;
         }
 
+        // Validação integral pós-mesclagem de todos os alvos antes da escrita
+        const postErrors = [];
+        Object.keys(targets).forEach((k) => {
+          const validator = VALIDATORS[k];
+          if (!validator) return;
+          if (hasDangerousKey(targets[k])) {
+            postErrors.push(`${k}: contém propriedade não permitida após mesclagem`);
+            return;
+          }
+          const check = validator(targets[k]);
+          if (!check.ok) {
+            postErrors.push(`${k}: ${check.error}`);
+          } else {
+            targets[k] = check.value;
+          }
+        });
+
         summary.orphansAfter = countOrphanIds(nextFavs, nextHl, nextNotes, nextCustom);
-        return { targets, summary };
+        return { ok: postErrors.length === 0, errors: postErrors, targets, summary };
       }
 
       function applyRestore(plan) {
+        if (!plan || plan.ok === false) {
+          const errs = plan && Array.isArray(plan.errors) ? plan.errors.join(' | ') : 'resultado inválido após mesclagem';
+          return { ok: false, stage: 'post-validation', reason: `Restauração bloqueada: o resultado ultrapassou os limites de validação (${errs}). Nada foi alterado.` };
+        }
         const targetKeys = RESTORE_ORDER.filter((k) => Object.prototype.hasOwnProperty.call(plan.targets, k));
         Object.keys(plan.targets).forEach((k) => {
           if (!targetKeys.includes(k)) targetKeys.push(k);
@@ -4408,6 +4754,7 @@
         ownJournalId = null;
         if (Object.prototype.hasOwnProperty.call(plan.targets, STORAGE_KEYS.notes)) {
           state.unsavedNotes.clear();
+          state.unsavedNoteDivergences.clear();
         }
         state.pendingRecoveryJournal = null;
         state.recentRecoveryMessage = '';
@@ -4448,8 +4795,14 @@
         if (sum.orphansAfter > 0) {
           lines.push(`Registros órfãos preservados: <strong>${sum.orphansAfter}</strong>.`);
         }
+        if (sum.droppedRemoved > 0) {
+          lines.push(`Aviso: ${sum.droppedRemoved} item(ns) mais antigo(s) da lixeira será(ão) descartado(s) para manter o limite FIFO de ${MAX_REMOVED_POEMS}.`);
+        }
         if (sum.keptSections.length > 0) {
           lines.push(`Seções ausentes/não selecionadas (serão mantidas): ${escapeHtml(sum.keptSections.join(', '))}.`);
+        }
+        if (!plan.ok) {
+          lines.push(`<div class="msg-error visible" style="margin-top:6px;"><strong>Resultado excede os limites de validação:</strong> ${escapeHtml(plan.errors.join(' | '))}</div>`);
         }
         if (state.restorePreviewStale) {
           lines.push('<span style="color:#b45309;font-weight:600;">Atenção: os dados locais foram alterados desde esta prévia. Clique em "Aplicar restauração" para atualizar e revisar novamente.</span>');
@@ -4459,7 +4812,9 @@
         els.restoreMergeOptions.classList.toggle('is-hidden', mode !== 'merge' || !('preferencias' in activeRestoreParsed.sections));
         els.restoreReplaceOptions.classList.toggle('is-hidden', mode !== 'replace');
 
-        if (mode === 'replace') {
+        if (!plan.ok) {
+          els.btnRestoreApply.disabled = true;
+        } else if (mode === 'replace') {
           const warnParts = [`Serão substituídas: ${sum.affectedSections.join(', ') || 'nenhuma'}.`];
           if (state.unsavedNotes.size > 0 && ('anotacoes' in activeRestoreParsed.sections)) {
             warnParts.push(`Atenção: ${state.unsavedNotes.size} anotação(ões) não salva(s) em memória serão descartadas.`);
@@ -4598,18 +4953,19 @@
 
       function renderPersonalPoemsSection() {
         if (!els.personalPoemsList) return;
-        const builtinIds = new Set(BUILTIN_POEMS.map(getPoemIdFromRaw));
         if (state.customPoems.length === 0) {
           els.personalPoemsList.innerHTML = '<p style="margin:0;color:var(--text-muted);">Nenhum poema pessoal importado.</p>';
         } else {
           els.personalPoemsList.innerHTML = state.customPoems.map((p) => {
             const id = getPoemIdFromRaw(p);
             const assoc = getPoemAssociations(id);
+            const collision = getOfficialCollision(id);
             const badges = [];
             if (assoc.isFav) badges.push('favorito');
             if (assoc.hlCount > 0) badges.push(`${assoc.hlCount} grifo(s)`);
             if (assoc.hasNote) badges.push('anotação');
-            if (builtinIds.has(id)) badges.push('oculto por poema embutido');
+            if (collision === 'embutido') badges.push('colide com poema embutido');
+            else if (collision === 'catalogo') badges.push('colide com poema do catálogo');
             return `
               <div class="personal-poem-item" data-personal-poem-id="${escapeHtml(id)}">
                 <div>
@@ -4758,11 +5114,47 @@
       els.btnExportBackup.addEventListener('click', () => {
         const payload = buildBackupPayload();
         const filename = `pasargada-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        downloadJsonFile(filename, payload);
-        const msg = `Backup exportado (${filename}): ${payload.dados.favoritos.length} fav., ${countHighlightVerses(payload.dados.versos_grifados)} grifo(s), ${Object.keys(payload.dados.anotacoes).length} nota(s), ${payload.dados.poemas_pessoais.length} poema(s) pessoal(is).`;
-        setSectionMsg(els.exportMessage, msg, 'ok');
-        showToast('Backup completo baixado');
+        const pretty = JSON.stringify(payload, null, 2);
+        const prettyBytes = getUtf8ByteLength(pretty);
+        let exportText = pretty;
+        let msgKind = 'ok';
+        let extraNote = '';
+        if (prettyBytes <= MAX_BACKUP_BYTES) {
+          if (els.btnExportBackupLite) els.btnExportBackupLite.classList.add('is-hidden');
+        } else {
+          const compact = JSON.stringify(payload);
+          const compactBytes = getUtf8ByteLength(compact);
+          exportText = compact;
+          msgKind = 'warn';
+          if (compactBytes <= MAX_BACKUP_BYTES) {
+            extraNote = ` Exportado em formato compacto (${compactBytes} bytes) para caber no limite de restauração.`;
+            if (els.btnExportBackupLite) els.btnExportBackupLite.classList.add('is-hidden');
+          } else {
+            extraNote = ` Atenção: o arquivo compacto tem ${compactBytes} bytes e excede o limite de restauração direta (${MAX_BACKUP_BYTES} bytes). Você pode usar "Exportar versão reduzida" (sem dados ilegíveis/lixeira) para restaurar neste app.`;
+            if (els.btnExportBackupLite) els.btnExportBackupLite.classList.remove('is-hidden');
+          }
+        }
+        downloadJsonFile(filename, exportText);
+        const msg = `Backup exportado (${filename}): ${payload.dados.favoritos.length} fav., ${countHighlightVerses(payload.dados.versos_grifados)} grifo(s), ${Object.keys(payload.dados.anotacoes).length} nota(s), ${payload.dados.poemas_pessoais.length} poema(s) pessoal(is), ${payload.dados.poemas_removidos.length} removido(s).${extraNote}`;
+        setSectionMsg(els.exportMessage, msg, msgKind);
+        showToast(msgKind === 'warn' ? 'Backup exportado com aviso de tamanho' : 'Backup completo baixado');
       });
+
+      if (els.btnExportBackupLite) {
+        els.btnExportBackupLite.addEventListener('click', () => {
+          const payload = buildBackupPayload({ lite: true });
+          const filename = `pasargada-backup-reduzido-${new Date().toISOString().slice(0, 10)}.json`;
+          const compact = JSON.stringify(payload);
+          const bytes = getUtf8ByteLength(compact);
+          downloadJsonFile(filename, compact);
+          const fits = bytes <= MAX_BACKUP_BYTES;
+          const msg = fits
+            ? `Backup reduzido exportado (${filename}, ${bytes} bytes), sem dados ilegíveis e sem lixeira.`
+            : `Backup reduzido exportado (${filename}, ${bytes} bytes), ainda acima do limite de ${MAX_BACKUP_BYTES} bytes.`;
+          setSectionMsg(els.exportMessage, msg, fits ? 'ok' : 'warn');
+          showToast('Backup reduzido baixado');
+        });
+      }
 
       // Restore Backup
       function handleAnalyzeBackupText(text) {
@@ -4870,8 +5262,9 @@
           setSectionMsg(els.importMessage, 'Cole ou selecione o JSON antes de importar.', 'warn');
           return { ok: false, added: 0 };
         }
-        if (rawText.length > MAX_BACKUP_BYTES) {
-          setSectionMsg(els.importMessage, `Arquivo excede o limite de ${MAX_BACKUP_BYTES} caracteres.`, 'error');
+        const byteLen = getUtf8ByteLength(rawText);
+        if (byteLen > MAX_BACKUP_BYTES) {
+          setSectionMsg(els.importMessage, `Arquivo excede o limite de ${MAX_BACKUP_BYTES} bytes (atual: ${byteLen} bytes).`, 'error');
           return { ok: false, added: 0 };
         }
         let parsed;
@@ -4899,7 +5292,7 @@
         }
         const valid = [];
         for (let i = 0; i < items.length; i++) {
-          const check = sanitizePoemWhitelist(items[i], `poema[${i}]`);
+          const check = sanitizePoemRecord(items[i], `poema[${i}]`, { preserveExtras: true });
           if (!check.ok) {
             setSectionMsg(els.importMessage, `Importação rejeitada: ${check.error}`, 'error');
             return { ok: false, added: 0 };
@@ -4983,15 +5376,20 @@
         if (!poem) return;
         pendingRemovePoemId = id;
         const assoc = getPoemAssociations(id);
+        const collision = getOfficialCollision(id);
         const parts = [];
         if (assoc.isFav) parts.push('1 favorito');
         if (assoc.hlCount > 0) parts.push(`${assoc.hlCount} grifo(s)`);
         if (assoc.hasNote) parts.push('1 anotação');
-        const assocText = parts.length > 0
+        let assocText = parts.length > 0
           ? `Registros associados: ${parts.join(', ')}. Se a opção abaixo ficar desmarcada, eles serão preservados como órfãos.`
           : 'Nenhum favorito, grifo ou anotação associado.';
+        if (collision) {
+          assocText = `Este ID colide com um poema oficial (${collision === 'embutido' ? 'embutido' : 'do catálogo'}). Por segurança, favoritos, grifos e anotações associados NÃO serão removidos.`;
+        }
         els.removeConfirmText.innerHTML = `<strong>Remover "${escapeHtml(poem.titulo)}"</strong> (${escapeHtml(poem.autor)})?<div style="margin-top:4px;">${escapeHtml(assocText)}</div>`;
         els.removeAlsoAssociated.checked = false;
+        els.removeAlsoAssociated.disabled = Boolean(collision);
         els.removeConfirm.classList.remove('is-hidden');
         setSectionMsg(els.personalMessage, '', 'ok');
       });
@@ -5020,8 +5418,8 @@
         }
         const poem = state.customPoems[idx];
         const prevRemoved = state.removedPoems.slice();
-        const nextRemoved = prevRemoved.concat([{ poema: poem, removido_em: new Date().toISOString() }]);
-        while (nextRemoved.length > 20) nextRemoved.shift();
+        const nextRemoved = [{ poema: poem, removido_em: new Date().toISOString() }].concat(prevRemoved);
+        while (nextRemoved.length > MAX_REMOVED_POEMS) nextRemoved.pop();
 
         // 1. Gravar na lixeira local primeiro; se falhar, abortar
         const trashRes = writeKey(AUX_KEYS.removedPoems, nextRemoved);
@@ -5033,12 +5431,17 @@
           return;
         }
 
-        // 2. Gravar lista de poemas pessoais sem o item; se falhar, reverter lixeira (best-effort)
+        // 2. Gravar lista de poemas pessoais sem o item; se falhar, reverter lixeira e reportar se rollback também falhar
         const nextCustom = state.customPoems.filter((_, i) => i !== idx);
         const customRes = writeKey(STORAGE_KEYS.customPoems, nextCustom);
         if (!customRes.ok) {
-          writeKey(AUX_KEYS.removedPoems, prevRemoved);
-          const msg = `Remoção abortada: erro ao atualizar poemas pessoais (${describeStorageError(customRes)}).`;
+          const rbRes = writeKey(AUX_KEYS.removedPoems, prevRemoved);
+          if (!rbRes.ok) {
+            loadSingleKeyIntoState(AUX_KEYS.removedPoems);
+            renderDataModal();
+          }
+          const rbWarn = rbRes.ok ? '' : ' Além disso, uma cópia permaneceu em "Removidos recentemente" porque não foi possível reverter a lixeira.';
+          const msg = `Remoção abortada: erro ao atualizar poemas pessoais (${describeStorageError(customRes)}).${rbWarn}`;
           setSectionMsg(els.personalMessage, msg, 'error');
           showToast(msg, 'error');
           updateStorageAlert();
@@ -5048,8 +5451,39 @@
         state.removedPoems = nextRemoved;
         state.customPoems = nextCustom;
 
+        const collision = getOfficialCollision(id);
         const assocWarnings = [];
-        if (els.removeAlsoAssociated.checked) {
+
+        // Preservar contexto de migração do poema pessoal removido se não colidir com oficial
+        if (!collision && (state.favorites.has(id) || Object.prototype.hasOwnProperty.call(state.highlights, id) || Object.prototype.hasOwnProperty.call(state.notes, id))) {
+          const lines = String(poem.texto || '').split('\n');
+          const snapMeta = mergeMigrationContext(state.migrationMeta, {
+            esquema_ids: 'slug(autor)-slug(titulo)',
+            poemas: {
+              [id]: {
+                titulo: poem.titulo,
+                autor: poem.autor,
+                id_legado: id,
+                origem: 'pessoal',
+                orfao: true,
+                versao_texto: fnv1a32(poem.texto),
+                total_versos: lines.length
+              }
+            },
+            grifos: Array.isArray(state.highlights[id])
+              ? state.highlights[id].map((vIdx) => ({
+                  poema_id: id,
+                  indice: vIdx,
+                  texto_verso: lines[vIdx] !== undefined ? lines[vIdx] : null
+                }))
+              : []
+          }, 'merge');
+          const mRes = writeKey(AUX_KEYS.migrationMeta, snapMeta);
+          if (mRes.ok) state.migrationMeta = snapMeta;
+          else assocWarnings.push('metadados de migração');
+        }
+
+        if (els.removeAlsoAssociated.checked && !collision) {
           if (state.favorites.has(id)) {
             const nextFavs = Array.from(state.favorites).filter((x) => x !== id);
             const fRes = writeKey(STORAGE_KEYS.favorites, nextFavs);
@@ -5070,6 +5504,7 @@
             if (nRes.ok) {
               state.notes = nextNotes;
               state.unsavedNotes.delete(id);
+              state.unsavedNoteDivergences.delete(id);
             } else {
               assocWarnings.push('anotação');
             }
@@ -5115,15 +5550,25 @@
         const nextRemoved = state.removedPoems.filter((_, i) => i !== idx);
         const trashRes = writeKey(AUX_KEYS.removedPoems, nextRemoved);
         state.customPoems = nextCustom;
-        if (trashRes.ok) state.removedPoems = nextRemoved;
+        if (trashRes.ok) {
+          state.removedPoems = nextRemoved;
+        } else {
+          loadSingleKeyIntoState(AUX_KEYS.removedPoems);
+        }
 
         rebuildPoems();
         renderList();
         renderReader();
         renderDataModal();
         updateStorageAlert();
-        setSectionMsg(els.personalMessage, `Poema "${entry.poema.titulo}" restaurado para a sua coleção pessoal.`, 'ok');
-        showToast('Poema restaurado');
+        if (trashRes.ok) {
+          setSectionMsg(els.personalMessage, `Poema "${entry.poema.titulo}" restaurado para a sua coleção pessoal.`, 'ok');
+          showToast('Poema restaurado');
+        } else {
+          const wMsg = `Poema "${entry.poema.titulo}" restaurado, mas não foi possível removê-lo da lixeira local (${describeStorageError(trashRes)}).`;
+          setSectionMsg(els.personalMessage, wMsg, 'warn');
+          showToast('Poema restaurado com aviso na lixeira', 'error');
+        }
       });
 
       
@@ -5197,6 +5642,7 @@
 
       window.addEventListener('storage', (e) => {
         if (!e.key) {
+          const noteInfo = loadSingleKeyIntoState(STORAGE_KEYS.notes);
           loadPersistedState();
           rebuildPoems();
           applyTheme();
@@ -5204,8 +5650,19 @@
           applyLineHeight();
           applyGlossaryToggle();
           renderList();
-          renderReader();
+          const hasUnsavedCurrent = state.unsavedNotes.has(state.selectedPoemId);
+          const activeEl = document.activeElement;
+          if ((!activeEl || activeEl.id !== 'poem-note-textarea') && !hasUnsavedCurrent) {
+            renderReader();
+          }
+          if (activeRestoreParsed && activeRestorePreviewFingerprint !== null) {
+            state.restorePreviewStale = computeLocalStateFingerprint() !== activeRestorePreviewFingerprint;
+            renderRestorePreview();
+          }
           updateStorageAlert();
+          if (noteInfo && noteInfo.diverged.length > 0) {
+            showToast('Outra aba alterou uma anotação que você tem não salva em memória. Seu texto foi preservado.', 'error');
+          }
           return;
         }
         if (e.key === AUX_KEYS.journal) {
@@ -5247,7 +5704,7 @@
           return;
         }
         if (VALIDATORS[e.key]) {
-          loadSingleKeyIntoState(e.key);
+          const loadInfo = loadSingleKeyIntoState(e.key);
           if (e.key === STORAGE_KEYS.customPoems) rebuildPoems();
           applyTheme();
           applyFontSize();
@@ -5255,11 +5712,26 @@
           applyGlossaryToggle();
           renderList();
           const activeEl = document.activeElement;
-          if (!activeEl || activeEl.id !== 'poem-note-textarea') {
+          const isUnsavedCurrent = e.key === STORAGE_KEYS.notes && state.unsavedNotes.has(state.selectedPoemId);
+          if ((!activeEl || activeEl.id !== 'poem-note-textarea') && !isUnsavedCurrent) {
             renderReader();
+          } else if (e.key === STORAGE_KEYS.notes && loadInfo && loadInfo.diverged.length > 0) {
+            const statusEl = document.getElementById('notes-status');
+            if (statusEl && state.unsavedNoteDivergences.has(state.selectedPoemId)) {
+              statusEl.classList.add('is-error');
+              statusEl.textContent = 'Não salvo — outra aba alterou esta anotação (seu texto foi preservado)';
+            }
+          }
+          if (activeRestoreParsed && activeRestorePreviewFingerprint !== null) {
+            state.restorePreviewStale = computeLocalStateFingerprint() !== activeRestorePreviewFingerprint;
+            renderRestorePreview();
           }
           updateStorageAlert();
-          showToast('Dados atualizados em outra aba');
+          if (loadInfo && loadInfo.diverged.length > 0) {
+            showToast('Outra aba alterou uma anotação não salva em memória. Seu texto foi preservado; revise antes de salvar.', 'error');
+          } else {
+            showToast('Dados atualizados em outra aba');
+          }
         }
       });
 
