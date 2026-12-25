@@ -1,12 +1,14 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const PORT = Number(process.env.PORT || 4173);
+const ROOT_PORT = Number(process.env.ROOT_PORT || 4174);
 const PREFIX = '/pasargada';
 let legacyIndexCache = null;
 let legacySwCache = null;
@@ -29,6 +31,17 @@ function getLegacySwBuffer() {
     });
   }
   return legacySwCache;
+}
+
+function sha256TextLF(buf) {
+  const normalized = buf.toString('utf8').replace(/\r\n/g, '\n');
+  return crypto.createHash('sha256').update(Buffer.from(normalized, 'utf8')).digest('hex');
+}
+
+function replaceDeclaredHash(swTxt, assetKey, newHash) {
+  const escaped = assetKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(['"]${escaped}['"]\\s*:\\s*['"])[0-9a-f]{64}(['"])`, 'i');
+  return swTxt.replace(re, `$1${newHash}$2`);
 }
 
 const MIME_TYPES = {
@@ -54,7 +67,18 @@ function applyVariants(relPath, buf) {
   }
 
   if (relPath === 'sw.js' && state.variants.has('sw-bump')) {
-    const txt = buf.toString('utf8').replace("'0.4.0-1'", "'0.4.0-2'");
+    let txt = buf.toString('utf8').replace("'0.4.0-1'", "'0.4.0-2'");
+    if (state.variants.has('index-b') && !state.variants.has('hash-mismatch-index')) {
+      const idxBuf = applyVariants('index.html', fs.readFileSync(path.join(REPO_ROOT, 'index.html')));
+      const idxHash = sha256TextLF(idxBuf);
+      txt = replaceDeclaredHash(txt, './', idxHash);
+      txt = replaceDeclaredHash(txt, './index.html', idxHash);
+    }
+    if (state.variants.has('catalog-marker') && !state.variants.has('hash-mismatch-catalog')) {
+      const catBuf = applyVariants('poemas.json', fs.readFileSync(path.join(REPO_ROOT, 'poemas.json')));
+      const catHash = sha256TextLF(catBuf);
+      txt = replaceDeclaredHash(txt, './poemas.json', catHash);
+    }
     return Buffer.from(txt, 'utf8');
   }
 
@@ -132,76 +156,84 @@ function applyVariants(relPath, buf) {
   return buf;
 }
 
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', `http://localhost:${PORT}`);
+function createRequestHandler(prefix, listenPort) {
+  return (req, res) => {
+    const url = new URL(req.url || '/', `http://localhost:${listenPort}`);
 
-  if (url.pathname === '/__test/reset') {
-    state.offline = false;
-    state.variants = new Set();
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, offline: state.offline, variants: [] }));
-    return;
-  }
-
-  if (url.pathname === '/__test/state') {
-    if (url.searchParams.has('offline')) {
-      state.offline = url.searchParams.get('offline') === '1';
+    if (url.pathname === '/__test/reset') {
+      state.offline = false;
+      state.variants = new Set();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, offline: state.offline, variants: [] }));
+      return;
     }
-    if (url.searchParams.has('variants')) {
-      const raw = url.searchParams.get('variants') || '';
-      state.variants = new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
+
+    if (url.pathname === '/__test/state') {
+      if (url.searchParams.has('offline')) {
+        state.offline = url.searchParams.get('offline') === '1';
+      }
+      if (url.searchParams.has('variants')) {
+        const raw = url.searchParams.get('variants') || '';
+        state.variants = new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, offline: state.offline, variants: Array.from(state.variants) }));
+      return;
     }
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, offline: state.offline, variants: Array.from(state.variants) }));
-    return;
-  }
 
-  if (!url.pathname.startsWith(PREFIX)) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Not found');
-    return;
-  }
-
-  if (state.offline) {
-    req.socket.destroy();
-    return;
-  }
-
-  let subPath = url.pathname.slice(PREFIX.length);
-  if (subPath === '' || subPath === '/') {
-    subPath = '/index.html';
-  }
-  const relPath = subPath.replace(/^\/+/, '');
-  if (relPath === 'assets/fonts/lora-italic-latin.woff2' && state.variants.has('fail-font')) {
-    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end('Simulated font failure');
-    return;
-  }
-  const fullPath = path.resolve(REPO_ROOT, relPath);
-
-  if (!fullPath.startsWith(REPO_ROOT + path.sep) || relPath.startsWith('.git')) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Forbidden');
-    return;
-  }
-
-  fs.readFile(fullPath, (err, buf) => {
-    if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+    if (prefix && !url.pathname.startsWith(prefix)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
       return;
     }
-    const ext = path.extname(fullPath).toLowerCase();
-    const mime = MIME_TYPES[ext] || 'application/octet-stream';
-    const out = applyVariants(relPath.replace(/\\/g, '/'), buf);
-    res.writeHead(200, {
-      'Content-Type': mime,
-      'Cache-Control': 'no-cache'
-    });
-    res.end(out);
-  });
-});
 
+    if (state.offline) {
+      req.socket.destroy();
+      return;
+    }
+
+    let subPath = prefix ? url.pathname.slice(prefix.length) : url.pathname;
+    if (subPath === '' || subPath === '/') {
+      subPath = '/index.html';
+    }
+    const relPath = subPath.replace(/^\/+/, '');
+    if (relPath === 'assets/fonts/lora-italic-latin.woff2' && state.variants.has('fail-font')) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end('Simulated font failure');
+      return;
+    }
+    const fullPath = path.resolve(REPO_ROOT, relPath);
+
+    if (!fullPath.startsWith(REPO_ROOT + path.sep) || relPath.startsWith('.git')) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Forbidden');
+      return;
+    }
+
+    fs.readFile(fullPath, (err, buf) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end('Not found');
+        return;
+      }
+      const ext = path.extname(fullPath).toLowerCase();
+      const mime = MIME_TYPES[ext] || 'application/octet-stream';
+      const out = applyVariants(relPath.replace(/\\/g, '/'), buf);
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Cache-Control': 'no-cache'
+      });
+      res.end(out);
+    });
+  };
+}
+
+const server = http.createServer(createRequestHandler(PREFIX, PORT));
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Pasargada test server listening on http://localhost:${PORT}${PREFIX}/`);
+});
+
+const rootServer = http.createServer(createRequestHandler('', ROOT_PORT));
+rootServer.listen(ROOT_PORT, '127.0.0.1', () => {
+  console.log(`Pasargada root test server listening on http://localhost:${ROOT_PORT}/`);
 });
