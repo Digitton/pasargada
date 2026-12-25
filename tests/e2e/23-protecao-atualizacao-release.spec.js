@@ -10,6 +10,25 @@ const REPO_ROOT = path.resolve(__dirname, '../..');
 const ACTIVE_CACHE = 'pasargada-app-0.4.1-1';
 const NEXT_CACHE = 'pasargada-app-0.4.1-2';
 
+async function captureCacheSnapshot(page, cacheName) {
+  return page.evaluate(async (name) => {
+    const cache = await caches.open(name);
+    const reqs = await cache.keys();
+    const sortedUrls = reqs.map((r) => r.url).sort();
+    const entries = [];
+    for (const url of sortedUrls) {
+      const resp = await cache.match(url);
+      const buf = await resp.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      const sha256 = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      entries.push({ url, byteLength: buf.byteLength, sha256 });
+    }
+    return entries;
+  }, cacheName);
+}
+
 test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de CACHE_VERSION (1C-R / B015)', () => {
   test.beforeEach(async ({ request }) => {
     await resetServer(request);
@@ -178,5 +197,104 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  test('@aceite-P06 falha intermediária em cache.put() na Fase 2 com reutilização de CACHE_NAME não sobrescreve nenhum dos 18 recursos ativos', async ({ browser, request }) => {
+    const context = await browser.newContext({ locale: 'pt-BR' });
+    const page = await context.newPage();
+
+    await ensureControlledSW(page);
+
+    // Prepara cache alheio e tira snapshot SHA-256 + byteLength de todos os 18 recursos ativos
+    await page.evaluate(async () => {
+      const foreign = await caches.open('outro-app-fase2');
+      await foreign.put('/outro-app/fase2.json', new Response('{"preservado":true}', {
+        headers: { 'Content-Type': 'application/json' }
+      }));
+    });
+    const beforeSnapshot = await captureCacheSnapshot(page, ACTIVE_CACHE);
+    expect(beforeSnapshot).toHaveLength(18);
+
+    // Simula: nova versão com conteúdo diferente (index-b + catalog-marker), hashes válidos (Fase 1 passa 100%),
+    // reutilização indevida de CACHE_NAME e falha artificial na 3ª chamada de cache.put().
+    await setServerState(request, {
+      variants: ['sw-reuse-cache', 'index-b', 'catalog-marker', 'fail-cache-put-mid']
+    });
+    const attemptInfo = await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg.update();
+      await new Promise((r) => setTimeout(r, 900));
+      const foreign = await caches.open('outro-app-fase2');
+      const foreignHit = await foreign.match('/outro-app/fase2.json');
+      const active = await caches.open('pasargada-app-0.4.1-1');
+      const idxResp = await active.match('./index.html', { ignoreSearch: true });
+      const html = idxResp ? await idxResp.text() : '';
+      return {
+        hasWaiting: Boolean(reg.waiting),
+        hasBuildB: html.includes('pasargada-test-build'),
+        foreignText: foreignHit ? await foreignHit.text() : null
+      };
+    });
+
+    const afterSnapshot = await captureCacheSnapshot(page, ACTIVE_CACHE);
+    const corruptedUrls = beforeSnapshot
+      .filter((entry, idx) => {
+        const after = afterSnapshot[idx];
+        return !after || after.url !== entry.url || after.byteLength !== entry.byteLength || after.sha256 !== entry.sha256;
+      })
+      .map((e) => e.url);
+
+    expect(corruptedUrls, `Recursos corrompidos no cache ativo: ${corruptedUrls.join(', ')}`).toEqual([]);
+    expect(afterSnapshot).toEqual(beforeSnapshot);
+    expect(attemptInfo.hasWaiting).toBe(false);
+    expect(attemptInfo.hasBuildB).toBe(false);
+    expect(attemptInfo.foreignText).toBe('{"preservado":true}');
+
+    // Aplicativo anterior segue 100% íntegro offline com os 330 poemas originais
+    await setServerState(request, { offline: true });
+    await context.setOffline(true);
+    await page.reload();
+    await waitForCatalog(page, '330');
+    expect(await page.locator('meta[name="pasargada-test-build"]').count()).toBe(0);
+
+    await context.close();
+  });
+
+  test('@aceite-P06 republicação idêntica com mesmo CACHE_NAME não sobrescreve entradas nem falha mesmo com bloqueio de cache.put()', async ({ browser, request }) => {
+    const context = await browser.newContext({ locale: 'pt-BR' });
+    const page = await context.newPage();
+
+    await ensureControlledSW(page);
+
+    await page.evaluate(async () => {
+      const foreign = await caches.open('outro-app-identico');
+      await foreign.put('/outro-app/identico.json', new Response('{"ok":true}', {
+        headers: { 'Content-Type': 'application/json' }
+      }));
+    });
+    const beforeSnapshot = await captureCacheSnapshot(page, ACTIVE_CACHE);
+    expect(beforeSnapshot).toHaveLength(18);
+
+    // Mesmo CACHE_NAME, mesmos 18 recursos e hashes (apenas comentário diferente no SW para acionar install).
+    // Também inclui fail-cache-put-mid para comprovar que nenhuma escrita desnecessária ocorre.
+    await setServerState(request, { variants: ['sw-reuse-cache', 'fail-cache-put-mid'] });
+    const res = await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg.update();
+      await new Promise((r) => setTimeout(r, 900));
+      const foreign = await caches.open('outro-app-identico');
+      const foreignHit = await foreign.match('/outro-app/identico.json');
+      return {
+        hasWaiting: Boolean(reg.waiting),
+        foreignText: foreignHit ? await foreignHit.text() : null
+      };
+    });
+
+    const afterSnapshot = await captureCacheSnapshot(page, ACTIVE_CACHE);
+    expect(afterSnapshot).toEqual(beforeSnapshot);
+    expect(res.hasWaiting).toBe(true);
+    expect(res.foreignText).toBe('{"ok":true}');
+
+    await context.close();
   });
 });

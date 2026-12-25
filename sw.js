@@ -71,16 +71,34 @@ async function computeSha256Hex(bytes) {
     .join('');
 }
 
-async function validateAndStageAsset(assetPath, response) {
+async function computeBufferIntegrityHash(assetPath, rawBuffer) {
+  if (!self.crypto || !self.crypto.subtle) return null;
+  const isText = TEXT_ASSETS.has(assetPath);
+  const hashBytes = isText
+    ? new TextEncoder().encode(new TextDecoder('utf-8').decode(rawBuffer).replace(/\r\n/g, '\n'))
+    : rawBuffer;
+  return computeSha256Hex(hashBytes);
+}
+
+function buffersEqual(bufA, bufB) {
+  const a = new Uint8Array(bufA);
+  const b = new Uint8Array(bufB);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+async function validateAndStageAsset(assetPath, assetUrl, response) {
   if (!response || !response.ok || response.status !== 200 || response.type === 'opaque') {
     throw new Error(`Falha ao obter recurso essencial: ${assetPath}`);
   }
   const rawBuffer = await response.arrayBuffer();
   const isText = TEXT_ASSETS.has(assetPath);
-  let textContent = null;
 
   if (isText) {
-    textContent = new TextDecoder('utf-8').decode(rawBuffer);
+    const textContent = new TextDecoder('utf-8').decode(rawBuffer);
     if (assetPath === './' || assetPath === './index.html') {
       const metaMatch = textContent.match(/<meta\s+name=["']pasargada-app-version["']\s+content=["']([^"']+)["']/i);
       if (metaMatch && metaMatch[1] !== APP_VERSION) {
@@ -99,22 +117,23 @@ async function validateAndStageAsset(assetPath, response) {
     }
   }
 
+  const hash = await computeBufferIntegrityHash(assetPath, rawBuffer);
   const expectedHash = CORE_ASSET_HASHES[assetPath];
-  if (expectedHash && self.crypto && self.crypto.subtle) {
-    const hashBytes = isText
-      ? new TextEncoder().encode(textContent.replace(/\r\n/g, '\n'))
-      : rawBuffer;
-    const actualHash = await computeSha256Hex(hashBytes);
-    if (actualHash !== expectedHash) {
-      throw new Error(`Integridade divergente para ${assetPath}: esperado ${expectedHash}, obtido ${actualHash}`);
-    }
+  if (expectedHash && hash && hash !== expectedHash) {
+    throw new Error(`Integridade divergente para ${assetPath}: esperado ${expectedHash}, obtido ${hash}`);
   }
 
-  return new Response(rawBuffer, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: new Headers(response.headers)
-  });
+  return {
+    assetPath,
+    assetUrl,
+    rawBuffer,
+    hash,
+    response: new Response(rawBuffer, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: new Headers(response.headers)
+    })
+  };
 }
 
 async function precacheVersionAtomically() {
@@ -127,22 +146,50 @@ async function precacheVersionAtomically() {
     const assetUrl = new URL(assetPath, self.registration.scope).toString();
     const req = new Request(assetUrl, { cache: 'reload' });
     const resp = await fetch(req);
-    const stagedResponse = await validateAndStageAsset(assetPath, resp);
-    stagedEntries.push({ assetUrl, response: stagedResponse });
+    stagedEntries.push(await validateAndStageAsset(assetPath, assetUrl, resp));
   }
 
-  // Fase 2: grava os recursos já validados. Nunca apaga um cache que já existia
-  // antes desta tentativa de instalação (proteção contra reutilização indevida de CACHE_NAME).
-  const cache = await caches.open(CACHE_NAME);
-  try {
+  // Guarda de integridade pré-escrita: se CACHE_NAME já existir, compara todos os
+  // recursos presentes antes de gravar qualquer entrada. Conteúdo divergente bloqueia
+  // imediatamente a escrita para impedir sobrescrita parcial do cache ativo.
+  let entriesToWrite = stagedEntries;
+  if (cacheExistedBefore) {
+    const existingCache = await caches.open(CACHE_NAME);
+    const missingEntries = [];
     for (const entry of stagedEntries) {
-      await cache.put(entry.assetUrl, entry.response);
+      const existingResp = await existingCache.match(entry.assetUrl, { ignoreSearch: true });
+      if (!existingResp) {
+        missingEntries.push(entry);
+        continue;
+      }
+      const existingBuf = await existingResp.arrayBuffer();
+      const matches = entry.hash
+        ? (await computeBufferIntegrityHash(entry.assetPath, existingBuf)) === entry.hash
+        : buffersEqual(existingBuf, entry.rawBuffer);
+      if (!matches) {
+        throw new Error(
+          `Reutilização indevida de CACHE_NAME '${CACHE_NAME}' com conteúdo divergente em ${entry.assetPath}; escrita bloqueada para preservar o cache ativo.`
+        );
+      }
     }
-  } catch (err) {
-    if (!cacheExistedBefore) {
-      await caches.delete(CACHE_NAME);
+    entriesToWrite = missingEntries;
+  }
+
+  // Fase 2: grava apenas quando o cache é novo ou faltam recursos compatíveis.
+  // Republicação idêntica (entriesToWrite vazio) conclui sem tocar no cache ativo.
+  // Nunca apaga um cache preexistente em caso de erro.
+  if (entriesToWrite.length > 0) {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      for (const entry of entriesToWrite) {
+        await cache.put(entry.assetUrl, entry.response);
+      }
+    } catch (err) {
+      if (!cacheExistedBefore) {
+        await caches.delete(CACHE_NAME);
+      }
+      throw err;
     }
-    throw err;
   }
 
   // Transição única da produção legada (pasargada-v1..v4 cujo HTML antigo não envia SKIP_WAITING)

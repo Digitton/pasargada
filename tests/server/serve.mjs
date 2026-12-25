@@ -73,6 +73,23 @@ function applyVariants(relPath, buf) {
     } else if (state.variants.has('sw-reuse-cache')) {
       txt = `// sim-reuse-cache\n${txt}`;
     }
+    if (state.variants.has('fail-cache-put-mid')) {
+      const faultWrapper = [
+        '(() => {',
+        '  const __origPut = Cache.prototype.put;',
+        '  let __putCount = 0;',
+        '  Cache.prototype.put = async function (req, res) {',
+        '    __putCount += 1;',
+        '    if (__putCount === 3) {',
+        "      throw new DOMException('Simulated mid-write failure', 'QuotaExceededError');",
+        '    }',
+        '    return __origPut.call(this, req, res);',
+        '  };',
+        '})();',
+        ''
+      ].join('\n');
+      txt = `${faultWrapper}${txt}`;
+    }
     if (state.variants.has('index-b') && !state.variants.has('hash-mismatch-index')) {
       const idxBuf = applyVariants('index.html', fs.readFileSync(path.join(REPO_ROOT, 'index.html')));
       const idxHash = sha256TextLF(idxBuf);
