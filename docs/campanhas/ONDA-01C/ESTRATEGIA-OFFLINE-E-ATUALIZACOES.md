@@ -15,7 +15,8 @@ O Pasárgada usa um **cache versionado atômico e isolado** (`pasargada-app-<CAC
    - Cada recurso de `CORE_ASSETS` é buscado com `new Request(url, { cache: 'reload' })` para contornar o cache HTTP padrão do GitHub Pages (`max-age=600`).
    - Rejeita respostas não-`200` ou opacas (`type === 'opaque'`).
    - Valida a meta `pasargada-app-version` em `./` e `./index.html` (quando presente, deve coincidir com `APP_VERSION` do `sw.js`), a estrutura mínima de `poemas.json` e a presença de `name` em `manifest.json`.
-   - Em qualquer falha de rede, HTTP ou validação, o cache parcial `CACHE_NAME` é imediatamente excluído e o evento `install` falha — mantendo a versão anterior intacta e operacional offline.
+   - **Verificação criptográfica SHA-256 de release (`CORE_ASSET_HASHES`):** além da validação estrutural, todos os 18 recursos de `CORE_ASSETS` têm digest SHA-256 declarado em `sw.js` (normalizado `\r\n` → `\n` para arquivos de texto, bruto para binários) e conferido via `crypto.subtle.digest('SHA-256', ...)`. Assim, arquivos estruturalmente válidos pertencentes a versões diferentes são rejeitados automaticamente. O manifesto de hashes é gerado/verificado por `tests/audit/release-integrity.mjs` (`npm run sync-release` / `npm run check-release`).
+   - Em qualquer falha de rede, HTTP, validação ou integridade SHA-256, o cache parcial `CACHE_NAME` é imediatamente excluído e o evento `install` falha — mantendo a versão anterior intacta e operacional offline.
 
 ## 2. Transição da Produção Atual (`pasargada-v4`) vs. Atualizações Futuras (`0.4.0+`)
 

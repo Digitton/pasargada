@@ -18,15 +18,22 @@ Foram atendidos os achados **`P06`**, **`P04`**, **`N07`**, **`N08`**, **`N09`**
 | `c0bc07e` | `Onda 01C: não sobrescrever toast de erro ativo com aviso offline` | `index.html` |
 | `703d704` | `Onda 01C: não sobrescrever toast ativo de ação do usuário com aviso offline` | `index.html` |
 | `5fc54a5` | `Onda 01C: testes de aceitação e regressão de offline, fontes, SW e manifest` | `tests/` |
-| *(commit documental final)* | `Onda 01C: documentação, estratégia offline, fontes/licenças e atualização de arquitetura` | `docs/` |
+| `3712dc7` | `Onda 01C: documentação, estratégia offline, fontes/licenças e atualização de arquitetura` | `docs/` |
+| `2788df2` | `Onda 01C: integridade SHA-256 de release no Service Worker e correção de aba antiga` | `index.html`, `sw.js`, `tests/audit/release-integrity.mjs`, `tests/package.json` |
+| `6debbe6` | `Onda 01C: workflow de publicação no GitHub Pages somente com artefatos de produção e licenças` | `.github/workflows/deploy-pages.yml` |
+| `7ac8bc3` | `Onda 01C: testes de integridade SHA-256, aba antiga de 1ª visita, portabilidade e staging` | `tests/server/serve.mjs`, `tests/e2e/21-release-integridade-portabilidade.spec.js` |
+| *(commit de encerramento 1C)* | `Onda 01C: documentação de encerramento, publicação v0.4.0, reversão e portabilidade` | `docs/` |
 
 ## 3. Resultados de Verificação
 
-- **Execução Final 1 (`task-747`):** `npm run audit` OK (`13` embutidos, `320` catálogo, `330` união, `18` autores, `3` sobreposições, `0` recuos) + Playwright **55/55 passed (`1.2m`)**.
-- **Execução Final 2 (`task-747`):** `npm run audit` OK (idêntica) + Playwright **55/55 passed (`1.2m`)**.
+- **Execução Final 1 (`task-747`, pré-SHA-256):** `npm run audit` OK (`13` embutidos, `320` catálogo, `330` união, `18` autores, `3` sobreposições, `0` recuos) + Playwright **55/55 passed (`1.2m`)**.
+- **Execução Final 2 (`task-747`, pré-SHA-256):** `npm run audit` OK (idêntica) + Playwright **55/55 passed (`1.2m`)**.
+- **Execuções de Encerramento 1 e 2 (`task-800`, com SHA-256 + aba antiga + portabilidade):** `npm run audit` OK + `npm run check-release` OK (`v0.4.0 | 18 CORE_ASSETS com SHA-256 | 3 licenças OFL | 21 arquivos`) + Playwright **59/59 passed** (`1.5m` e `1.3m`).
 - **Inspeção visual realizada:** `icons/icon-maskable-192.png`, `icons/icon-maskable-512.png` (monograma `P` creme centralizado sobre `#8b3a2b` dentro de `56%` diagonal) e `tests/output/pwa-offline.png` (EB Garamond, Lora e Inter carregadas 100% offline).
 
 ## 4. Entregáveis em `docs/`
+
+- [PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md) *(estratégia GitHub Pages, diagnóstico HTTP 403, publicação/reversão `v0.4.0`, portabilidade e checklist Android)*
 
 - [ESCOPO.md](ESCOPO.md)
 - [IMPLEMENTACAO.md](IMPLEMENTACAO.md)
@@ -52,11 +59,13 @@ Foram atendidos os achados **`P06`**, **`P04`**, **`N07`**, **`N08`**, **`N09`**
 
 ## 7. Recomendação sobre Publicação Conjunta (`1A` + `1A-R` + `1C`)
 
-**Recomendação: Favorável à publicação conjunta (`1A + 1A-R + 1C`) APÓS revisão independente e autorização explícita do responsável.**
+O procedimento completo de publicação, diagnóstico de permissões (`HTTP 403`), reversão, portabilidade e checklist manual em Android real está consolidado em [PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md).
+
+**Recomendação: Favorável à publicação conjunta (`1A + 1A-R + 1C` = `v0.4.0`) APÓS regularização do acesso de push (`Digitton`), revisão independente e autorização explícita do responsável.**
 
 **Justificativa:**
 - A `1A`/`1A-R` não podia ser publicada sozinha por causa do bloqueio de `D010` (`P06` no `sw.js` legado, que apagaria caches de outros apps em `digitton.github.io`).
-- A `1C` elimina exatamente esse risco com namespace isolado (`pasargada-app-*`), precache atômico, fontes 100% offline, ícones `maskable` e orientação livre — tornando o conjunto `1A + 1A-R + 1C` um pacote coerente, seguro para os dados dos leitores e seguro para os demais apps da origem compartilhada.
+- A `1C` elimina esse risco com namespace isolado (`pasargada-app-*`), verificação criptográfica SHA-256 de todos os 18 `CORE_ASSETS`, fontes 100% offline com licenças OFL, ícones `maskable`, orientação livre, aviso confiável em abas antigas e workflow seletivo do GitHub Pages excluindo `tests/` e `docs/`.
 
 **Cuidados obrigatórios na transição da produção atual (`f001a93` / `pasargada-v4`):**
 1. **Revisão prévia do repositório público (`D006`):** decidir antes do merge em `main` se `tests/` e `docs/` devem permanecer publicados sob `/pasargada/tests/` e `/pasargada/docs/` no GitHub Pages (não são carregados pela PWA e contêm apenas dados fictícios, mas ficam acessíveis via HTTP).

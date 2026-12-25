@@ -13,6 +13,11 @@ Base: `9da2fd837833ad62785f7adaa2104a0e0cc2d0a3` (encerramento da `1A-R` em `ond
 | `4b5bcaf` | `index.html` | Pré-carregamento das fontes de cartão na inicialização e guarda `document.fonts.check()` para evitar redesenho duplo desnecessário em `openShareModal()` |
 | `c0bc07e` | `index.html` | Evitar que o toast informativo `OFFLINE_READY` sobrescreva um toast de erro ativo (`toast-error`) |
 | `703d704` | `index.html` | Generalizar a guarda para não sobrescrever nenhum toast ativo de ação do usuário com o aviso `OFFLINE_READY` |
+| `5fc54a5` | `tests/` | Testes de aceitação e regressão da `1C` (55 testes) |
+| `3712dc7` | `docs/` | Documentação inicial da `1C` |
+| `2788df2` | `index.html`, `sw.js`, `tests/audit/release-integrity.mjs`, `tests/package.json` | Verificação SHA-256 de todos os `CORE_ASSETS` no `sw.js` (normalização LF para texto), script `release-integrity.mjs` (`--sync`, verificação, `--stage`) e correção de aba antiga aberta desde a 1ª visita (`activeControllerSeen` / `updateActivatedPendingReload`) |
+| `6debbe6` | `.github/workflows/deploy-pages.yml` | Workflow de publicação seletiva no GitHub Pages (apenas `_site/` com runtime + licenças + `.nojekyll`, sem `tests/` e `docs/`) |
+| `7ac8bc3` | `tests/server/serve.mjs`, `tests/e2e/21-release-integridade-portabilidade.spec.js` | Servidor dual (`/` e `/pasargada/`), recálculo dinâmico de hashes e 4 novos testes de integridade SHA-256, aba antiga de 1ª visita, portabilidade e staging |
 
 *(Os commits de testes e documentação finais são registrados em [RELATORIO-FINAL.md](RELATORIO-FINAL.md).)*
 

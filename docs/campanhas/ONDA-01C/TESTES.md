@@ -50,3 +50,20 @@ Em [tests/e2e/06-pwa.spec.js](../../../tests/e2e/06-pwa.spec.js):
    - `05-armazenamento.spec.js:23`: o evento assíncrono `OFFLINE_READY` sobrescreveu o toast de erro ativo (`toast-error`) com *"Aplicativo pronto para uso offline (v0.4.0)"* → corrigido em produção (`c0bc07e`).
 3. **3ª execução intermediária (`task-730`, R1: 54/55, R2: 55/55 — mesmo bug real em toast não-erro):**
    - `10-voz-copia.spec.js:50`: `OFFLINE_READY` sobrescreveu o toast ativo *"Poema copiado"* → guarda generalizada em produção (`703d704`) para não sobrescrever nenhum toast já visível (`els.toast.classList.contains('show')`).
+
+## 5. Encerramento da `1C` — Integridade SHA-256, Aba Antiga de 1ª Visita e Portabilidade (`7ac8bc3`)
+
+Foram preservados os **55 testes existentes** e adicionados **4 novos testes** em [21-release-integridade-portabilidade.spec.js](../../../tests/e2e/21-release-integridade-portabilidade.spec.js):
+
+| # | Teste adicionado | Tag | Execução 1 | Execução 2 |
+|---|---|---|---|---|
+| 56 | SW rejeita combinação de arquivos estruturalmente válidos de versões diferentes (catálogo ou HTML com hash SHA-256 divergente) | `@aceite-P06` | Passou | Passou |
+| 57 | Aba antiga aberta desde a 1ª visita exibe aviso quando outra aba ativa nova versão, preserva nota não salva e atualiza offline ao recarregar | `@aceite-P06` | Passou | Passou |
+| 58 | Portabilidade do aplicativo na raiz da origem (`http://localhost:4174/`) e em subdiretório (`/pasargada/`) | `@aceite-P04 @aceite-N08` | Passou | Passou |
+| 59 | Script `release-integrity.mjs` valida integridade e gera staging apenas com produção e licenças (sem `tests/`, `docs/`, `.github/` ou `README.md`) | `@aceite-N07` | Passou | Passou |
+
+- **Duas execuções consecutivas finais (`task-800`):**
+  - Comando em `tests/`: `npm run audit; npm run check-release; npx playwright test`
+  - **Execução 1:** `npm run audit` OK (`13` embutidos, `320` catálogo, `330` união, `18` autores, `3` sobreposições, `0` recuos) + `npm run check-release` OK (`v0.4.0 | 18 CORE_ASSETS com SHA-256 | 3 licenças OFL | 21 arquivos na allowlist de publicação`) + Playwright **59 passed (`1.5m`)**.
+  - **Execução 2:** `npm run audit` OK (idêntica) + `npm run check-release` OK (idêntica) + Playwright **59 passed (`1.3m`)**.
+- **Verificações manuais pendentes em Android real:** listadas integralmente em [PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md) §6.
