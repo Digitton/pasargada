@@ -9,7 +9,17 @@ const CORE_ASSETS = [
   './poemas.json',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './assets/fonts/eb-garamond-normal-latin.woff2',
+  './assets/fonts/eb-garamond-normal-latin-ext.woff2',
+  './assets/fonts/eb-garamond-italic-latin.woff2',
+  './assets/fonts/eb-garamond-italic-latin-ext.woff2',
+  './assets/fonts/inter-normal-latin.woff2',
+  './assets/fonts/inter-normal-latin-ext.woff2',
+  './assets/fonts/lora-normal-latin.woff2',
+  './assets/fonts/lora-normal-latin-ext.woff2',
+  './assets/fonts/lora-italic-latin.woff2',
+  './assets/fonts/lora-italic-latin-ext.woff2'
 ];
 
 function getScopePath() {
@@ -43,9 +53,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   const scopePath = getScopePath();
   const isInAppScope = url.origin === self.location.origin && url.pathname.startsWith(scopePath);
-  const isGoogleFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 
-  if (!isInAppScope && !isGoogleFont) return;
+  if (!isInAppScope) return;
 
   // Network-first for poemas.json within app scope (replaced by atomic versioned strategy in next step)
   if (isInAppScope && url.pathname.endsWith('/poemas.json')) {
