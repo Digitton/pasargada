@@ -11,12 +11,12 @@
 | B000 | Inventário técnico, baseline, mapa de funcionalidades e riscos | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P01–P14, N01–N13 |
 | B001 | Documentação de visão, arquitetura atual, decisões, backlog e campanhas | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P12 |
 | B002 | Plano de testes de referência e reprodução de achados | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P01–P14, N01–N13 |
-| B010 | Backup/restauração completa, incluindo preferências e poemas pessoais | 01 (1A / 1A-R) | P0 | Em revisão (avaliação documental favorável da 1A/1A-R; sem auditoria independente do código pelo ChatGPT) | P01, N03 (parcial: backup e gestão concluídos na 1A/1A-R; sombreamento fica na 1B) |
-| B011 | Validação de armazenamento, erros visíveis e integridade de dados | 01 (1A / 1A-R) | P0 | Em revisão (avaliação documental favorável da 1A/1A-R; sem auditoria independente do código pelo ChatGPT) | P05, N02 (1B) |
+| B010 | Backup/restauração completa, incluindo preferências e poemas pessoais | 01 (1A / 1A-R) | P0 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P01, N03 (parcial: backup e gestão concluídos na 1A/1A-R; sombreamento fica na 1B) |
+| B011 | Validação de armazenamento, erros visíveis e integridade de dados | 01 (1A / 1A-R) | P0 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P05, N02 (1B) |
 | B012 | IDs estáveis, compatibilidade e migração de favoritos/notas/grifos | 01 (1B) | P0 | Planejado | P03, N04 |
 | B013 | Fonte única do catálogo, atualização de registros e reconciliação dos embutidos | 01 (1B) | P0 | Planejado | P02, N03, N11 |
-| B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Em revisão (avaliação documental favorável da 1C; sem auditoria independente do código pelo ChatGPT) | P04 |
-| B015 | Service Worker, isolamento de cache e atualização consistente | 01 (1C) | P0 | Em revisão (avaliação documental favorável da 1C; sem auditoria independente do código pelo ChatGPT) | P06, N07, N09, N10, N02 (1B) |
+| B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P04 |
+| B015 | Service Worker, isolamento de cache e atualização consistente | 01 (1C) | P0 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P06, N07, N09, N10, N02 (1B) |
 | B016 | Acessibilidade crítica (teclado/foco/contraste) e correções de navegação urgentes | 01 (1D) | P1 | Planejado | P08, N13 |
 | B020 | Separar CSS e JS em módulos sem regressões | 02 | P1 | Planejado | — |
 | B021 | Testes automatizados e integração contínua adequada à base simples | 02 | P1 | Planejado | N06, N12 |
@@ -59,7 +59,7 @@ Todos os novos achados `N01–N13` identificados na Onda 00 puderam ser vinculad
 - A sequência da Onda 01 é **`1A → 1C → 1B → 1D`**, com antecipação obrigatória da correção isolada do isolamento de caches (`P06`) antes da próxima publicação em produção.
 - `N08` (revisão de `orientation` e ícones `maskable` em `manifest.json`, originalmente em `B072`/`B045`) foi implementado na **1C** (em revisão).
 - `N07` (coerência de versionamento entre `index.html`, `sw.js`, modal de dados, backups e `README.md`) foi implementado na **1C** (`v0.4.0`; esquema de catálogo e validador seguem na Onda 02 em `B022`).
-- `B014` (`P04`) e `B015` (`P06`, `N07`, `N09`, `N10`) receberam avaliação documental favorável na **1C** (com verificação SHA-256 de release, correção da aba antiga desde a 1ª visita e preparação de publicação `v0.4.0` em [PUBLICACAO-E-OPERACAO.md](PUBLICACAO-E-OPERACAO.md)); permanecem *"Em revisão"* com ressalva explícita de ausência de auditoria independente do código pelo ChatGPT.
+- `B010`, `B011` (`1A`/`1A-R`), `B014` e `B015` (`1C`, incluindo `N07`, `N08`, `N09`, `N10`) foram **publicados conjuntamente na versão `0.4.0`** (merge `7b403a0e93c9fd5b9d59d9fd1f0ce9e7357c72e4`, workflow [`51812871013`](https://github.com/Digitton/pasargada/actions/runs/51812871013)) em `https://digitton.github.io/pasargada/`, mantendo a ressalva explícita de ausência de auditoria independente do código pelo ChatGPT e validação manual pendente em Android real.
 - `N13` (contraste nos três temas) permanece na **1D** (`B016`).
 - `P10` será coordenado com a migração textual da **1B** e a curadoria da **Onda 03** (`B032`).
 - `P14` (retomar última leitura) permanece na **Onda 04** (`B042`).

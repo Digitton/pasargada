@@ -74,3 +74,21 @@ O procedimento completo de publicação, diagnóstico de permissões (`HTTP 403`
 4. **Testar em dispositivo Android real** logo após publicar em staging/produção (instalação PWA, ícone maskable em launcher, rotação horizontal e reabertura em modo avião).
 5. **Confirmar permissão de push:** no episódio da Onda 00-R, o push para `Digitton/pasargada.git` retornou HTTP 403 (`geapaufmt`); verificar credenciais/permissões antes da publicação.
 6. **Não republicar sem incrementar `CACHE_VERSION` em `sw.js`** em lançamentos futuros.
+
+## 8. Registro de Publicação Efetiva — `v0.4.0`
+
+- **Data:** `2026-12-25`
+- **URL oficial:** `https://digitton.github.io/pasargada/`
+- **Merge em `main`:** `7b403a0e93c9fd5b9d59d9fd1f0ce9e7357c72e4` (`--no-ff`, sem force push)
+- **Workflow GitHub Actions:** [`51812871013`](https://github.com/Digitton/pasargada/actions/runs/51812871013) (`conclusion: success`, 15s)
+- **Pré-integração (`task-847`):** `npm run audit` OK + `npm run check-release` OK + Playwright **59/59 passed (`1.5m`)**
+- **Verificações ao vivo (8/8 OK, `errors: []`):**
+  1. Versão `0.4.0` confirmada (`<meta>`, rodapé e backup exportado `v2`).
+  2. Integridade SHA-256 de **18/18** `CORE_ASSETS` e **3/3** licenças `SIL OFL 1.1` (`200 OK`).
+  3. SW ativo controlando `/pasargada/` (`pasargada-app-0.4.0-1`, `18/18` recursos, `#offline-status` OK).
+  4. Fontes locais (`EB Garamond`, `Inter`, `Lora`) carregadas com `0` requisições a Google Fonts.
+  5. **330 poemas** e **18 autores** carregados.
+  6. Offline (`?utm_source=verificacao`): 330 poemas, 3 fontes locais e cartão PNG `1080×1080` (`141.758` chars base64).
+  7. Transição legada: 8 chaves `localStorage` preservadas, `outro-app-verificacao-prod` intacto e `pasargada-v4` removido.
+  8. Caminhos excluídos (`tests/package.json`, `docs/BACKLOG.md`, `README.md`, `.github/workflows/deploy-pages.yml`): todos **`404`**.
+- **Ressalva:** ação de aviso informativo no runner do GitHub Actions sobre deprecação futura de Node 20 nas actions `@v4`/`@v5` (não bloqueante; atualizável na Onda 02). Validação manual em celular Android real continua pendente ([PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md) §6).
