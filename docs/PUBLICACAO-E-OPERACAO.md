@@ -59,7 +59,9 @@ Para impedir a publicação de recursos alterados reutilizando o mesmo `CACHE_VE
   - **Permite (exit 0):** mudanças em `CORE_ASSETS` acompanhadas de novo `CACHE_VERSION` e `npm run sync-release`.
   - **Garantia de somente leitura:** a verificação (`check-release`) **nunca** modifica `sw.js` nem recalcula hashes no disco.
 
-> **Proteção adicional em runtime (`sw.js`):** a instalação valida estrutura e SHA-256 de todos os 18 recursos **em memória** antes de abrir ou escrever no `Cache Storage`. Mesmo que uma instalação reutilize indevidamente o `CACHE_NAME` ativo, uma falha de rede/HTTP ou divergência de hash não sobrescreve nem apaga o cache já existente.
+> **Proteção adicional em runtime (`sw.js`):** a instalação executa duas garantias antes da Fase 2 de escrita:
+> 1. **Pré-validação integral em memória (Fase 1):** baixa e valida estrutura + SHA-256 de todos os 18 `CORE_ASSETS` antes de abrir ou alterar o `Cache Storage`.
+> 2. **Guarda de integridade pré-escrita (`cacheExistedBefore`):** se `CACHE_NAME` já existir, compara o conteúdo/SHA-256 de cada entrada existente com o recurso validado **antes** de executar qualquer `cache.put()`. Conteúdo divergente bloqueia imediatamente a escrita (sem sobrescrever e sem apagar o cache ativo), impedindo corrupção parcial mesmo diante de falha intermediária em `cache.put()`. Em republicação idêntica (18/18 conteúdos já coincidentes), a instalação conclui sem gravar nada. Atualizações legítimas usam um novo `CACHE_NAME` e nunca afetam caches de outros aplicativos.
 
 ## 4. Procedimento para Publicar uma Nova Versão (ex.: futura `v0.4.1`)
 
@@ -87,14 +89,38 @@ Para impedir a publicação de recursos alterados reutilizando o mesmo `CACHE_VE
    - Confirmar licenças `OFL-*.txt` acessíveis (`200 OK`) e `tests/`/`docs/`/`README.md`/`_published-sw.js` retornando `404`.
    - Executar o checklist manual em Android real (seção 7).
 
-## 5. Procedimento de Reversão Segura (`D020`)
+## 5. Procedimento de Reversão Segura (`D020` / `1C-R`)
 
 > [!CAUTION]
-> **Nunca restaure o Service Worker legado (`pasargada-v4` / pré-`P06`)!** Ele excluía indiscriminadamente todos os caches de outros aplicativos na origem compartilhada `digitton.github.io`. Toda reversão deve preservar o isolamento de namespace (`pasargada-app-*`) da correção `P06`.
+> **Nunca restaure o Service Worker legado (`pasargada-v4` / pré-`P06`)!** Ele excluía indiscriminadamente todos os caches de outros aplicativos na origem compartilhada `digitton.github.io`. Toda reversão deve preservar:
+> - o isolamento de namespace (`pasargada-app-*`, `P06`);
+> - o workflow de publicação seletiva (`.github/workflows/deploy-pages.yml` + `tests/audit/release-integrity.mjs`);
+> - as proteções da `1C-R` (comparação somente leitura contra a última publicação com sucesso e bloqueio de sobrescrita sobre cache ativo divergente no `sw.js`).
 
 Se um defeito crítico for identificado após a publicação:
 
-1. **Identificar o commit a reverter** e executar `git revert <sha>` (preferível a `push --force`, preservando histórico). Se a reversão atingir `sw.js`, **mantenha obrigatoriamente** o namespace `pasargada-app-*`, `LEGACY_CACHE_NAMES`, o filtro `isOwnedCacheKey()` e a pré-validação em memória antes de tocar no cache ativo.
+1. **Identificar se o commit a reverter é comum ou de merge (`--no-ff`):**
+   - **Commit comum (um único parent):**
+     ```powershell
+     git revert <sha>
+     ```
+   - **Commit de merge (criado pelo procedimento oficial `git merge --no-ff`):** exige `-m <numero-do-parent>`. Antes de executar, **inspecione sempre os parents** para identificar o parent principal da linha de `main`:
+     ```powershell
+     git show --no-patch --format="Commit: %H%nParents: %P%nAssunto: %s" <merge-sha>
+     git log --merges --first-parent -n 5 --format="%h | parents=%P | %s"
+     ```
+     - O **1º parent (`-m 1`)** é o commit anterior na linha principal de `main` (normalmente o estado estável para o qual se deseja retornar).
+     - O **2º parent (`-m 2`)** é a ponta da branch que foi integrada.
+     - Confirme o conteúdo de cada SHA antes de reverter:
+       ```powershell
+       git log -n 1 --oneline <parent-1-sha>
+       git log -n 1 --oneline <parent-2-sha>
+       ```
+     - Somente após confirmar qual parent representa a linha principal de `main`, execute:
+       ```powershell
+       git revert -m 1 <merge-sha>
+       ```
+   - **Preservação obrigatória após o `git revert`:** se o revert atingir `sw.js`, `.github/workflows/deploy-pages.yml` ou `tests/audit/release-integrity.mjs`, restaure/mantenha integralmente o namespace `pasargada-app-*`, `LEGACY_CACHE_NAMES`, `isOwnedCacheKey()`, a pré-validação em memória, o bloqueio de escrita sobre cache ativo divergente (`1C-R`), a publicação seletiva `_site/` e a verificação contra a última publicação com sucesso.
 2. **Incrementar `CACHE_VERSION` em `sw.js`** (ex.: `0.4.1-1` → `0.4.1-2`), garantindo que os clientes já atualizados recebam a versão revertida como uma nova atualização atômica.
 3. **Recalcular hashes e validar contra a publicação ativa:**
    ```powershell

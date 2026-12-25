@@ -63,15 +63,22 @@ O novo spec [22-mobile-catalogo-responsividade.spec.js](../../../tests/e2e/22-mo
 
 ## Parte 2 — `1C-R`: Proteção do cache ativo e da verificação de release (`B015`)
 
-### 2.1 Proteção do cache ativo em `sw.js` (commit `5694777`)
+### 2.1 Proteção do cache ativo em `sw.js` (commits `5694777` e `24be1b2`)
 
 Antes, `precacheVersionAtomically()` abria `CACHE_NAME` imediatamente, gravava cada arquivo no loop e chamava `caches.delete(CACHE_NAME)` no `catch`. Se uma instalação reutilizasse o mesmo `CACHE_NAME` ativo e falhasse ao baixar `poemas.json`, o cache em uso era apagado.
 
-**Correção aplicada:**
-1. **`precacheVersionAtomically()` em duas fases:**
-   - **Fase 1 (em memória):** baixa todos os 18 `CORE_ASSETS` (`cache: 'reload'`), valida estrutura (HTML com `APP_VERSION`, `poemas.json`, `manifest.json`) e verifica SHA-256 **antes** de abrir ou alterar o `Cache Storage`.
-   - **Fase 2 (gravação):** grava somente após 18/18 aprovados e **nunca** chama `caches.delete(CACHE_NAME)` se `cacheExistedBefore === true`.
-2. Isolamento de namespace (`pasargada-app-*`) e preservação de caches de outros aplicativos mantidos integralmente.
+Na revisão de encerramento da candidata `v0.4.1`, um novo teste de regressão com falha artificial na 3ª chamada de `cache.put()` (após a Fase 1 passar 100% com conteúdo diferente `index-b` + `catalog-marker` e mesmo `CACHE_NAME`) **reproduziu sobrescrita parcial real** no commit `5694777`:
+
+- **Recursos corrompidos na reprodução antes da correção:** `http://localhost:4173/pasargada/` e `http://localhost:4173/pasargada/index.html` (enquanto `poemas.json` e os outros 15 recursos permaneceram na versão anterior).
+- **Republicação idêntica antes da correção:** também falhava ao passar por `cache.put()` desnecessariamente.
+
+**Correção final aplicada (`24be1b2`):**
+1. **Fase 1 (em memória):** baixa todos os 18 `CORE_ASSETS` (`cache: 'reload'`), valida estrutura (HTML com `APP_VERSION`, `poemas.json`, `manifest.json`) e verifica SHA-256 **antes** de abrir ou alterar o `Cache Storage`.
+2. **Guarda de integridade pré-escrita (`cacheExistedBefore === true`):** lê cada entrada existente no `CACHE_NAME` e compara conteúdo/SHA-256 (com fallback byte a byte caso `crypto.subtle` não exista) **antes** de qualquer `cache.put()`.
+   - Conteúdo divergente **bloqueia imediatamente a escrita** e lança erro explícito — preservando todos os 18 recursos anteriores bit a bit e nunca chamando `caches.delete(CACHE_NAME)`.
+   - Republicação idêntica (18/18 conteúdos já coincidentes) conclui sem gravar nada.
+3. **Fase 2:** grava apenas em cache novo (`cacheExistedBefore === false`) ou entradas ausentes compatíveis.
+4. Isolamento de namespace (`pasargada-app-*`) e preservação de caches de outros aplicativos mantidos integralmente.
 
 ### 2.2 Comparação com a última publicação em `release-integrity.mjs` e CI
 
@@ -84,11 +91,29 @@ Antes, `precacheVersionAtomically()` abria `CACHE_NAME` imediatamente, gravava c
 
 ### 2.3 Guia de operação atualizado e candidata `v0.4.1`
 
-- [docs/PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md) atualizado com: resolução do erro `HTTP 403` (`Digitton` + `gh auth setup-git`), reversão segura (`D020`, nunca restaurar `sw.js` legado), obtenção da referência publicada em CI e localmente, e checklist Android incluindo `1C-M`.
+- [docs/PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md) atualizado com:
+  - resolução do erro `HTTP 403` (`Digitton` + `gh auth setup-git`);
+  - diferença entre `git revert <sha>` (commit comum) e `git revert -m 1 <merge-sha>` (merge `--no-ff`), com comandos de inspeção prévia do parent principal;
+  - preservação obrigatória de `P06`, do workflow de publicação seletiva e de todas as proteções da `1C-R` durante qualquer reversão (`D020`);
+  - descrição atualizada da guarda pré-escrita da Fase 2 do `sw.js`;
+  - obtenção da referência publicada em CI e localmente, e checklist Android incluindo `1C-M`.
 - Versão candidata preparada localmente: **`APP_VERSION = '0.4.1'`**, **`CACHE_VERSION = '0.4.1-1'`** (`pasargada-app-0.4.1-1`), com 18 hashes SHA-256 sincronizados e referências atualizadas em `index.html`, `sw.js`, `README.md` e testes (`06`, `11`, `19`, `20`, `21`).
-- Novo spec [23-protecao-atualizacao-release.spec.js](../../../tests/e2e/23-protecao-atualizacao-release.spec.js): **`3/3` aprovações**, cobrindo falha em `poemas.json` com reutilização de `CACHE_NAME` (preservando os 18 recursos ativos e caches alheios), atualização válida para `0.4.1-2` e os 3 cenários de `release-integrity.mjs` sem mutação de `sw.js`.
+- Novo spec [23-protecao-atualizacao-release.spec.js](../../../tests/e2e/23-protecao-atualizacao-release.spec.js): **`5/5` aprovações**, cobrindo:
+  1. falha HTTP 500 em `poemas.json` com reutilização de `CACHE_NAME` (preserva os 18 recursos ativos e caches alheios);
+  2. atualização válida para `0.4.1-2` preservando caches alheios;
+  3. 3 cenários de `release-integrity.mjs` (bloqueio, idêntico e `0.4.0-1 -> 0.4.1-1`) sem mutação de `sw.js`;
+  4. **falha intermediária em `cache.put()` na Fase 2** com reutilização de `CACHE_NAME` e conteúdo divergente (snapshot exato `byteLength` + `SHA-256` dos 18 recursos idêntico antes e depois, cache alheio intacto);
+  5. **republicação idêntica** com mesmo `CACHE_NAME` e bloqueio de `cache.put()` (conclui com `waiting: true` sem sobrescrever entradas).
 
-### 2.4 Limitações remanescentes
+### 2.4 Validações finais consolidadas da candidata `v0.4.1`
+
+- **`npm run audit`:** OK (`320` em `poemas.json`, `13` embutidos, `3` sobreposições, `330` poemas, `18` autores, `0` IDs duplicados).
+- **`npm run check-release`:** OK (`v0.4.1`, cache `0.4.1-1`, 18/18 SHA-256, comparação contra `https://digitton.github.io/pasargada/sw.js`: `2 alteração(ões) em CORE_ASSETS com novo CACHE_VERSION (0.4.0-1 -> 0.4.1-1)`).
+- **Empacotamento seletivo (`--stage ../_stage_verify_tmp --require-published-baseline`):** OK — `22` arquivos (`21` da allowlist + `.nojekyll`), sem `tests/`, `docs/`, `.github/`, `README.md` ou `_published-sw.js`.
+- **Suíte Playwright completa (2 execuções consecutivas):** **`74/74` aprovações** na Execução 1 (`RUN1_EXIT=0`) e **`74/74` aprovações** na Execução 2 (`RUN2_EXIT=0`), incluindo `10/10` em `22-mobile-catalogo-responsividade.spec.js` (`1C-M`) e `5/5` em `23-protecao-atualizacao-release.spec.js` (`1C-R`).
+- **Integridade de dados e ausência de alterações editoriais:** `git diff main -- poemas.json` vazio; `git diff main -- index.html` restrito ao CSS mínimo `1C-M` e às 3 ocorrências de versão `0.4.0 -> 0.4.1`; nenhuma alteração em `BUILTIN_POEMS`, IDs ou chaves de `localStorage`.
+
+### 2.5 Limitações remanescentes
 
 - Em memória na Fase 1 do `sw.js`, os 18 recursos somam `~1,3 MiB` — valor pequeno para o acervo atual, mas que deverá ser reavaliado caso o catálogo ou os ativos cresçam significativamente (Onda 07 / `B070`).
 - Em ambiente local sem internet, `npm run check-release` emite `[AVISO]` e executa apenas a validação interna; para bloqueio estrito offline, informar `--baseline-sw <arquivo>` ou `--baseline-git-ref <sha>`.

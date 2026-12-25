@@ -21,7 +21,7 @@ A comparação direta entre o código vigente (`index.html` + `poemas.json`) e o
 
 ---
 
-## 1. Identidade (`B012` / `P03` / `N04`)
+## 1B.1 — Identificadores Permanentes e Compatibilidade (`B012` / `P03` / `N04`)
 
 Atualmente, os IDs dos poemas são recalculados dinamicamente por `slugify(autor) + '-' + slugify(titulo)` em tempo de execução. Qualquer correção editorial futura no título (ex.: *Amor he hum fogo* → *Amor é fogo*) ou no nome do autor/heterônimo quebraria silenciosamente favoritos, grifos e anotações.
 
@@ -54,7 +54,7 @@ Atualmente, os IDs dos poemas são recalculados dinamicamente por `slugify(autor
 
 ---
 
-## 2. Curadoria (`B013` / `P02` / `N11` / `D012`)
+## 1B.2 — Reconciliação Editorial e Biográfica (`B013` / `P02` / `N11` / `D012`)
 
 > **Diretriz obrigatória (`D012`):** nenhum texto, metadado ou biografia foi alterado nesta etapa e nenhuma edição foi escolhida automaticamente. As tabelas abaixo registram o estado real da base e as decisões que dependem de Luis.
 
@@ -131,46 +131,17 @@ Durante a conferência do catálogo (`poemas.json` + HTML) foram identificados c
 
 ---
 
-## 3. Dados do Leitor e Reancoragem de Grifos (`B012` / `P03`)
-
-Antes de trocar a fonte do catálogo na `1B`, o aplicativo precisa garantir compatibilidade plena com:
-- As 8 chaves legadas vigentes no `localStorage`;
-- `pasargada_migration_meta_v1` (já preservado pela `1A-R` com `titulo`, `autor`, `id_legado`, `texto_verso`, `versao_texto`);
-- Backups **`v1`** (legados, inclusive sem seções opcionais) e backups **`v2`** (produzidos na `v0.4.0` e `v0.4.1`).
-
-### 3.1 Preservação obrigatória mesmo com ID inalterado
-
-Mesmo quando o `"id"` de um poema permanecer idêntico (ex.: `goncalves-dias-cancao-do-exilio`, `machado-de-assis-a-carolina`, `cruz-e-sousa-acrobata-da-dor`), uma mudança editorial no texto, na grafia ou na divisão estrófica altera índices e strings de versos. Por isso, todo registro de grifo deve preservar:
-- `id_poema` (estável);
-- `indice_linha_original` (`lineIndex`);
-- `texto_verso` (conteúdo exato no momento em que o leitor grifou);
-- `versao_texto` (identificador/hash curto da versão textual sobre a qual o grifo foi criado);
-- `contexto_anterior` / `contexto_posterior` (trecho curto opcional dos versos vizinhos, usado para desambiguar repetições).
-
-### 3.2 Matriz determinística de reconciliação de grifos
-
-| Cenário | Critério de detecção | Ação permitida | Estado do grifo |
-|---|---|---|---|
-| **Verso idêntico no mesmo índice** | Texto normalizado igual no mesmo `lineIndex` | Mantém vínculo direto | `ancorado` |
-| **1. Verso inserido** (ou estrofe adicionada/separada) | `lineIndex` antigo contém outro texto, mas o `texto_verso` original aparece **exatamente uma vez** no poema novo | Atualiza o ponteiro visual para o novo índice preservando `texto_verso` e `versao_texto` originais | `reancorado` (informativo, reversível) |
-| **2. Verso repetido** (ex.: refrões de *Canção do Exílio*) | `texto_verso` aparece **2 ou mais vezes** no poema novo | Compara vizinhos (`contexto_anterior` / `contexto_posterior`) e proximidade do índice. Só reancora se **exatamente um** candidato vencer de forma inequívoca; se empatar ou faltar contexto, **não adivinha** | `reancorado` (único) ou `pendente_revisao` (ambíguo) |
-| **3. Verso dividido** (1 verso virou 2, ou 2 viraram 1) | `texto_verso` completo ausente, mas há sobreposição parcial (substring / alta similaridade) | **Não reassociar silenciosamente** a apenas metade do verso. Preservar `texto_verso` integral original e exibir alerta discreto para o leitor confirmar ou regrifar | `pendente_revisao` |
-| **4. Verso removido** | `texto_verso` ausente e sem correspondência confiável | **Nunca apagar.** Manter o grifo listado na aba *Salvos* / seção de grifos do poema com o texto original salvo e rótulo *"Verso alterado ou removido na nova edição"* | `orfao_de_verso` |
-| **Regra geral de ambiguidade** | Qualquer dúvida entre ≥2 candidatos ou confiança baixa | **Preservar para revisão do leitor** — nunca mover silenciosamente um grifo para outro verso | `pendente_revisao` |
-
----
-
-## 4. Transição Segura, Ordem de Execução e Testes (`B012` + `B013`)
+## 1B.3 — Consolidação da Fonte Única do Catálogo e Transição Segura (`B012` + `B013`)
 
 A transição deve seguir ordem estrita em que **compatibilidade, migração e recuperação estejam 100% testadas antes de remover `BUILTIN_POEMS` do `index.html`**:
 
-1. **Fase 1 — Aprovação editorial (Luis):** decidir `E-01` a `E-07` (§2.5) e registrar em `DECISOES.md`.
+1. **Fase 1 — Aprovação editorial (Luis):** decidir `E-01` a `E-07` (§1B.2) e registrar em `DECISOES.md`.
 2. **Fase 2 — Consolidação de `poemas.json` com `"id"` explícito:**
    - Adicionar `"id"` explícito em todos os registros (Opção A) e `versao_texto` (ex.: hash curto do texto normalizado ou identificador de edição).
    - Incorporar as 10 obras exclusivas do HTML (incluindo Mário de Andrade e Oswald de Andrade), consolidar as 3 sobreposições e as 11 biografias conforme decisões de Luis.
    - Validar em script de auditoria: **330 poemas e 18 autores** (ou 329 se Luis aprovar a fusão `E-06`), 0 IDs duplicados, 0 campos obrigatórios ausentes.
 3. **Fase 3 — Compatibilidade de leitura, reancoragem e separação de poemas pessoais:**
-   - Adaptar `index.html` para ler `p.id` explícito (fallback `slugify` apenas para pessoais legados), aplicar namespace `pessoal-...` em novas importações, impedir sombreamento de oficiais por pessoais e implementar o motor de reconciliação da §3.2 (mantendo `BUILTIN_POEMS` temporariamente como referência/verificação de transição até a Fase 4 passar).
+   - Adaptar `index.html` para ler `p.id` explícito (fallback `slugify` apenas para pessoais legados), aplicar namespace `pessoal-...` em novas importações, impedir sombreamento de oficiais por pessoais e implementar o motor de reconciliação da seção `1B.4` (mantendo `BUILTIN_POEMS` temporariamente como referência/verificação de transição até a Fase 4 passar).
 4. **Fase 4 — Bateria obrigatória de testes antes da remoção de `BUILTIN_POEMS`:**
    - **Migração repetível (idempotente):** rodar a migração/reconciliação duas vezes seguidas produz exatamente o mesmo estado sem duplicar favoritos, grifos, metadados ou poemas.
    - **Migração reversível:** backup exportado antes da `1B` restaura integralmente após a `1B`, e dados após a `1B` preservam `id_legado`, `texto_verso` e `versao_texto`.
@@ -183,6 +154,46 @@ A transição deve seguir ordem estrita em que **compatibilidade, migração e r
    - Somente após a Fase 4 ficar 100% verde, remover `BUILTIN_POEMS` do `index.html` e garantir que a carga inicial e offline usem exclusivamente `poemas.json` (com cache versionado em `sw.js` e `CACHE_VERSION` incrementado).
    - Inverter os testes de caracterização `@achado-P02`, `@achado-P03`, `@achado-N03` e `@achado-N04` para `@aceite-*` conforme [D008](../../DECISOES.md) e [D013](../../DECISOES.md).
 
-### 4.1 Sequência da Onda 01 após a `1B`
+---
+
+## 1B.4 — Migração e Preservação dos Dados Pessoais (`B012` / `P03`)
+
+Antes de trocar a fonte do catálogo na `1B`, o aplicativo precisa garantir compatibilidade plena com:
+- As 8 chaves legadas vigentes no `localStorage`;
+- `pasargada_migration_meta_v1` (já preservado pela `1A-R` com `titulo`, `autor`, `id_legado`, `texto_verso`, `versao_texto`);
+- Backups **`v1`** (legados, inclusive sem seções opcionais) e backups **`v2`** (produzidos na `v0.4.0` e `v0.4.1`).
+
+### Preservação obrigatória mesmo com ID inalterado
+
+Mesmo quando o `"id"` de um poema permanecer idêntico (ex.: `goncalves-dias-cancao-do-exilio`, `machado-de-assis-a-carolina`, `cruz-e-sousa-acrobata-da-dor`), uma mudança editorial no texto, na grafia ou na divisão estrófica altera índices e strings de versos. Por isso, todo registro de grifo deve preservar:
+- `id_poema` (estável);
+- `indice_linha_original` (`lineIndex`);
+- `texto_verso` (conteúdo exato no momento em que o leitor grifou);
+- `versao_texto` (identificador/hash curto da versão textual sobre a qual o grifo foi criado);
+- `contexto_anterior` / `contexto_posterior` (trecho curto opcional dos versos vizinhos, usado para desambiguar repetições).
+
+### Matriz determinística de reconciliação de grifos
+
+| Cenário | Critério de detecção | Ação permitida | Estado do grifo |
+|---|---|---|---|
+| **Verso idêntico no mesmo índice** | Texto normalizado igual no mesmo `lineIndex` | Mantém vínculo direto | `ancorado` |
+| **1. Verso inserido** (ou estrofe adicionada/separada) | `lineIndex` antigo contém outro texto, mas o `texto_verso` original aparece **exatamente uma vez** no poema novo | Atualiza o ponteiro visual para o novo índice preservando `texto_verso` e `versao_texto` originais | `reancorado` (informativo, reversível) |
+| **2. Verso repetido** (ex.: refrões de *Canção do Exílio*) | `texto_verso` aparece **2 ou mais vezes** no poema novo | Compara vizinhos (`contexto_anterior` / `contexto_posterior`) e proximidade do índice. Só reancora se **exatamente um** candidato vencer de forma inequívoca; se empatar ou faltar contexto, **não adivinha** | `reancorado` (único) ou `pendente_revisao` (ambíguo) |
+| **3. Verso dividido** (1 verso virou 2, ou 2 viraram 1) | `texto_verso` completo ausente, mas há sobreposição parcial (substring / alta similaridade) | **Não reassociar silenciosamente** a apenas metade do verso. Preservar `texto_verso` integral original e exibir alerta discreto para o leitor confirmar ou regrifar | `pendente_revisao` |
+| **4. Verso removido** | `texto_verso` ausente e sem correspondência confiável | **Nunca apagar.** Manter o grifo listado na aba *Salvos* / seção de grifos do poema com o texto original salvo e rótulo *"Verso alterado ou removido na nova edição"* | `orfao_de_verso` |
+| **Regra geral de ambiguidade** | Qualquer dúvida entre ≥2 candidatos ou confiança baixa | **Preservar para revisão do leitor** — nunca mover silenciosamente um grifo para outro verso | `pendente_revisao` |
+
+---
+
+## Riscos, Dependências e Critérios de Aceite da `1B`
+
+| Subfrente | Dependências | Principais riscos | Critérios de aceite |
+|---|---|---|---|
+| **1B.1 — Identificadores permanentes** | Decisão `E-07` (Opção A) e `E-06` (eventual alias de Camões) | Colisão com poemas pessoais legados; quebra de IDs em downgrade | Todos os registros oficiais em `poemas.json` com `"id"` explícito e único; zero sombreamento de oficial por pessoal (`N03`); órfãos preservados e visíveis; backups `v1`/`v2` compatíveis |
+| **1B.2 — Reconciliação editorial e biográfica** | Decisões `E-01` a `E-06` por Luis e checagem de fonte primária em *A Carolina* (`1901` vs. `1906`) | Escolha arbitrária de edição; perda de estrofes ou propagação de OCR (`"gavrochc"`) | 10 obras exclusivas do HTML preservadas (incluindo Mário e Oswald), 3 sobreposições e 11 biografias reconciliadas com fonte documentada; zero alterações não autorizadas |
+| **1B.3 — Consolidação da fonte única** | Conclusão de `1B.1`, `1B.2` e aprovação da bateria `1B.4` | Remoção prematura de `BUILTIN_POEMS` deixando o app sem catálogo em falha de rede/cache | `poemas.json` único e validado (**330 poemas / 18 autores**, ou 329 se `E-06` fundir), abertura 100% offline, tratamento seguro de catálogo indisponível e `CACHE_VERSION` + SHA-256 atualizados |
+| **1B.4 — Migração e preservação de dados pessoais** | `1B.1` e `pasargada_migration_meta_v1` (`1A-R`) | Deslocamento/perda silenciosa de grifos mesmo com ID inalterado; perda de dados em migração repetida | Migração idempotente e reversível; preservação de `texto_verso`, `versao_texto` e âncora; cobertura testada para verso inserido, repetido, dividido, removido e ambíguo (ambíguo sempre preservado para revisão); `@achado-P02`, `@achado-P03`, `@achado-N03` e `@achado-N04` invertidos para `@aceite-*` |
+
+### 4.2 Sequência da Onda 01 após a `1B`
 
 Conforme [D009](../../DECISOES.md) e [D011](../../DECISOES.md), a **`1D` (`B016` — acessibilidade crítica, teclado/foco e contraste `N13` nos três temas `sepia`, `claro` e `escuro`)** permanece como próxima etapa após o aceite da `1B`.
