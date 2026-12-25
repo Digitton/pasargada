@@ -5815,7 +5815,10 @@
         }
         if (state.offlineReady && !hadControllerAtBoot && !offlineToastShown) {
           offlineToastShown = true;
-          showToast(`Aplicativo pronto para uso offline (v${payload.appVersion || APP_VERSION})`);
+          const showingErrorToast = els.toast && els.toast.classList.contains('show') && els.toast.classList.contains('toast-error');
+          if (!showingErrorToast) {
+            showToast(`Aplicativo pronto para uso offline (v${payload.appVersion || APP_VERSION})`);
+          }
         }
       }
 
