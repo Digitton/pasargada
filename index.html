@@ -1577,6 +1577,7 @@
           <button type="button" id="btn-download-corrupt-journal" class="icon-btn is-hidden">Baixar registro bruto</button>
           <button type="button" id="btn-download-quarantine" class="icon-btn is-hidden">Baixar dados ilegíveis</button>
           <button type="button" id="btn-retry-journal-cleanup" class="icon-btn is-hidden">Finalizar limpeza do registro</button>
+          <button type="button" id="btn-dismiss-ambiguous-journal" class="icon-btn is-hidden">Descartar registro pendente</button>
         </div>
       </div>
 
@@ -2312,6 +2313,9 @@
         if (isLockedByOtherTab()) {
           return { ok: false, reason: 'locked', error: 'Restauração em andamento em outra aba' };
         }
+        if (state.journalCleanupFailed && state.journalCleanupJournal) {
+          finalizeJournalCleanup(state.journalCleanupJournal);
+        }
         const health = storageHealth.keys[key];
         if (health && (health.status === 'corrupt' || health.status === 'invalid') && !health.quarantined) {
           const qRes = quarantineRaw(key, health.raw, health.error || health.status);
@@ -2398,6 +2402,7 @@
         migrationMeta: { esquema_ids: 'slug(autor)-slug(titulo)', poemas: createNullMap(), grifos: [] },
         unsavedNotes: new Set(),
         pendingRecoveryJournal: null,
+        ambiguousJournal: null,
         corruptJournalRaw: null,
         journalCleanupFailed: false,
         journalCleanupJournal: null,
@@ -2608,8 +2613,39 @@
         }, delay);
       }
 
+      function inspectPendingJournalState(j) {
+        if (!j || !isPlainObject(j.alvo)) return 'interrupted';
+        const targetKeys = Object.keys(j.alvo);
+        if (targetKeys.length === 0) return 'interrupted';
+        let allMatchTarget = true;
+        let anyDiverged = false;
+        for (let i = 0; i < targetKeys.length; i++) {
+          const k = targetKeys[i];
+          let cur;
+          try {
+            cur = window.localStorage.getItem(k);
+          } catch (err) {
+            return 'diverged';
+          }
+          const targetVal = j.alvo[k];
+          const snapVal = (isPlainObject(j.snapshot) && Object.prototype.hasOwnProperty.call(j.snapshot, k))
+            ? j.snapshot[k]
+            : null;
+          if (cur !== targetVal) {
+            allMatchTarget = false;
+            if (cur !== snapVal) {
+              anyDiverged = true;
+            }
+          }
+        }
+        if (allMatchTarget) return 'completed';
+        if (anyDiverged) return 'diverged';
+        return 'interrupted';
+      }
+
       function recoverInterruptedRestore() {
         state.pendingRecoveryJournal = null;
+        state.ambiguousJournal = null;
         state.corruptJournalRaw = null;
         state.otherTabLock = false;
         let raw = null;
@@ -2658,6 +2694,18 @@
         if (lockInfo.status === 'active-other') {
           state.otherTabLock = true;
           scheduleRecoveryRecheck(lockInfo.age);
+          return;
+        }
+        const jState = inspectPendingJournalState(j);
+        if (jState === 'completed') {
+          const cleanup = finalizeJournalCleanup(j);
+          state.recentRecoveryMessage = cleanup.ok
+            ? ''
+            : 'A restauração anterior já estava concluída; nenhum dado foi revertido, mas a limpeza do registro ainda está pendente.';
+          return;
+        }
+        if (jState === 'diverged') {
+          state.ambiguousJournal = j;
           return;
         }
         const rb = rollbackFromSnapshot(j.snapshot);
@@ -2720,6 +2768,7 @@
         btnDownloadCorruptJournal: document.getElementById('btn-download-corrupt-journal'),
         btnDownloadQuarantine: document.getElementById('btn-download-quarantine'),
         btnRetryJournalCleanup: document.getElementById('btn-retry-journal-cleanup'),
+        btnDismissAmbiguousJournal: document.getElementById('btn-dismiss-ambiguous-journal'),
         btnRestoreFile: document.getElementById('btn-restore-file'),
         restoreFileInput: document.getElementById('restore-file-input'),
         restorePasteInput: document.getElementById('restore-paste-input'),
@@ -2786,6 +2835,8 @@
         const msgs = [];
         if (state.pendingRecoveryJournal) {
           msgs.push('Falha grave em restauração; dados anteriores preservados no registro de recuperação.');
+        } else if (state.ambiguousJournal) {
+          msgs.push('Existe um registro de recuperação pendente, mas os dados atuais já foram alterados posteriormente; nenhuma reversão automática foi feita.');
         } else if (state.corruptJournalRaw) {
           msgs.push('Registro de recuperação desconhecido ou ilegível preservado.');
         } else if (state.journalCleanupFailed) {
@@ -4856,6 +4907,9 @@
         if (state.pendingRecoveryJournal) {
           statusMsgs.push('Falha grave em restauração; dados anteriores preservados no registro de recuperação.');
           statusKind = 'error';
+        } else if (state.ambiguousJournal) {
+          statusMsgs.push('Existe um registro de recuperação pendente, mas os dados atuais já foram alterados posteriormente; nenhuma reversão automática foi feita.');
+          statusKind = 'warn';
         } else if (state.corruptJournalRaw) {
           statusMsgs.push('Registro de recuperação desconhecido ou ilegível preservado (não alterado automaticamente).');
           statusKind = 'warn';
@@ -4881,11 +4935,14 @@
         }
         setSectionMsg(els.storageStatus, statusMsgs.join(' '), statusKind);
 
-        els.btnDownloadRecovery.classList.toggle('is-hidden', !state.pendingRecoveryJournal);
+        els.btnDownloadRecovery.classList.toggle('is-hidden', !state.pendingRecoveryJournal && !state.ambiguousJournal);
         els.btnDownloadCorruptJournal.classList.toggle('is-hidden', !state.corruptJournalRaw);
         els.btnDownloadQuarantine.classList.toggle('is-hidden', Object.keys(state.quarantine).length === 0 && badKeys.length === 0);
         if (els.btnRetryJournalCleanup) {
           els.btnRetryJournalCleanup.classList.toggle('is-hidden', !state.journalCleanupFailed);
+        }
+        if (els.btnDismissAmbiguousJournal) {
+          els.btnDismissAmbiguousJournal.classList.toggle('is-hidden', !state.ambiguousJournal);
         }
 
         // Operações pendentes (notas não salvas)
@@ -5006,8 +5063,9 @@
       els.dataModal.addEventListener('click', (e) => { if (e.target === els.dataModal) els.dataModal.classList.remove('open'); });
 
       els.btnDownloadRecovery.addEventListener('click', () => {
-        if (!state.pendingRecoveryJournal) return;
-        const payload = buildBackupFromSnapshot(state.pendingRecoveryJournal.snapshot);
+        const journal = state.pendingRecoveryJournal || state.ambiguousJournal;
+        if (!journal) return;
+        const payload = buildBackupFromSnapshot(journal.snapshot);
         downloadJsonFile(`pasargada-recuperacao-${new Date().toISOString().slice(0, 10)}.json`, payload);
         showToast('Dados anteriores baixados para recuperação');
       });
@@ -5029,6 +5087,22 @@
             showToast(cleanup.method === 'removed' ? 'Registro de recuperação removido' : 'Registro marcado como concluído');
           } else {
             showToast(`Não foi possível limpar o registro: ${cleanup.error || 'falha de armazenamento'}`, 'error');
+          }
+          updateStorageAlert();
+          renderDataModal();
+        });
+      }
+
+      if (els.btnDismissAmbiguousJournal) {
+        els.btnDismissAmbiguousJournal.addEventListener('click', () => {
+          if (!state.ambiguousJournal) return;
+          const cleanup = finalizeJournalCleanup(state.ambiguousJournal);
+          if (cleanup.ok) {
+            state.ambiguousJournal = null;
+            state.recentRecoveryMessage = '';
+            showToast('Registro pendente descartado; seus dados atuais foram mantidos');
+          } else {
+            showToast(`Não foi possível descartar o registro: ${cleanup.error || 'falha de armazenamento'}`, 'error');
           }
           updateStorageAlert();
           renderDataModal();

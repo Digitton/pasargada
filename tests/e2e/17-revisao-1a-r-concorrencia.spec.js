@@ -272,4 +272,112 @@ test.describe('17 — Revisão 1A-R: Concorrência, Journal, Prévia e Notas Nã
     await expect(page.locator('#storage-alert')).toContainText('Outra aba alterou');
     await expect(page.locator('#toast')).toContainText('Outra aba alterou');
   });
+
+  test('@regressao-1AR reload após falha dupla de limpeza do journal não desfaz restauração concluída nem sobrescreve edições posteriores', async ({ context, page }) => {
+    await installFaultInjector(context);
+    const oldFav = 'luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver';
+    const restoredFav = 'goncalves-dias-cancao-do-exilio';
+
+    // Cenário (a): restauração conclui, falha dupla na limpeza do journal, reload -> mantém restauração e limpa journal
+    await seedStorage(page, { pasargada_favorites_v1: [oldFav] });
+    await page.evaluate(() => {
+      window.__faultPlan = {
+        shouldFail: (key, n, op, value) => {
+          if (op === 'remove' && key === 'pasargada_restore_journal_v1') {
+            return new DOMException('Blocked remove', 'SecurityError');
+          }
+          if (op === 'set' && key === 'pasargada_restore_journal_v1' && String(value || '').includes('"concluido"')) {
+            return new DOMException('Blocked tombstone', 'QuotaExceededError');
+          }
+          return null;
+        }
+      };
+    });
+
+    await page.locator('#btn-data-modal').click();
+    await page.locator('#restore-paste-input').fill(JSON.stringify({
+      formato: 'pasargada-backup',
+      versao_esquema: 2,
+      app: 'Pasárgada',
+      dados: { favoritos: [restoredFav] }
+    }));
+    await page.locator('#btn-restore-analyze').click();
+    await page.locator('input[name="restore-mode"][value="replace"]').check();
+    await page.locator('#restore-confirm-replace').check();
+    await page.locator('#btn-restore-apply').click();
+    await expect(page.locator('#storage-alert')).toContainText('pendente de limpeza');
+
+    // Envelhece journal para simular reload após TTL de 15s
+    await page.evaluate(() => {
+      window.__faultPlan = null;
+      const j = JSON.parse(localStorage.getItem('pasargada_restore_journal_v1'));
+      j.iniciado_em = Date.now() - 20000;
+      localStorage.setItem('pasargada_restore_journal_v1', JSON.stringify(j));
+    });
+    await page.reload();
+    await waitForCatalog(page, '330');
+
+    const stA = await getAllStorage(page);
+    expect(JSON.parse(stA.pasargada_favorites_v1)).toEqual([restoredFav]);
+    expect(stA.pasargada_restore_journal_v1).toBeUndefined();
+
+    // Cenário (b): restauração conclui com falha dupla, usuário faz edição posterior enquanto journal continua falhando,
+    // depois recarrega -> edição posterior permanece intacta, alerta explícito sem rollback, e descarte limpa journal
+    await seedStorage(page, { pasargada_favorites_v1: [oldFav] });
+    await page.evaluate(() => {
+      window.__faultPlan = {
+        shouldFail: (key, n, op, value) => {
+          if (op === 'remove' && key === 'pasargada_restore_journal_v1') {
+            return new DOMException('Blocked remove', 'SecurityError');
+          }
+          if (op === 'set' && key === 'pasargada_restore_journal_v1' && String(value || '').includes('"concluido"')) {
+            return new DOMException('Blocked tombstone', 'QuotaExceededError');
+          }
+          return null;
+        }
+      };
+    });
+
+    await page.locator('#btn-data-modal').click();
+    await page.locator('#restore-paste-input').fill(JSON.stringify({
+      formato: 'pasargada-backup',
+      versao_esquema: 2,
+      app: 'Pasárgada',
+      dados: { favoritos: [restoredFav] }
+    }));
+    await page.locator('#btn-restore-analyze').click();
+    await page.locator('input[name="restore-mode"][value="replace"]').check();
+    await page.locator('#restore-confirm-replace').check();
+    await page.locator('#btn-restore-apply').click();
+    await expect(page.locator('#btn-retry-journal-cleanup')).toBeVisible();
+
+    // Usuário fecha modal e favorita Camões (edição posterior enquanto journal continua falhando)
+    await page.locator('#btn-close-modal').click();
+    await page.locator('#btn-favorite').click();
+    await expect(page.locator('#count-favoritos')).toHaveText('2');
+
+    // Envelhece journal e recarrega sem falha -> estado diverge tanto de snapshot quanto de alvo
+    await page.evaluate(() => {
+      window.__faultPlan = null;
+      const j = JSON.parse(localStorage.getItem('pasargada_restore_journal_v1'));
+      j.iniciado_em = Date.now() - 20000;
+      localStorage.setItem('pasargada_restore_journal_v1', JSON.stringify(j));
+    });
+    await page.reload();
+    await waitForCatalog(page, '330');
+
+    const stB = await getAllStorage(page);
+    expect(JSON.parse(stB.pasargada_favorites_v1)).toEqual([restoredFav, oldFav]);
+    expect(stB.pasargada_restore_journal_v1).toBeTruthy();
+    await expect(page.locator('#storage-alert')).toContainText('nenhuma reversão automática foi feita');
+
+    await page.locator('#btn-data-modal').click();
+    await expect(page.locator('#btn-download-recovery')).toBeVisible();
+    await expect(page.locator('#btn-dismiss-ambiguous-journal')).toBeVisible();
+    await page.locator('#btn-dismiss-ambiguous-journal').click();
+    await expect(page.locator('#btn-dismiss-ambiguous-journal')).toBeHidden();
+    const stBAfter = await getAllStorage(page);
+    expect(stBAfter.pasargada_restore_journal_v1).toBeUndefined();
+    expect(JSON.parse(stBAfter.pasargada_favorites_v1)).toEqual([restoredFav, oldFav]);
+  });
 });
