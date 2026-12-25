@@ -92,7 +92,7 @@ O parser aceita backups gerados pela Onda 00 sem campos `formato` / `versao_esqu
 - a raiz seja objeto simples com `app` ausente ou igual a `'Pasárgada'`; e
 - contenha ao menos uma das chaves `favoritos`, `versos_grifados` ou `anotacoes`.
 
-Seções ausentes no arquivo legado (`preferencias`, `poemas_pessoais`, `conflitos`, `dados_ilegiveis`) **não** entram no plano de alteração e nunca apagam os dados correspondentes já existentes no navegador (nem em `Mesclar`, nem em `Substituir`).
+Seções ausentes no arquivo legado (`preferencias`, `poemas_pessoais`, `poemas_removidos`, `conflitos`, `dados_ilegiveis`) **não** entram no plano de alteração e nunca apagam os dados correspondentes já existentes no navegador (nem em `Mesclar`, nem em `Substituir`).
 
 ## 3. Validação e Tratamento como Dados Não Confiáveis
 
@@ -135,7 +135,7 @@ O `localStorage` do navegador não oferece transações atômicas entre múltipl
    `{ versao: 1, id, aba: TAB_ID, iniciado_em, estado: 'pendente', app_versao, snapshot: { [key]: raw | null }, alvo: { [key]: rawString } }`, seguido de verificação por releitura.
 2. **Aborte seguro se o journal falhar:** se a gravação ou verificação do journal falhar (ex.: falta de espaço), a restauração é **imediatamente abortada sem tocar em nenhuma chave**, exibindo explicação clara e oferecendo botão para baixar o backup atual. **Não existe modo forçado destrutivo.**
 3. **Preservação de dados ilegíveis em quarentena:** se alguma chave presente em `targets` estava em estado `corrupt` ou `invalid` e ainda não havia sido arquivada, a atualização de `pasargada_quarantine_v1` entra no próprio plano (e no snapshot), impedindo perda silenciosa de dados ilegíveis.
-4. **Aplicação ordenada e rollback em falha parcial:** os alvos são gravados um a um com verificação por releitura em ordem fixa (`favoritos`, `grifos`, `anotacoes`, `conflitos`, `quarentena`, `poemas_pessoais`, `preferencias`). Se qualquer escrita falhar:
+4. **Aplicação ordenada e rollback em falha parcial:** os alvos são gravados um a um com verificação por releitura em ordem fixa (`favoritos`, `grifos`, `anotacoes`, `conflitos`, `quarentena`, `poemas_removidos`, `pasargada_migration_meta_v1`, `poemas_pessoais`, `preferencias`). Se qualquer escrita falhar:
    - Executa-se **rollback** imediato restaurando `snapshot[k]` para todas as chaves do plano.
    - Se o rollback tiver sucesso integral, o journal é removido e o usuário é informado de que os dados anteriores foram mantidos.
    - Se o rollback também falhar (falha dupla grave), o **journal é mantido** no `localStorage` e a interface oferece download imediato dos dados anteriores reconstruídos a partir do `snapshot`.
@@ -145,7 +145,11 @@ O `localStorage` do navegador não oferece transações atômicas entre múltipl
    - Se existir journal `estado: 'concluido'`, tenta-se removê-lo; caso a remoção falhe, sinaliza-se `state.journalCleanupFailed = true` com alerta persistente e botão `#btn-retry-journal-cleanup`.
    - Se existir journal `estado: 'pendente'` com timestamp no futuro além da tolerância de desvio de relógio (`age < -5 s`), ele é preservado como suspeito/ilegível (`corruptJournalRaw`) sem rollback.
    - Se existir journal `estado: 'pendente'` de outra aba dentro do **TTL unificado de `15 s`** (`JOURNAL_LOCK_TTL_MS`), tanto `isLockedByOtherTab()` quanto `recoverInterruptedRestore()` tratam-no como bloqueio temporário de aba ativa e reagendam a checagem automaticamente.
-   - Se existir journal `estado: 'pendente'` expirado (`>= 15 s`) ou da própria aba, executa-se rollback automático restrito a `AUTHORIZED_JOURNAL_KEYS`, finaliza-se a limpeza via `finalizeJournalCleanup()` (remoção ou marcador mínimo `{ estado: 'concluido', snapshot: {} }` se a remoção falhar) e exibe-se alerta informando que os dados anteriores foram recuperados.
+   - Se existir journal `estado: 'pendente'` expirado (`>= 15 s`) ou da própria aba, `inspectPendingJournalState(j)` compara as chaves de `j.alvo` com o estado atual no `localStorage`:
+     - **`'completed'` (todos os alvos já gravados):** **não** executa rollback; apenas tenta limpar o journal via `finalizeJournalCleanup(j)` (sinalizando `journalCleanupFailed` se a limpeza continuar falhando).
+     - **`'diverged'` (alterações posteriores presentes ou leitura incerta):** **não** executa rollback; preserva todos os dados atuais, expõe `state.ambiguousJournal` no `#storage-alert` e oferece download do snapshot e botão `#btn-dismiss-ambiguous-journal`.
+     - **`'interrupted'` (estado parcial entre `snapshot` e `alvo`, ou journal legado sem `alvo`):** executa rollback automático restrito a `AUTHORIZED_JOURNAL_KEYS`, finaliza a limpeza via `finalizeJournalCleanup()` (remoção ou marcador mínimo `{ estado: 'concluido', snapshot: {} }` se a remoção falhar) e exibe alerta informando que os dados anteriores foram recuperados.
+   - Em `writeKey()`, se houver `journalCleanupFailed`, tenta-se oportunisticamente concluir `finalizeJournalCleanup()` antes da nova gravação.
    - Se o journal estiver ilegível, malformado ou contiver chave não autorizada, **não** é alterado nem removido, exibindo alerta e opção de download do registro bruto.
    - **Detecção de alteração entre prévia e aplicação (`1A-R`):** ao analisar um backup, registra-se `computeLocalStateFingerprint()` (`fnv1a32` sobre as chaves de `AUTHORIZED_JOURNAL_KEYS` e `state.unsavedNotes`). Ao clicar em *Aplicar restauração*, se o estado local tiver mudado, a aplicação é recusada, a prévia é recalculada, `#restore-confirm-replace` é desmarcado e exige-se nova confirmação.
 7. **Concorrência entre abas e versões:**

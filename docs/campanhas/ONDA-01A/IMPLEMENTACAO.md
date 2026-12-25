@@ -17,6 +17,8 @@ Toda a lógica de produção da Subcampanha 1A foi implementada **exclusivamente
   - `918b77b` — `Onda 01A-R: endurecimento de concorrência, journal, prévia e recuperação`
   - `87691d1` — `Onda 01A-R: integridade de backup, lixeira, metadados e preservação pessoal`
   - `feebb5b` — `Onda 01A-R: testes de regressão e endurecimento`
+  - `1814c62` — `Onda 01A-R: documentação da revisão e atualização de contratos`
+  - `db8f840` — `Onda 01A-R: impedir rollback indevido quando limpeza do journal falha`
 
 ## 2. Auditoria Completa de Leitura e Escrita das 8 Chaves Vigentes
 
@@ -46,10 +48,10 @@ Toda a lógica de produção da Subcampanha 1A foi implementada **exclusivamente
 
 ## 4. Fluxos de Backup, Restauração e Gestão Pessoal
 
-- **Backup v2 (`buildBackupPayload`):** inclui todas as categorias persistentes, preferências, conflitos, `dados_ilegiveis` (incluindo chaves ilegíveis ainda não quarentenadas) e `contexto_migracao` (com `fnv1a32` sobre o texto e `texto_verso` para cada grifo; órfãos marcados com `orfao: true`).
-- **Validação (`parseBackupText`):** rejeita arquivos/textos `> 5.000.000` bytes/chars, JSON inválido, versões de esquema diferentes de `2` (ou `> 2` com instrução para atualizar o app), tipos incorretos, propriedades perigosas (`__proto__`, `constructor`, `prototype`) em qualquer nível e listas de poemas no restaurador (e backups no importador de poemas).
-- **Recuperação de restauração (`applyRestore` + `recoverInterruptedRestore`):** detalhada em [FORMATO-BACKUP.md](FORMATO-BACKUP.md) §5.
-- **Gestão de poemas pessoais (`#personal-poems-list`, `#remove-confirm`, `#removed-poems-list`):** lista todos os itens de `state.customPoems` com badges de registros associados e nota `"oculto por poema embutido"` quando aplicável; na remoção grava primeiro na lixeira local (`pasargada_removed_poems_v1`), depois atualiza `pasargada_custom_poems_v1` (com rollback *best-effort* da lixeira se falhar) e só apaga favorito/grifo/nota associados se o usuário marcar explicitamente a caixa de opção.
+- **Backup v2 (`buildBackupPayload`):** inclui todas as categorias persistentes, preferências, `poemas_removidos` (lixeira local FIFO `20`), conflitos, `dados_ilegiveis` (incluindo chaves ilegíveis ainda não quarentenadas) e `contexto_migracao` (persistido em `pasargada_migration_meta_v1`, com `fnv1a32` sobre o texto e `texto_verso` para cada grifo; órfãos marcados com `orfao: true`).
+- **Validação (`parseBackupText`):** rejeita arquivos/textos `> 10 MiB` (`10.485.760` bytes UTF-8), JSON inválido, versões de esquema diferentes de `2` (ou `> 2` com instrução para atualizar o app), tipos incorretos, propriedades perigosas (`__proto__`, `constructor`, `prototype`) em qualquer nível e listas de poemas no restaurador (e backups no importador de poemas).
+- **Recuperação de restauração (`applyRestore` + `recoverInterruptedRestore` + `inspectPendingJournalState`):** detalhada em [FORMATO-BACKUP.md](FORMATO-BACKUP.md) §5.
+- **Gestão de poemas pessoais (`#personal-poems-list`, `#remove-confirm`, `#removed-poems-list`):** lista todos os itens de `state.customPoems` com badges de registros associados e aviso `"colide com poema embutido"` / `"colide com poema do catálogo"` quando aplicável (bloqueando `#remove-also-associated` para proteger registros oficiais); na remoção grava primeiro na lixeira local (`pasargada_removed_poems_v1`), depois atualiza `pasargada_custom_poems_v1` (recarregando estado e avisando se o rollback da lixeira falhar) e só apaga favorito/grifo/nota associados se o usuário marcar explicitamente a caixa de opção e não houver colisão oficial.
 - **Reorganização do `#data-modal`:** 5 seções seguindo os tokens e componentes existentes (*Seus dados neste dispositivo*, *Exportar backup*, *Restaurar backup*, *Importar poemas (JSON)* e *Poemas pessoais*), preservando a identidade visual do Pasárgada.
 
 ## 5. Riscos Remanescentes *(atualizado na 1A-R)*

@@ -105,9 +105,17 @@ Comando executado em `tests/`: `npm run audit; if ($LASTEXITCODE -eq 0) { npx pl
 | `918b77b` | `Onda 01A-R: endurecimento de concorrência, journal, prévia e recuperação` | `index.html` |
 | `87691d1` | `Onda 01A-R: integridade de backup, lixeira, metadados e preservação pessoal` | `index.html` |
 | `feebb5b` | `Onda 01A-R: testes de regressão e endurecimento` | `tests/e2e/13`, `14`, `17`, `18` |
-| *(commit documental final)* | `Onda 01A-R: documentação da revisão e atualização de contratos` | `docs/` |
+| `1814c62` | `Onda 01A-R: documentação da revisão e atualização de contratos` | `docs/` |
+| `db8f840` | `Onda 01A-R: impedir rollback indevido quando limpeza do journal falha` | `index.html`, `tests/e2e/17` |
+| *(commit de encerramento 1A-R)* | `Onda 01A-R: encerramento documental, correções de consistência e registro de ressalvas` | `docs/` |
 
 Todos os commits anteriores da `1A` (`4614a8d` → `bd8d0de`) foram preservados intactos na branch `onda-01a/protecao-dados`.
+
+## 10. Encerramento da `1A-R` — Correção Pontual Pós-Revisão e Ressalvas
+
+- **Avaliação documental:** a revisão documental da `1A-R` pelo ChatGPT foi **favorável**, autorizando o prosseguimento para a Subcampanha `1C`, **com a ressalva explícita de que não houve auditoria independente do código-fonte nem da execução da suíte pelo ChatGPT**.
+- **Verificação pontual executada antes da `1C` (commit `db8f840`):** foi confirmado que, se tanto `removeItem` quanto a marcação `estado: 'concluido'` falhassem após gravação bem-sucedida dos alvos, o journal permanecia `pendente` e o reload após `15 s` disparava rollback indevido. Corrigido com `inspectPendingJournalState(j)` (`completed` / `diverged` / `interrupted`), tentativa oportunista de limpeza em `writeKey()`, estado `state.ambiguousJournal` e botão `#btn-dismiss-ambiguous-journal`, acompanhado de teste de regressão em `17-revisao-1a-r-concorrencia.spec.js`.
+- **Validação após a correção:** `npm run audit` OK (inalterado) + Playwright **47/47 passou (`1.6m`)**.
 
 ## 9. Comprovação de Respeito ao Escopo
 

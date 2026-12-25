@@ -65,6 +65,6 @@ git diff 497e4e9e2baec17faacc328e1a86dd7232bfe7c9...onda-01a/protecao-dados
 
 A revisão complementar `1A-R` foi executada na mesma branch `onda-01a/protecao-dados` (preservando os commits `4614a8d` → `bd8d0de`) e documentada integralmente em [REVISAO-1A-R.md](REVISAO-1A-R.md).
 
-- **Commits `1A-R`:** `918b77b` (concorrência, journal, prévia e recuperação), `87691d1` (integridade de backup, lixeira, metadados e preservação pessoal), `feebb5b` (testes de regressão `1A-R`) e commit documental final.
-- **Resultado da verificação `1A-R`:** `npm run audit` inalterado + Playwright **46/46 passou** em 2 execuções consecutivas (`1.8m` e `1.4m`).
-- **Status:** `B010` e `B011` permanecem *"Em revisão"*, aguardando aceitação independente. Nenhum push, merge em `main`, publicação ou início da `1C`.
+- **Commits `1A-R`:** `918b77b` (concorrência, journal, prévia e recuperação), `87691d1` (integridade de backup, lixeira, metadados e preservação pessoal), `feebb5b` (testes de regressão `1A-R`), `1814c62` (documentação `1A-R`), `db8f840` (correção pontual contra rollback indevido em falha dupla de limpeza do journal + teste de regressão) e commit de encerramento documental da `1A-R`.
+- **Resultado da verificação `1A-R`:** `npm run audit` inalterado + Playwright **46/46 passou** em 2 execuções consecutivas (`1.8m` e `1.4m`) e, após a correção pontual `db8f840`, **47/47 passou** (`1.6m`).
+- **Status:** avaliação documental favorável pelo ChatGPT (sem auditoria independente do código/execução pelo ChatGPT); `B010` e `B011` permanecem *"Em revisão"*, aguardando aceitação final. Nenhum push, merge em `main` ou publicação. Prosseguimento autorizado para a Subcampanha `1C`.

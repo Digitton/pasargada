@@ -77,3 +77,8 @@ Nenhuma falha de produção foi encontrada nas validações finais; as três oco
 1. `14-armazenamento-falhas.spec.js`: timeout padrão de `10 s` venceu antes do novo TTL unificado de `15 s` na recuperação pós-reload (ajustado para `{ timeout: 20000 }`).
 2. `17-revisao-1a-r-concorrencia.spec.js`: `window.__faultPlan` ainda estava ativo durante o `localStorage.setItem` simulado da outra aba (limpo antes da simulação).
 3. `18-revisao-1a-r-integridade.spec.js`: o teste inicial gravava `~1,32 MB` numa única nota acima de `MAX_NOTE_LEN` (`100.000`), corretamente quarentenada pela aplicação (ajustado para `16` notas válidas de `~88 KB`).
+
+### Verificação Pontual de Encerramento da `1A-R` (commit `db8f840`)
+
+- Adicionado teste em `17-revisao-1a-r-concorrencia.spec.js`: `@regressao-1AR reload após falha dupla de limpeza do journal não desfaz restauração concluída nem sobrescreve edições posteriores`.
+- Execução (`task-604`): `npm run audit` OK + Playwright **47/47 passou (`1.6m`)**.
