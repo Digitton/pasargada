@@ -46,7 +46,7 @@
     "titulo": "Canção do Exílio",
     "livro": "Primeiros Cantos",
     "ano": 1846,
-    "fonte_url": "https://pt.wikisource.org/wiki/Can%C3%A7%C3%A3o_do_Ex%C3%ADlio_%28Gon%C3%A7alves_Dias%29",
+    "fonte_url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Primeiros_cantos-_poesias.pdf",
     "edicao_padrao": "primeiros-cantos-1846-atualizada",
     "tipo_edicao": "atualizada",
     "criterio_editorial": "Edição atualizada preservada da v0.4.1 (5 estrofes, E-02), mantendo vocabulário, métrica e ritmo originais.",
@@ -58,7 +58,7 @@
         "tipo_edicao": "atualizada",
         "livro": "Primeiros Cantos",
         "ano": 1846,
-        "fonte_url": "https://pt.wikisource.org/wiki/Can%C3%A7%C3%A3o_do_Ex%C3%ADlio_%28Gon%C3%A7alves_Dias%29",
+        "fonte_url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Primeiros_cantos-_poesias.pdf",
         "criterio_editorial": "Edição atualizada preservada da v0.4.1 (5 estrofes, E-02), mantendo vocabulário, métrica e ritmo originais.",
         "versao_texto": "fnv1a32:6b959da4",
         "texto": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\nAs aves, que aqui gorjeiam,\nNão gorjeiam como lá.\n\nNosso céu tem mais estrelas,\nNossas várzeas têm mais flores,\nNossos bosques têm mais vida,\nNossa vida mais amores.\n\nEm cismar, sozinho, à noite,\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nMinha terra tem primores,\nQue tais não encontro eu cá;\nEm cismar — sozinho, à noite —\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nNão permita Deus que eu morra,\nSem que eu volte para lá;\nSem que desfrute os primores\nQue não encontro por cá;\nSem qu'inda aviste as palmeiras,\nOnde canta o Sabiá."
@@ -68,8 +68,8 @@
         "tipo_edicao": "historica",
         "livro": "Primeiros Cantos",
         "ano": 1846,
-        "fonte_url": "https://pt.wikisource.org/wiki/Can%C3%A7%C3%A3o_do_Ex%C3%ADlio_%28Gon%C3%A7alves_Dias%29",
-        "criterio_editorial": "Transcrição histórica baseada na Wikisource (Primeiros cantos- poesias.pdf, p. 13-14, rev. 547074/547083, level=3); 5 estrofes restauradas; provisória até conferência direta do fac-símile BBM 45000018348.",
+        "fonte_url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Primeiros_cantos-_poesias.pdf",
+        "criterio_editorial": "Transcrição histórica consultada na Wikisource pelo Antigravity (Primeiros cantos- poesias.pdf, p. 13-14, rev. 547074/547083, level=3); 5 estrofes, 24 versos e pronome \"eu\" antes de \"desfructe\" no v. 21 confirmados visualmente pela revisão independente (ChatGPT) no fac-símile de Primeiros Cantos (1846, pp. impressas 9-10).",
         "texto": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\nAs aves, que aqui gorgeião,\nNão gorgeião como lá.\n\nNosso céo tem mais estrellas,\nNossas varzeas tem mais flores,\nNossos bosques tem mais vida,\nNossa vida mais amores.\n\nEm scismar — sósinho — á noite —\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nMinha terra tem primores,\nQue taes não encontro eu cá;\nEm scismar — sósinho — á noite —\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nNão permitta Deos que eu morra,\nSem que eu volte para lá;\nSem que eu desfructe os primores\nQue não encontro por cá;\nSem qu’inda aviste as palmeiras,\nOnde canta o Sabiá.",
         "versao_texto": "fnv1a32:c1d66925"
       }
@@ -122,10 +122,10 @@
     "titulo": "A Carolina",
     "livro": "Relíquias de Casa Velha",
     "ano": 1906,
-    "fonte_url": "https://pt.wikisource.org/wiki/A_Carolina",
+    "fonte_url": "https://pt.wikisource.org/wiki/P%C3%A1gina:Reliquias_de_Casa_Velha.djvu/10",
     "edicao_padrao": "reliquias-de-casa-velha-1906-atualizada",
     "tipo_edicao": "atualizada",
-    "criterio_editorial": "Edição atualizada preservada da v0.4.1 (Relíquias de Casa Velha, 1906, 4 estrofes, E-03); variante \"toda humana lida\" vs. \"toda a humana lida\" provisória até fac-símile BBM 45000018598.",
+    "criterio_editorial": "Edição atualizada preservada da v0.4.1 (Relíquias de Casa Velha, 1906, 4 estrofes, E-03); variante editorial \"toda humana lida\" mantida separadamente da leitura histórica \"toda a humana lida\".",
     "versao_texto": "fnv1a32:63b041c3",
     "texto": "Querida, ao pé do leito derradeiro\nEm que descansas dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.\n\nPulsa-lhe aquele afeto verdadeiro\nQue, a despeito de toda humana lida,\nFez a nossa existência apetecida\nE num recanto pôs um mundo inteiro.\n\nTrago-te flores, — restos arrancados\nDa terra que nos viu passar unidos\nE ora mortos nos deixa e separados.\n\nQue eu, se tenho nos olhos malferidos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos.",
     "edicoes": [
@@ -134,8 +134,8 @@
         "tipo_edicao": "atualizada",
         "livro": "Relíquias de Casa Velha",
         "ano": 1906,
-        "fonte_url": "https://pt.wikisource.org/wiki/A_Carolina",
-        "criterio_editorial": "Edição atualizada preservada da v0.4.1 (Relíquias de Casa Velha, 1906, 4 estrofes, E-03); variante \"toda humana lida\" vs. \"toda a humana lida\" provisória até fac-símile BBM 45000018598.",
+        "fonte_url": "https://pt.wikisource.org/wiki/P%C3%A1gina:Reliquias_de_Casa_Velha.djvu/10",
+        "criterio_editorial": "Edição atualizada preservada da v0.4.1 (Relíquias de Casa Velha, 1906, 4 estrofes, E-03); variante editorial \"toda humana lida\" mantida separadamente da leitura histórica \"toda a humana lida\".",
         "versao_texto": "fnv1a32:63b041c3",
         "texto": "Querida, ao pé do leito derradeiro\nEm que descansas dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.\n\nPulsa-lhe aquele afeto verdadeiro\nQue, a despeito de toda humana lida,\nFez a nossa existência apetecida\nE num recanto pôs um mundo inteiro.\n\nTrago-te flores, — restos arrancados\nDa terra que nos viu passar unidos\nE ora mortos nos deixa e separados.\n\nQue eu, se tenho nos olhos malferidos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos."
       },
@@ -144,8 +144,8 @@
         "tipo_edicao": "historica",
         "livro": "Relíquias de Casa Velha",
         "ano": 1906,
-        "fonte_url": "https://pt.wikisource.org/wiki/A_Carolina",
-        "criterio_editorial": "Transcrição histórica baseada na Wikisource (Reliquias de Casa Velha.djvu, p. 10, rev. 449799, level=3); corrigido metadado anacrônico 1901 -> 1906; provisória até conferência direta do fac-símile BBM 45000018598.",
+        "fonte_url": "https://pt.wikisource.org/wiki/P%C3%A1gina:Reliquias_de_Casa_Velha.djvu/10",
+        "criterio_editorial": "Transcrição histórica consultada na Wikisource pelo Antigravity (Reliquias de Casa Velha.djvu/10, rev. 449799, level=3); corrigido metadado anacrônico 1901 -> 1906; leitura \"toda a humana lida\" no v. 6 e 4 estrofes confirmadas visualmente pela revisão independente (ChatGPT).",
         "texto": "Querida, ao pé do leito derradeiro\nEm que descanças dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.\n\nPulsa-lhe aquelle affecto verdadeiro\nQue, a despeito de toda a humana lida,\nFez a nossa existencia appetecida\nE n’um recanto poz um mundo inteiro.\n\nTrago-te flores, — restos arrancados\nDa terra que nos viu passar unidos\nE ora mortos nos deixa e separados.\n\nQue eu, se tenho nos olhos mal feridos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos.",
         "versao_texto": "fnv1a32:2a7d80af"
       }
@@ -180,10 +180,10 @@
     "titulo": "Acrobata da Dor",
     "livro": "Broquéis",
     "ano": 1893,
-    "fonte_url": "https://pt.wikisource.org/wiki/Acrobata_da_Dor",
+    "fonte_url": "https://digital.bbm.usp.br/bitstream/bbm/3901/1/004478_COMPLETO.pdf",
     "edicao_padrao": "broqueis-1893-atualizada",
     "tipo_edicao": "atualizada",
-    "criterio_editorial": "Edição atualizada preservada da v0.4.1 (Broquéis, 1893, 4 estrofes, E-04); leitura \"gavroche\" e pontuação final provisórias até conferência visual do fac-símile BBM 45000018780.",
+    "criterio_editorial": "Edição atualizada preservada separadamente da histórica (Broquéis, 1893, 4 estrofes, E-04), mantendo \"gavroche\", vírgula no v. 13 e ponto final no v. 14.",
     "versao_texto": "fnv1a32:577a9aa0",
     "texto": "Gargalha, ri, num riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, num riso absurdo, inflado\nDe uma ironia e de uma dor violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPedem-te bis e um bis não se despreza!\nVamos! retesa os músculos, retesa\nNessas macabras piruetas d'aço...\n\nE embora caias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristíssimo palhaço.",
     "edicoes": [
@@ -192,8 +192,8 @@
         "tipo_edicao": "atualizada",
         "livro": "Broquéis",
         "ano": 1893,
-        "fonte_url": "https://pt.wikisource.org/wiki/Acrobata_da_Dor",
-        "criterio_editorial": "Edição atualizada preservada da v0.4.1 (Broquéis, 1893, 4 estrofes, E-04); leitura \"gavroche\" e pontuação final provisórias até conferência visual do fac-símile BBM 45000018780.",
+        "fonte_url": "https://digital.bbm.usp.br/bitstream/bbm/3901/1/004478_COMPLETO.pdf",
+        "criterio_editorial": "Edição atualizada preservada separadamente da histórica (Broquéis, 1893, 4 estrofes, E-04), mantendo \"gavroche\", vírgula no v. 13 e ponto final no v. 14.",
         "versao_texto": "fnv1a32:577a9aa0",
         "texto": "Gargalha, ri, num riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, num riso absurdo, inflado\nDe uma ironia e de uma dor violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPedem-te bis e um bis não se despreza!\nVamos! retesa os músculos, retesa\nNessas macabras piruetas d'aço...\n\nE embora caias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristíssimo palhaço."
       },
@@ -202,10 +202,10 @@
         "tipo_edicao": "historica",
         "livro": "Broquéis",
         "ano": 1893,
-        "fonte_url": "https://pt.wikisource.org/wiki/Acrobata_da_Dor",
-        "criterio_editorial": "Transcrição histórica da Wikisource (Broqueis.pdf, p. 109-110, rev. 358881/358883, level=4); 4 estrofes restauradas; alerta de provável erro de OCR em \"gavrochc\" e pontuação ausente nos versos 13-14 pendente de inspeção visual do fac-símile BBM 45000018780.",
-        "texto": "Gargalha, ri, n'um riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, n'um riso absurdo, inflado\nDe uma ironia e de uma dôr violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavrochc, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPédem-te bis e um bis não se despréza!\nVamos! retéza os musculos, retéza\nNessas macabras piruêtas d'aço...\n\nE embóra cáias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente\nRi! Coração, tristissimo palhaço",
-        "versao_texto": "fnv1a32:136522e7"
+        "fonte_url": "https://digital.bbm.usp.br/bitstream/bbm/3901/1/004478_COMPLETO.pdf",
+        "criterio_editorial": "Transcrição histórica corrigida conforme fac-símile BBM USP de Broquéis (1893, pp. impressas 105-106, 004478_COMPLETO.pdf), inspecionado visualmente pela revisão independente (ChatGPT): \"gavroche\" no v. 7 (divergência OCR \"gavrochc\" na Wikisource), vírgula ao final do v. 13 (\"estuoso e quente,\"), ausência aparente de ponto final no v. 14 (\"tristissimo palhaço\") e 4 estrofes.",
+        "texto": "Gargalha, ri, n'um riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, n'um riso absurdo, inflado\nDe uma ironia e de uma dôr violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPédem-te bis e um bis não se despréza!\nVamos! retéza os musculos, retéza\nNessas macabras piruêtas d'aço...\n\nE embóra cáias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristissimo palhaço",
+        "versao_texto": "fnv1a32:9777269b"
       }
     ]
   },

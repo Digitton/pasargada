@@ -12,6 +12,8 @@ const ROOT_PORT = Number(process.env.ROOT_PORT || 4174);
 const PREFIX = '/pasargada';
 let legacyIndexCache = null;
 let legacySwCache = null;
+let v041IndexCache = null;
+let v041CatalogCache = null;
 
 function getLegacyIndexBuffer() {
   if (!legacyIndexCache) {
@@ -31,6 +33,26 @@ function getLegacySwBuffer() {
     });
   }
   return legacySwCache;
+}
+
+function getV041IndexBuffer() {
+  if (!v041IndexCache) {
+    v041IndexCache = execSync('git show 5e1f798:index.html', {
+      cwd: REPO_ROOT,
+      maxBuffer: 10 * 1024 * 1024
+    });
+  }
+  return v041IndexCache;
+}
+
+function getV041CatalogBuffer() {
+  if (!v041CatalogCache) {
+    v041CatalogCache = execSync('git show 5e1f798:poemas.json', {
+      cwd: REPO_ROOT,
+      maxBuffer: 10 * 1024 * 1024
+    });
+  }
+  return v041CatalogCache;
 }
 
 function sha256TextLF(buf) {
@@ -108,6 +130,14 @@ function applyVariants(relPath, buf) {
     return getLegacyIndexBuffer();
   }
 
+  if (relPath === 'index.html' && state.variants.has('v041-index')) {
+    return getV041IndexBuffer();
+  }
+
+  if (relPath === 'poemas.json' && state.variants.has('v041-catalog')) {
+    return getV041CatalogBuffer();
+  }
+
   if (relPath === 'index.html' && state.variants.has('html-version-mismatch')) {
     const txt = buf.toString('utf8').replace(
       /(name="pasargada-app-version"\s+content=")[^"]+(")/,
@@ -135,7 +165,12 @@ function applyVariants(relPath, buf) {
     state.variants.has('catalog-split-verse') ||
     state.variants.has('catalog-remove-verse') ||
     state.variants.has('catalog-multi-edition') ||
-    state.variants.has('catalog-switch-default-edition')
+    state.variants.has('catalog-switch-default-edition') ||
+    state.variants.has('catalog-missing-mid-id') ||
+    state.variants.has('catalog-duplicate-id') ||
+    state.variants.has('catalog-missing-default-edition') ||
+    state.variants.has('catalog-missing-text') ||
+    state.variants.has('catalog-partial-invalid')
   )) {
     const data = JSON.parse(buf.toString('utf8'));
     const makeTargetId = (r) => r.id || (
@@ -201,6 +236,7 @@ function applyVariants(relPath, buf) {
     }
     if (state.variants.has('catalog-inject')) {
       data.push({
+        id: 'autor-ficticio-de-teste-poema-ficticio-sombreado',
         autor: 'Autor Fictício de Teste',
         datas: '1900–1950',
         pais: 'Brasil',
@@ -215,6 +251,7 @@ function applyVariants(relPath, buf) {
     }
     if (state.variants.has('catalog-marker')) {
       data.push({
+        id: 'autor-ficticio-de-teste-marcador-de-catalogo-b',
         autor: 'Autor Fictício de Teste',
         datas: '1900–1950',
         pais: 'Brasil',
@@ -226,6 +263,22 @@ function applyVariants(relPath, buf) {
         texto: 'Verso marcador B.\nSegunda linha.',
         fonte_url: 'https://example.invalid/marcador-b'
       });
+    }
+    if (state.variants.has('catalog-missing-mid-id') && data.length > 5) {
+      delete data[5].id;
+    }
+    if (state.variants.has('catalog-duplicate-id') && data.length > 5) {
+      data[5].id = data[0].id;
+    }
+    if (state.variants.has('catalog-missing-default-edition')) {
+      const multi = data.find((r) => Array.isArray(r.edicoes) && r.edicoes.length > 0);
+      if (multi) multi.edicao_padrao = 'edicao-inexistente-9999';
+    }
+    if (state.variants.has('catalog-missing-text') && data.length > 5) {
+      data[5].texto = '   ';
+    }
+    if (state.variants.has('catalog-partial-invalid') && data.length > 5) {
+      data[5] = 'registro-corrompido';
     }
     return Buffer.from(JSON.stringify(data), 'utf8');
   }

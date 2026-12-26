@@ -4,7 +4,7 @@ Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal),
 
 - **Versão do aplicativo:** `0.5.0` *(candidata local da Subcampanha 1B em revisão; última publicada: `0.4.1`)*
 - **Esquema do catálogo:** `v2` (identidade explícita de obra e suporte a múltiplas edições)
-- **Esquema de backup:** `v2`
+- **Esquema de backup:** `v3` (compatível na restauração com `v1`, `v2` e `v3`)
 - **Namespace / versão de cache do Service Worker:** `pasargada-app-0.5.0-1`
 - **Acervo atual:** `330` obras (`18` autores) em fonte única oficial `poemas.json` (sem `BUILTIN_POEMS` embutido)
 

@@ -1,7 +1,9 @@
 # Pasárgada — Curadoria Editorial e Biográfica da Subcampanha `1B` (`1B.2`)
 
-> **Deliberações aplicadas:** `E-01` a `E-07` aprovadas por Luis em 25/12/2026 ([D024](../../DECISOES.md)) e critérios editoriais de [D023](../../DECISOES.md).
-> **Diretriz de honestidade documental:** nenhuma conferência visual de fac-símile (imagem/PDF original digitalizado) é declarada concluída neste documento. As verificações abaixo baseiam-se no código vigente da `v0.4.1` (`referencia-v0.4.1.json`) e nas transcrições wikitexto da **Wikisource em português (`pt.wikisource.org`)** consultadas via API em 26/12/2026. Os identificadores da **BBM Digital USP** são registrados para conferência visual direta posterior.
+> **Deliberações aplicadas:** `E-01` a `E-07` aprovadas por Luis em 25/12/2026 ([D024](../../DECISOES.md)), critérios editoriais de [D023](../../DECISOES.md) e revisão de fechamento [D025](../../DECISOES.md).
+> **Separação de evidências (honestidade documental):**
+> - **Verificado diretamente pelo Antigravity:** código vigente da `v0.4.1` (`referencia-v0.4.1.json`) e transcrições wikitexto da **Wikisource em português (`pt.wikisource.org`)** consultadas via API em 26/12/2026.
+> - **Informado pela revisão independente do ChatGPT (inspeção visual direta dos fac-símiles):** confirmações visuais das páginas digitalizadas listadas em cada obra abaixo, incluindo a correção de *Acrobata da Dor* (v. 7 `"gavroche"`, vírgula no v. 13 e ausência aparente de ponto final no v. 14). O Antigravity não abriu visualmente os PDFs/imagens diretamente.
 
 ---
 
@@ -10,37 +12,43 @@
 ### 1.1 *Canção do Exílio* (`goncalves-dias-cancao-do-exilio`) — `E-02`
 
 - **Deliberação:** preservar a versão atualizada em **5 estrofes** como edição padrão (`primeiros-cantos-1846-atualizada`) e documentar a versão histórica (`primeiros-cantos-1846-historica`).
-- **Fontes consultadas:**
-  - *Wikisource (transcrição wikitexto consultada em 26/12/2026):* `Página:Primeiros cantos- poesias.pdf/13` (rev. `547074`, `pagequality level="3"`) e `Página:Primeiros cantos- poesias.pdf/14` (rev. `547083`, `pagequality level="3"`), páginas impressas 9–10 de *Primeiros Cantos* (1846).
-  - *Referência para inspeção visual de fac-símile (pendente):* BBM Digital USP, *Primeiros Cantos* (Rio de Janeiro: Eduardo e Henrique Laemmert, 1846), item `45000018348`.
+- **Fontes e evidências:**
+  - *Verificado pelo Antigravity (Wikisource wikitexto, 26/12/2026):* `Página:Primeiros cantos- poesias.pdf/13` (rev. `547074`, `pagequality level="3"`) e `Página:Primeiros cantos- poesias.pdf/14` (rev. `547083`, `pagequality level="3"`).
+  - *Confirmado visualmente pela revisão independente (ChatGPT):* fac-símile de *Primeiros Cantos* (1846), páginas impressas 9 e 10 (`https://upload.wikimedia.org/wikipedia/commons/f/f5/Primeiros_cantos-_poesias.pdf`) — confirmadas **5 estrofes**, **24 versos** e presença do pronome **`"eu"` antes de `"desfructe"` no verso 21** da edição histórica.
+  - *Referência catalográfica adicional:* BBM Digital USP, item `45000018348`.
 - **Causa da perda de estrofes no `poemas.json` anterior:** a transcrição da Wikisource divide o poema entre as páginas 13 e 14 do PDF com `{{nop}}`; o coletor original colapsou as estrofes em apenas 2 blocos.
 - **Comparação textual resumida (24 versos; 11 divergências ortográficas/pontuação):**
   - *Edição padrão (`atualizada`, 5 estrofes, `versao_texto: fnv1a32:6b959da4`):* preserva texto e 5 estrofes da `v0.4.1` (`gorjeiam`, `céu`, `várzeas`, `têm`, `cismar, sozinho, à noite`, `tais`, `Deus`, `desfrute`, `qu'inda`), mantendo vocabulário, métrica e ritmo intactos.
-  - *Edição histórica (`historica`, 5 estrofes restauradas conforme p. 13–14 da Wikisource):* preserva grafia histórica (`gorgeião`, `céo`, `varzeas`, `scismar — sósinho — á noite —`, `taes`, `Deos`, `eu desfructe`, `qu’inda`), marcada como **provisória** até inspeção visual do fac-símile de 1846.
-  - *Nota editorial sobre verso 21:* a transcrição `Página:.../14` traz `"Sem que eu desfructe os primores"` (com pronome `"eu"`), enquanto a versão embutida da `v0.4.1` traz `"Sem que desfrute os primores"`. Mantida a leitura vigente na edição atualizada e registrada a variante na histórica.
+  - *Edição histórica (`historica`, 5 estrofes restauradas):* preserva grafia histórica (`gorgeião`, `céo`, `varzeas`, `scismar — sósinho — á noite —`, `taes`, `Deos`, `eu desfructe`, `qu’inda`), com `fonte_url` apontando para o fac-símile PDF.
+  - *Nota editorial sobre verso 21:* confirmada no fac-símile a forma `"Sem que eu desfructe os primores"` (edição histórica); a edição atualizada aprovada em `E-02` permanece preservada como `"Sem que desfrute os primores"`.
+  - *Registro para a Onda 03 (`B031`/`B036`):* avaliar inclusão da epígrafe de Goethe, da nota autoral e da indicação de local e data do poema como metadados próprios.
 
 ### 1.2 *A Carolina* (`machado-de-assis-a-carolina`) — `E-03`
 
 - **Deliberação:** adotar ***Relíquias de Casa Velha* (1906)** como referência oficial em **4 estrofes** (`reliquias-de-casa-velha-1906-atualizada`) e documentar a transcrição histórica (`reliquias-de-casa-velha-1906-historica`).
-- **Fontes consultadas:**
-  - *Wikisource (transcrição wikitexto consultada em 26/12/2026):* `Página:Reliquias de Casa Velha.djvu/10` (rev. `449799`, `pagequality level="3"`), *Relíquias de Casa Velha* (1906).
-  - *Referência para inspeção visual de fac-símile (pendente):* BBM Digital USP, *Relíquias de Casa Velha* (Rio de Janeiro: H. Garnier, 1906), item `45000018598`.
+- **Fontes e evidências:**
+  - *Verificado pelo Antigravity (Wikisource wikitexto, 26/12/2026):* `Página:Reliquias de Casa Velha.djvu/10` (rev. `449799`, `pagequality level="3"`), *Relíquias de Casa Velha* (1906).
+  - *Confirmado visualmente pela revisão independente (ChatGPT):* `https://pt.wikisource.org/wiki/Página:Reliquias_de_Casa_Velha.djvu/10` — confirmada a leitura **`"toda a humana lida"` no 6.º verso** da edição histórica e a divisão em **4 estrofes**.
+  - *Referência catalográfica adicional:* BBM Digital USP, item `45000018598`.
 - **Correção bibliográfica confirmada:** o metadado `Poesias Completas (1901)` no `poemas.json` anterior era anacrônico (Carolina Xavier de Novais faleceu em outubro de 1904; a página da própria Wikisource já transcluía `Reliquias de Casa Velha.djvu/10`). Ambas as edições passam a referenciar ***Relíquias de Casa Velha* (1906)**.
 - **Comparação textual resumida (14 versos; 6 divergências):**
-  - *Edição padrão (`atualizada`, 4 estrofes):* preserva a leitura em 4 estrofes da `v0.4.1` (`descansas`, `aquele afeto`, `existência apetecida`, `num recanto pôs`, `malferidos`).
+  - *Edição padrão (`atualizada`, 4 estrofes):* preserva a leitura em 4 estrofes da `v0.4.1` (`descansas`, `aquele afeto`, `toda humana lida`, `existência apetecida`, `num recanto pôs`, `malferidos`), mantendo a distinção editorial frente à edição histórica.
   - *Edição histórica (`historica`, 4 estrofes conforme `Reliquias de Casa Velha.djvu/10`):* preserva `descanças`, `aquelle affecto`, `toda a humana lida`, `existencia appetecida`, `n’um recanto poz`, `mal feridos`.
-  - **Lacuna registrada (provisória):** o verso 6 apresenta `"Que, a despeito de toda humana lida,"` na `v0.4.1` vs. `"Que, a despeito de toda a humana lida,"` em `Reliquias de Casa Velha.djvu/10`. Mantida a leitura vigente na edição atualizada como **provisória** até conferência direta do fac-símile H. Garnier (1906).
 
 ### 1.3 *Acrobata da Dor* (`cruz-e-sousa-acrobata-da-dor`) — `E-04`
 
 - **Deliberação:** preservar **4 estrofes** e *Broquéis* (1893) como referência (`broqueis-1893-atualizada`), registrando a necessidade de conferir no fac-símile a leitura `"gavrochc"` e a pontuação.
-- **Fontes consultadas:**
-  - *Wikisource (transcrição wikitexto consultada em 26/12/2026):* `Página:Broqueis.pdf/109` (rev. `358881`, `pagequality level="4"`) e `Página:Broqueis.pdf/110` (rev. `358883`, `pagequality level="4"`).
-  - *Referência para inspeção visual de fac-símile (pendente):* BBM Digital USP, *Broquéis* (Rio de Janeiro: Magalhães Editores / Typ. G. Leuzinger e Filhos, 1893), item `45000018780`.
-- **Achado importante na Wikisource:** embora marcada como `level="4"`, a página `Broqueis.pdf/109` contém `"Salta, gavrochc, salta clown, varado"` (típico erro de OCR `e -> c` em tipografia do séc. XIX) e `Broqueis.pdf/110` omite vírgula/ponto final nos versos 13 e 14 (`"estuoso e quente"` / `"tristissimo palhaço"`). Como **não houve inspeção visual direta do fac-símile PDF/imagem**, o registro histórico mantém exatamente o texto capturado da Wikisource com alerta explícito de **provável erro de OCR pendente de conferência visual**.
-- **Edições registradas:**
-  - *Edição padrão (`atualizada`, 4 estrofes, `Broquéis`, 1893):* preserva a leitura vigente da `v0.4.1` (`num riso`, `dor`, `gavroche`, `Pedem-te`, `despreza`, `retesa`, `piruetas`, `embora caias`, `quente,`, `palhaço.`), marcada como **provisória** quanto à pontuação original de 1893 até conferência do fac-símile.
-  - *Edição histórica (`historica`, 4 estrofes restauradas de p. 109–110, `Broquéis`, 1893):* documenta a transcrição exata da Wikisource com a lacuna de conferência de `"gavrochc"` e da pontuação final registrada em `criterio_editorial`.
+- **Fontes e evidências:**
+  - *Verificado pelo Antigravity (Wikisource wikitexto, 26/12/2026):* `Página:Broqueis.pdf/109` (rev. `358881`, `pagequality level="4"`) e `Página:Broqueis.pdf/110` (rev. `358883`, `pagequality level="4"`).
+  - *Confirmado visualmente pela revisão independente (ChatGPT):* fac-símile BBM USP de *Broquéis* (1893, páginas impressas 105 e 106, `https://digital.bbm.usp.br/bitstream/bbm/3901/1/004478_COMPLETO.pdf`):
+    - **`"gavroche"` no verso 7** (corrigindo erro de OCR `"gavrochc"` presente na Wikisource);
+    - **vírgula ao final do verso 13**, após `"quente"` (`"Afogado em teu sangue estuoso e quente,"`);
+    - **ausência aparente de ponto final no verso 14** (`"Ri! Coração, tristissimo palhaço"`);
+    - **4 estrofes**.
+  - *Referência catalográfica adicional:* BBM Digital USP, item `45000018780`.
+- **Correção aplicada na revisão de fechamento (`1B`):**
+  - *Edição histórica (`historica`, `broqueis-1893-historica`, 4 estrofes, `Broquéis`, 1893):* **corrigida** conforme o fac-símile BBM USP (`"Salta, gavroche, salta clown, varado"`, `"Afogado em teu sangue estuoso e quente,"` e `"Ri! Coração, tristissimo palhaço"`), documentando a divergência em relação à Wikisource (`"gavrochc"` e omissão da vírgula no v. 13).
+  - *Edição padrão (`atualizada`, `broqueis-1893-atualizada`, 4 estrofes, `Broquéis`, 1893):* **preservada separadamente** (`num riso`, `dor`, `gavroche`, `Pedem-te`, `despreza`, `retesa`, `piruetas`, `embora caias`, `quente,`, `palhaço.`).
 
 ---
 
@@ -89,6 +97,7 @@ Padrão editorial adotado: naturalidade/escopo histórico, gênero/movimento, ob
 
 ## 4. Lacunas e Itens Deferidos para a Onda 03
 
-- **Conferência visual direta de fac-símiles pendente:** BBM Digital USP `45000018348` (*Primeiros Cantos*, 1846), `45000018598` (*Relíquias de Casa Velha*, 1906 — verso 6 `toda humana lida` vs. `toda a humana lida`) e `45000018780` (*Broquéis*, 1893 — leitura de `"gavrochc"` e pontuação dos versos 13–14).
+- **Metadados paratextuais de *Canção do Exílio* (`B031`/`B036`):** avaliar inclusão da epígrafe de Goethe, da nota autoral e da indicação de local e data do poema como metadados próprios.
+- **Conferência visual direta pelo Antigravity:** os três fac-símiles foram inspecionados visualmente pela revisão independente (ChatGPT), mas não abertos diretamente pelo Antigravity.
 - **Fusão dos dois registros de Camões (`E-06`):** deferida para a Onda 03 (`B036`), preservando ambos os IDs legados na `1B`.
 - **Reconstrução em massa de estrofes nos 249 registros do JSON (`catalogNoBlankLineStanza: 249`) e variantes próximas internas (`A Jovem Cativa`/`A joven captiva`, `escasso`/`scasso`):** deferidas para a Onda 03 (`B031`/`B032`/`B036`).

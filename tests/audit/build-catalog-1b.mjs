@@ -41,8 +41,9 @@ const REVISED_BIOS = {
   'Oswald de Andrade': 'Poeta e dramaturgo paulistano, autor de Pau-Brasil (1925), pioneiro na síntese poética, no humor crítico e na valorização da fala brasileira.'
 };
 
-// Edições históricas das 3 obras coincidentes (transcrições Wikisource consultadas em 26/12/2026,
-// com 5/4/4 estrofes restauradas conforme quebras de página da fonte e ressalvas provisórias documentadas)
+// Edições históricas das 3 obras coincidentes (transcrições Wikisource consultadas pelo Antigravity
+// em 26/12/2026 + conferência visual independente dos fac-símiles informada pelo ChatGPT na revisão
+// de fechamento da 1B, com 5/4/4 estrofes restauradas)
 const OVERLAP_EDITIONS = {
   'goncalves-dias-cancao-do-exilio': {
     edicao_padrao: 'primeiros-cantos-1846-atualizada',
@@ -51,8 +52,8 @@ const OVERLAP_EDITIONS = {
       tipo_edicao: 'historica',
       livro: 'Primeiros Cantos',
       ano: 1846,
-      fonte_url: 'https://pt.wikisource.org/wiki/Can%C3%A7%C3%A3o_do_Ex%C3%ADlio_%28Gon%C3%A7alves_Dias%29',
-      criterio_editorial: 'Transcrição histórica baseada na Wikisource (Primeiros cantos- poesias.pdf, p. 13-14, rev. 547074/547083, level=3); 5 estrofes restauradas; provisória até conferência direta do fac-símile BBM 45000018348.',
+      fonte_url: 'https://upload.wikimedia.org/wikipedia/commons/f/f5/Primeiros_cantos-_poesias.pdf',
+      criterio_editorial: 'Transcrição histórica consultada na Wikisource pelo Antigravity (Primeiros cantos- poesias.pdf, p. 13-14, rev. 547074/547083, level=3); 5 estrofes, 24 versos e pronome "eu" antes de "desfructe" no v. 21 confirmados visualmente pela revisão independente (ChatGPT) no fac-símile de Primeiros Cantos (1846, pp. impressas 9-10).',
       texto: [
         'Minha terra tem palmeiras,\nOnde canta o Sabiá;\nAs aves, que aqui gorgeião,\nNão gorgeião como lá.',
         'Nosso céo tem mais estrellas,\nNossas varzeas tem mais flores,\nNossos bosques tem mais vida,\nNossa vida mais amores.',
@@ -70,8 +71,8 @@ const OVERLAP_EDITIONS = {
       tipo_edicao: 'historica',
       livro: 'Relíquias de Casa Velha',
       ano: 1906,
-      fonte_url: 'https://pt.wikisource.org/wiki/A_Carolina',
-      criterio_editorial: 'Transcrição histórica baseada na Wikisource (Reliquias de Casa Velha.djvu, p. 10, rev. 449799, level=3); corrigido metadado anacrônico 1901 -> 1906; provisória até conferência direta do fac-símile BBM 45000018598.',
+      fonte_url: 'https://pt.wikisource.org/wiki/P%C3%A1gina:Reliquias_de_Casa_Velha.djvu/10',
+      criterio_editorial: 'Transcrição histórica consultada na Wikisource pelo Antigravity (Reliquias de Casa Velha.djvu/10, rev. 449799, level=3); corrigido metadado anacrônico 1901 -> 1906; leitura "toda a humana lida" no v. 6 e 4 estrofes confirmadas visualmente pela revisão independente (ChatGPT).',
       texto: [
         'Querida, ao pé do leito derradeiro\nEm que descanças dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.',
         'Pulsa-lhe aquelle affecto verdadeiro\nQue, a despeito de toda a humana lida,\nFez a nossa existencia appetecida\nE n’um recanto poz um mundo inteiro.',
@@ -79,7 +80,7 @@ const OVERLAP_EDITIONS = {
         'Que eu, se tenho nos olhos mal feridos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos.'
       ].join('\n\n')
     },
-    criterio_atualizada: 'Edição atualizada preservada da v0.4.1 (Relíquias de Casa Velha, 1906, 4 estrofes, E-03); variante "toda humana lida" vs. "toda a humana lida" provisória até fac-símile BBM 45000018598.'
+    criterio_atualizada: 'Edição atualizada preservada da v0.4.1 (Relíquias de Casa Velha, 1906, 4 estrofes, E-03); variante editorial "toda humana lida" mantida separadamente da leitura histórica "toda a humana lida".'
   },
   'cruz-e-sousa-acrobata-da-dor': {
     edicao_padrao: 'broqueis-1893-atualizada',
@@ -88,16 +89,16 @@ const OVERLAP_EDITIONS = {
       tipo_edicao: 'historica',
       livro: 'Broquéis',
       ano: 1893,
-      fonte_url: 'https://pt.wikisource.org/wiki/Acrobata_da_Dor',
-      criterio_editorial: 'Transcrição histórica da Wikisource (Broqueis.pdf, p. 109-110, rev. 358881/358883, level=4); 4 estrofes restauradas; alerta de provável erro de OCR em "gavrochc" e pontuação ausente nos versos 13-14 pendente de inspeção visual do fac-símile BBM 45000018780.',
+      fonte_url: 'https://digital.bbm.usp.br/bitstream/bbm/3901/1/004478_COMPLETO.pdf',
+      criterio_editorial: 'Transcrição histórica corrigida conforme fac-símile BBM USP de Broquéis (1893, pp. impressas 105-106, 004478_COMPLETO.pdf), inspecionado visualmente pela revisão independente (ChatGPT): "gavroche" no v. 7 (divergência OCR "gavrochc" na Wikisource), vírgula ao final do v. 13 ("estuoso e quente,"), ausência aparente de ponto final no v. 14 ("tristissimo palhaço") e 4 estrofes.',
       texto: [
         "Gargalha, ri, n'um riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, n'um riso absurdo, inflado\nDe uma ironia e de uma dôr violenta.",
-        'Da gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavrochc, salta clown, varado\nPelo estertor dessa agonia lenta...',
+        'Da gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...',
         "Pédem-te bis e um bis não se despréza!\nVamos! retéza os musculos, retéza\nNessas macabras piruêtas d'aço...",
-        'E embóra cáias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente\nRi! Coração, tristissimo palhaço'
+        'E embóra cáias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristissimo palhaço'
       ].join('\n\n')
     },
-    criterio_atualizada: 'Edição atualizada preservada da v0.4.1 (Broquéis, 1893, 4 estrofes, E-04); leitura "gavroche" e pontuação final provisórias até conferência visual do fac-símile BBM 45000018780.'
+    criterio_atualizada: 'Edição atualizada preservada separadamente da histórica (Broquéis, 1893, 4 estrofes, E-04), mantendo "gavroche", vírgula no v. 13 e ponto final no v. 14.'
   }
 };
 

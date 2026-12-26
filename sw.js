@@ -27,9 +27,9 @@ const CORE_ASSETS = [
 
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
 const CORE_ASSET_HASHES = {
-  './': 'c20f75065c958c34625234dc40cb956b88347808d86817710d6678b80c3d8c3d',
-  './index.html': 'c20f75065c958c34625234dc40cb956b88347808d86817710d6678b80c3d8c3d',
-  './poemas.json': 'bb237123f88a3dbe1ddc3bb136f453200942df1395f0bf6c0870d3e106652f9e',
+  './': '9250e8a45797891ef6daa92ebe3e72edc23b0bee4d0e1db04613ee575f550a0f',
+  './index.html': '9250e8a45797891ef6daa92ebe3e72edc23b0bee4d0e1db04613ee575f550a0f',
+  './poemas.json': 'ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',
   './icons/icon-512.png': '9bd43d8ea1207c2b33264bbde8deaed58d84b6b468ee6a771076a69c075b2cf6',
@@ -56,13 +56,46 @@ function isOwnedCacheKey(key) {
 }
 
 function isValidCatalogData(data) {
-  return Array.isArray(data) &&
-    data.length > 0 &&
-    Boolean(data[0]) &&
-    typeof data[0].id === 'string' &&
-    typeof data[0].autor === 'string' &&
-    typeof data[0].titulo === 'string' &&
-    typeof data[0].texto === 'string';
+  if (!Array.isArray(data) || data.length === 0) return false;
+  const idRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const dangerous = new Set(['__proto__', 'constructor', 'prototype']);
+  const seenIds = new Set();
+  const seenAliases = [];
+  for (let i = 0; i < data.length; i += 1) {
+    const item = data[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+    if (typeof item.id !== 'string' || !idRe.test(item.id) || dangerous.has(item.id)) return false;
+    if (seenIds.has(item.id)) return false;
+    seenIds.add(item.id);
+    if (typeof item.autor !== 'string' || !item.autor.trim()) return false;
+    if (typeof item.titulo !== 'string' || !item.titulo.trim()) return false;
+    if (typeof item.texto !== 'string' || !item.texto.trim()) return false;
+    if (item.aliases !== undefined) {
+      if (!Array.isArray(item.aliases)) return false;
+      for (let a = 0; a < item.aliases.length; a += 1) {
+        const al = item.aliases[a];
+        if (typeof al !== 'string' || !idRe.test(al) || dangerous.has(al)) return false;
+        seenAliases.push(al);
+      }
+    }
+    if (item.edicoes !== undefined) {
+      if (!Array.isArray(item.edicoes) || item.edicoes.length === 0) return false;
+      const edIds = new Set();
+      for (let e = 0; e < item.edicoes.length; e += 1) {
+        const ed = item.edicoes[e];
+        if (!ed || typeof ed !== 'object' || Array.isArray(ed)) return false;
+        if (typeof ed.edicao_id !== 'string' || !ed.edicao_id.trim() || dangerous.has(ed.edicao_id)) return false;
+        if (edIds.has(ed.edicao_id)) return false;
+        edIds.add(ed.edicao_id);
+        if (typeof ed.texto !== 'string' || !ed.texto.trim()) return false;
+      }
+      if (typeof item.edicao_padrao !== 'string' || !edIds.has(item.edicao_padrao)) return false;
+    }
+  }
+  for (let i = 0; i < seenAliases.length; i += 1) {
+    if (seenIds.has(seenAliases[i])) return false;
+  }
+  return true;
 }
 
 async function computeSha256Hex(bytes) {

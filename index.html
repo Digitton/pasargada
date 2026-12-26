@@ -1783,7 +1783,7 @@
     (function () {
       const APP_VERSION = '0.5.0';
       const CATALOG_SCHEMA_VERSION = 2;
-      const BACKUP_SCHEMA_VERSION = 2;
+      const BACKUP_SCHEMA_VERSION = 3;
       const STORAGE_KEYS = {
         theme: 'pasargada_theme_v2',
         fontSizeIdx: 'pasargada_fontsize_v2',
@@ -2254,14 +2254,41 @@
           const r = val[i];
           if (!isPlainObject(r)) return { ok: false, error: `grifos_detalhados[${i}]: deve ser objeto` };
           if (!isValidId(r.obra_id)) return { ok: false, error: `grifos_detalhados[${i}].obra_id inválido` };
-          const edId = (typeof r.edicao_id === 'string' && r.edicao_id.trim()) ? r.edicao_id.trim().slice(0, 200) : 'padrao';
+          let edId = 'padrao';
+          if (r.edicao_id !== undefined && r.edicao_id !== null) {
+            if (typeof r.edicao_id !== 'string' || !r.edicao_id.trim() || DANGEROUS_KEYS.has(r.edicao_id.trim()) || r.edicao_id.trim().length > 200) {
+              return { ok: false, error: `grifos_detalhados[${i}].edicao_id inválido` };
+            }
+            edId = r.edicao_id.trim();
+          }
           if (!Number.isInteger(r.indice_original) || r.indice_original < 0 || r.indice_original > 9999) {
             return { ok: false, error: `grifos_detalhados[${i}].indice_original inválido` };
           }
           if (r.texto_original !== undefined && r.texto_original !== null && (typeof r.texto_original !== 'string' || r.texto_original.length > 20000)) {
             return { ok: false, error: `grifos_detalhados[${i}].texto_original inválido` };
           }
-          const estado = (typeof r.estado === 'string' && VALID_HIGHLIGHT_STATES.has(r.estado)) ? r.estado : 'ancorado';
+          if (r.versao_texto !== undefined && r.versao_texto !== null && (typeof r.versao_texto !== 'string' || r.versao_texto.length > 80)) {
+            return { ok: false, error: `grifos_detalhados[${i}].versao_texto inválido` };
+          }
+          if (r.contexto_anterior !== undefined && r.contexto_anterior !== null && (typeof r.contexto_anterior !== 'string' || r.contexto_anterior.length > 20000)) {
+            return { ok: false, error: `grifos_detalhados[${i}].contexto_anterior inválido` };
+          }
+          if (r.contexto_posterior !== undefined && r.contexto_posterior !== null && (typeof r.contexto_posterior !== 'string' || r.contexto_posterior.length > 20000)) {
+            return { ok: false, error: `grifos_detalhados[${i}].contexto_posterior inválido` };
+          }
+          if (r.indice_atual !== undefined && r.indice_atual !== null && (!Number.isInteger(r.indice_atual) || r.indice_atual < 0 || r.indice_atual > 9999)) {
+            return { ok: false, error: `grifos_detalhados[${i}].indice_atual inválido` };
+          }
+          if (r.estado !== undefined && (typeof r.estado !== 'string' || !VALID_HIGHLIGHT_STATES.has(r.estado))) {
+            return { ok: false, error: `grifos_detalhados[${i}].estado inválido` };
+          }
+          if (r.motivo !== undefined && r.motivo !== null && (typeof r.motivo !== 'string' || r.motivo.length > 500)) {
+            return { ok: false, error: `grifos_detalhados[${i}].motivo inválido` };
+          }
+          if (r.criado_em !== undefined && r.criado_em !== null && (typeof r.criado_em !== 'string' || r.criado_em.length > 60)) {
+            return { ok: false, error: `grifos_detalhados[${i}].criado_em inválido` };
+          }
+          const estado = r.estado === undefined ? 'ancorado' : r.estado;
           const key = makeHighlightRecordKey(r.obra_id, edId, r.indice_original);
           if (seen.has(key)) continue;
           seen.add(key);
@@ -2269,15 +2296,15 @@
             chave: key,
             obra_id: r.obra_id,
             edicao_id: edId,
-            versao_texto: (typeof r.versao_texto === 'string' && r.versao_texto.length <= 80) ? r.versao_texto : null,
+            versao_texto: r.versao_texto === undefined ? null : r.versao_texto,
             indice_original: r.indice_original,
             texto_original: r.texto_original === undefined ? null : r.texto_original,
-            contexto_anterior: (typeof r.contexto_anterior === 'string' && r.contexto_anterior.length <= 20000) ? r.contexto_anterior : null,
-            contexto_posterior: (typeof r.contexto_posterior === 'string' && r.contexto_posterior.length <= 20000) ? r.contexto_posterior : null,
-            indice_atual: (Number.isInteger(r.indice_atual) && r.indice_atual >= 0 && r.indice_atual <= 9999) ? r.indice_atual : null,
+            contexto_anterior: r.contexto_anterior === undefined ? null : r.contexto_anterior,
+            contexto_posterior: r.contexto_posterior === undefined ? null : r.contexto_posterior,
+            indice_atual: r.indice_atual === undefined ? null : r.indice_atual,
             estado,
-            motivo: (typeof r.motivo === 'string' && r.motivo.length <= 500) ? r.motivo : null,
-            criado_em: (typeof r.criado_em === 'string' && r.criado_em.length <= 60) ? r.criado_em : null
+            motivo: r.motivo === undefined ? null : r.motivo,
+            criado_em: r.criado_em === undefined ? null : r.criado_em
           });
         }
         return { ok: true, value: out };
@@ -5166,7 +5193,9 @@
         Object.keys(qSnap).forEach((k) => { unreadable[k] = qSnap[k]; });
         const favs = take(STORAGE_KEYS.favorites, validateFavorites, []);
         const hl = take(STORAGE_KEYS.highlights, validateHighlights, createNullMap());
+        const hlRecords = take(AUX_KEYS.highlightRecords, validateHighlightRecords, []);
         const notes = take(STORAGE_KEYS.notes, validateNotes, createNullMap());
+        const edNotes = take(AUX_KEYS.editionNotes, validateEditionNotes, createNullMap());
         const custom = take(STORAGE_KEYS.customPoems, validateCustomPoemsStored, []);
         const removed = take(AUX_KEYS.removedPoems, validateRemovedPoems, []);
         const migrationMeta = take(AUX_KEYS.migrationMeta, validateMigrationContext, null);
@@ -5187,7 +5216,9 @@
             },
             favoritos: favs,
             versos_grifados: hl,
+            grifos_detalhados: hlRecords,
             anotacoes: notes,
+            anotacoes_edicao: edNotes,
             poemas_pessoais: custom,
             poemas_removidos: removed,
             conflitos: conf,
@@ -5239,19 +5270,19 @@
 
         if (root.formato === 'pasargada-backup') {
           if (!Number.isInteger(root.versao_esquema)) {
-            return { ok: false, errors: ['versao_esquema ausente ou inválida no backup v2.'] };
+            return { ok: false, errors: ['versao_esquema ausente ou inválida no backup.'] };
           }
           if (root.versao_esquema > BACKUP_SCHEMA_VERSION) {
             return { ok: false, errors: [`Backup gerado por versão mais nova do esquema (v${root.versao_esquema}). Atualize o aplicativo antes de restaurar.`] };
           }
-          if (root.versao_esquema !== BACKUP_SCHEMA_VERSION) {
+          if (root.versao_esquema !== 2 && root.versao_esquema !== 3) {
             return { ok: false, errors: [`versao_esquema não suportada: ${root.versao_esquema}.`] };
           }
           if (!isPlainObject(root.dados)) {
             return { ok: false, errors: ['Seção "dados" ausente ou inválida.'] };
           }
-          formatLabel = 'Backup completo (v2)';
-          version = 2;
+          version = root.versao_esquema;
+          formatLabel = version === 3 ? 'Backup completo (v3)' : 'Backup completo (v2)';
           const d = root.dados;
           if ('preferencias' in d && d.preferencias !== undefined) {
             if (!isPlainObject(d.preferencias)) {
@@ -5616,6 +5647,8 @@
             });
           });
           targets[AUX_KEYS.highlightRecords] = rebuiltRecs;
+        } else {
+          summary.keptSections.push('Grifos detalhados');
         }
 
         // Anotações específicas por edição
@@ -5652,6 +5685,8 @@
             });
           }
           targets[AUX_KEYS.editionNotes] = nextEdNotes;
+        } else {
+          summary.keptSections.push('Anotações por edição');
         }
 
         // Contexto auxiliar de migração (sempre preservado/mesclado sem sobrescrever com null)
@@ -5857,7 +5892,7 @@
         state.recentRecoveryMessage = '';
         loadPersistedState();
         rebuildPoems();
-        if (state.catalogStatus === 'ready' || state.poems.length > 0) {
+        if (state.catalogStatus === 'ready') {
           migrateLegacyPersonalData();
           reconcileAllHighlights(true);
         }
@@ -6720,6 +6755,79 @@
       });
 
       
+      function validateCatalogData(data) {
+        if (!Array.isArray(data) || data.length === 0) {
+          return { ok: false, reason: 'catálogo vazio ou não é lista' };
+        }
+        const seenIds = new Set();
+        const seenAliases = [];
+        for (let i = 0; i < data.length; i++) {
+          const item = data[i];
+          if (!isPlainObject(item)) {
+            return { ok: false, reason: `registro [${i}] inválido` };
+          }
+          if (!isValidId(item.id)) {
+            return { ok: false, reason: `registro [${i}] sem id válido` };
+          }
+          if (seenIds.has(item.id)) {
+            return { ok: false, reason: `id oficial duplicado: ${item.id}` };
+          }
+          seenIds.add(item.id);
+          if (typeof item.autor !== 'string' || !item.autor.trim()) {
+            return { ok: false, reason: `registro [${i}] (${item.id}) sem autor obrigatório` };
+          }
+          if (typeof item.titulo !== 'string' || !item.titulo.trim()) {
+            return { ok: false, reason: `registro [${i}] (${item.id}) sem título obrigatório` };
+          }
+          if (typeof item.texto !== 'string' || !item.texto.trim()) {
+            return { ok: false, reason: `registro [${i}] (${item.id}) sem texto obrigatório` };
+          }
+          if (item.aliases !== undefined) {
+            if (!Array.isArray(item.aliases)) {
+              return { ok: false, reason: `registro [${i}] (${item.id}) com aliases inválidos` };
+            }
+            for (let a = 0; a < item.aliases.length; a++) {
+              const al = item.aliases[a];
+              if (!isValidId(al)) {
+                return { ok: false, reason: `registro [${i}] (${item.id}) com alias inválido` };
+              }
+              seenAliases.push(al);
+            }
+          }
+          if (item.edicoes !== undefined) {
+            if (!Array.isArray(item.edicoes) || item.edicoes.length === 0) {
+              return { ok: false, reason: `registro [${i}] (${item.id}) com lista edicoes inválida` };
+            }
+            const edIds = new Set();
+            for (let e = 0; e < item.edicoes.length; e++) {
+              const ed = item.edicoes[e];
+              if (!isPlainObject(ed)) {
+                return { ok: false, reason: `registro [${i}] (${item.id}) edição [${e}] inválida` };
+              }
+              if (typeof ed.edicao_id !== 'string' || !ed.edicao_id.trim() || DANGEROUS_KEYS.has(ed.edicao_id)) {
+                return { ok: false, reason: `registro [${i}] (${item.id}) edição [${e}] sem edicao_id válido` };
+              }
+              if (edIds.has(ed.edicao_id)) {
+                return { ok: false, reason: `registro [${i}] (${item.id}) com edicao_id duplicado: ${ed.edicao_id}` };
+              }
+              edIds.add(ed.edicao_id);
+              if (typeof ed.texto !== 'string' || !ed.texto.trim()) {
+                return { ok: false, reason: `registro [${i}] (${item.id}) edição [${e}] sem texto obrigatório` };
+              }
+            }
+            if (typeof item.edicao_padrao !== 'string' || !edIds.has(item.edicao_padrao)) {
+              return { ok: false, reason: `registro [${i}] (${item.id}) com edicao_padrao inexistente` };
+            }
+          }
+        }
+        for (let i = 0; i < seenAliases.length; i++) {
+          if (seenIds.has(seenAliases[i])) {
+            return { ok: false, reason: `alias colide com id oficial: ${seenAliases[i]}` };
+          }
+        }
+        return { ok: true };
+      }
+
       async function loadCatalogJson() {
         try {
           const resp = await fetch('./poemas.json');
@@ -6732,17 +6840,11 @@
             return;
           }
           const data = await resp.json();
-          const valid = Array.isArray(data) &&
-            data.length > 0 &&
-            Boolean(data[0]) &&
-            typeof data[0].id === 'string' &&
-            typeof data[0].autor === 'string' &&
-            typeof data[0].titulo === 'string' &&
-            typeof data[0].texto === 'string';
-          if (!valid) {
+          const check = validateCatalogData(data);
+          if (!check.ok) {
             state.catalogIncompatible = true;
             state.catalogStatus = 'incompatible';
-            state.catalogLoadError = 'esquema inválido';
+            state.catalogLoadError = check.reason || 'esquema inválido';
             renderList();
             renderReader();
             updateStorageAlert();

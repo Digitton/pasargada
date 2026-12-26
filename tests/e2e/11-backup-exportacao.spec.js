@@ -53,7 +53,7 @@ test.describe('11 — Exportação de Backup v2 e Contexto de Migração', () =>
     const payload = JSON.parse(fs.readFileSync(savePath, 'utf8'));
 
     expect(payload.formato).toBe('pasargada-backup');
-    expect(payload.versao_esquema).toBe(2);
+    expect(payload.versao_esquema).toBe(3);
     expect(payload.app).toBe('Pasárgada');
     expect(payload.app_versao).toBe('0.5.0');
     expect(payload.exportado_em).toBeTruthy();

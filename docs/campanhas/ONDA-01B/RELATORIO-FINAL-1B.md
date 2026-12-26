@@ -2,8 +2,8 @@
 
 > **Branch local:** `onda-01b/catalogo-unico-identidade-estavel` (criada a partir de `main` em `c780a02`)
 > **Base publicada atual:** `v0.4.1` (`5e1f798b2a96de404a4ec6736dc6b37b3d3ea283`, workflow `51871976477`)
-> **Candidata local:** **`v0.5.0`** (`CATALOG_SCHEMA_VERSION = 2`, `CACHE_VERSION = '0.5.0-1'`, `BACKUP_SCHEMA_VERSION = 2`)
-> **Escopo:** `B012` e `B013` (`D023` + `D024` / `E-01` a `E-07`)
+> **Candidata local:** **`v0.5.0`** (`CATALOG_SCHEMA_VERSION = 2`, `CACHE_VERSION = '0.5.0-1'`, `BACKUP_SCHEMA_VERSION = 3`)
+> **Escopo:** `B012` e `B013` (`D023` + `D024` / `E-01` a `E-07` + revisão de fechamento `D025`)
 > **Situação:** **Em revisão — aguardando avaliação e autorização explícita de Luis para merge, push e publicação.** Não houve merge em `main`, push, publicação ou início da `1D`.
 
 ---
@@ -98,18 +98,33 @@ Resultado de `npm run audit` sobre `poemas.json` vs. `docs/campanhas/ONDA-01B/re
 - `06`, `11`, `19`, `20`, `21`, `23`: atualizados para `v0.5.0` / `0.5.0-1` / `0.5.0-2` (em `20`, `catalog-incompatible` agora exige `#count-poemas === '0'` e `#btn-retry-catalog`).
 - `08`, `15`: seletores atualizados para o novo prefixo `pessoal-`.
 - `18`: colisão legada com Camões passa a esperar `331` registros (ambos os textos visíveis) e texto `'colide com poema oficial'`.
-- `24-1b-identidade-edicoes-dados.spec.js` (4 testes) e `25-1b-fonte-unica-transicao-recuperacao.spec.js` (6 testes): identidade, múltiplas edições, `buildBackupPayload` em A/B/C, linha em branco/repetido/dividido/removido, salto direto `v0.4.0`/`v0.4.1 -> 0.5.0`, backups `v1`/`v2`, evento `storage` de aba antiga, falha HTTP `503` com recuperação em `#btn-retry-catalog` e abertura 100% offline.
+- `24-1b-identidade-edicoes-dados.spec.js` (4 testes), `25-1b-fonte-unica-transicao-recuperacao.spec.js` (6 testes) e `26-1b-fechamento-backup-v3-reversao-catalogo.spec.js` (4 testes): identidade, múltiplas edições, `buildBackupPayload` em A/B/C, linha em branco/repetido/dividido/removido, salto direto `v0.4.0`/`v0.4.1 -> 0.5.0`, backup `v3` (e recusa pela `v0.4.1`), compatibilidade `v1`/`v2`/`v3`, ciclo real de reversão `v0.4.1 -> v0.5.0 -> v0.4.1 -> v0.5.0` com abas simultâneas, validação integral de runtime do catálogo em 5 cenários inválidos e conferência editorial das 3 obras sobrepostas.
+
+### Revisão de fechamento da `1B` (`D025`)
+- **Backup `v3` (`BACKUP_SCHEMA_VERSION = 3`):** evita que a `v0.4.1` aceite backups com `grifos_detalhados` e `anotacoes_edicao` ignorando-os silenciosamente; a `v0.4.1` real recusa explicitamente o backup `v3` solicitando atualização. A `v0.5.0` restaura `v1`, `v2` e `v3` (em `Mesclar` e `Substituir`), inclui `grifos_detalhados` e `anotacoes_edicao` em `buildBackupFromSnapshot()`, endurece `validateHighlightRecords()` e rejeita esquemas futuros (`v4+`). As 8 chaves legadas do `localStorage` foram preservadas.
+- **Reversão e compatibilidade real (`v0.4.1 → v0.5.0 → v0.4.1 → v0.5.0`):**
+  - *Limitações observadas na `v0.4.1`:* não reconhece o prefixo `pessoal-` (recalculando `slug(autor)-slug(titulo)`, deixando vínculos `pessoal-*` temporariamente órfãos), volta a ocultar a colisão legada com Camões (`332` em vez de `333`) e ignora (sem apagar) as chaves auxiliares `pasargada_highlight_records_v1`, `pasargada_edition_notes_v1` e `pasargada_migration_state_v1`.
+  - *Recuperação comprovada ao retornar à `v0.5.0`:* todos os `333` poemas, colisão isolada, vínculos `pessoal-*`, nota por edição, grifos estruturados e novo grifo feito durante o uso da `v0.4.1` são preservados e recuperados integralmente.
+- **Validação mínima de runtime de todos os registros (`index.html` e `sw.js`):** rejeita registro intermediário sem `id`, `id` oficial duplicado, `edicao_padrao` inexistente, `texto` vazio e registro malformado sem executar `migrateLegacyPersonalData()` (em `applyRestore()`, restrito a `state.catalogStatus === 'ready'`). O Service Worker também rejeita precache de catálogo parcialmente inválido sem corromper `pasargada-app-0.5.0-1`.
+- **Conferência editorial complementar (`CURADORIA-1B.md`):** corrigida a transcrição histórica de *Acrobata da Dor* conforme fac-símile BBM USP (`Broquéis`, 1893, pp. impressas 105–106, `004478_COMPLETO.pdf`) inspecionado visualmente pela revisão independente (ChatGPT): `"gavroche"` no v. 7, vírgula após `"quente"` no v. 13, ausência aparente de ponto final no v. 14 e 4 estrofes (edição atualizada mantida separada). Registradas também as confirmações visuais independentes de *Canção do Exílio* (`5` estrofes, `24` versos, `"eu"` antes de `"desfructe"` no v. 21) e *A Carolina* (`4` estrofes, `"toda a humana lida"` no v. 6). Epígrafe de Goethe, nota autoral e local/data de *Canção do Exílio* registrados para a Onda 03 (`B031`/`B036`).
+- **Validações finais da revisão de fechamento:**
+  - `npm run audit`: **OK (`exit 0`)** — `330` obras, `18` autores, `0` ausentes/inesperados/duplicados, `0` `BUILTIN_POEMS`, `0` inconsistências de bio.
+  - `npm run check-release`: **OK (`exit 0`)** — `v0.5.0` (`cache 0.5.0-1`), `18 CORE_ASSETS` com SHA-256, `3` licenças OFL, `21` arquivos na allowlist, `3` alterações (`0.4.1-1 -> 0.5.0-1`).
+  - Staging seletivo (`--require-published-baseline`): **OK (`exit 0`)** — `21 arquivos + .nojekyll` (`22` arquivos; diretório temporário removido).
+  - Playwright direcionado (`04`, `11`, `26`): **`6/6` passaram (`11.1s`)**.
+  - Playwright **Execução consecutiva 1** (completa): **`88/88` passaram (`2.0m`, `exit 0`)**.
+  - Playwright **Execução consecutiva 2** (completa): **`88/88` passaram (`2.0m`, `exit 0`)**.
 
 ---
 
 ## 4. Limitações Remanescentes e Itens Não Executados
 
-- **Conferência visual de fac-símiles pendente:** não houve leitura visual direta das imagens/PDFs digitalizados na BBM Digital USP (`45000018348`, `45000018598`, `45000018780`). As variantes apontadas em *Canção do Exílio* (`desfructe`/`eu`), *A Carolina* (`toda humana lida`/`toda a humana lida`) e *Acrobata da Dor* (`"gavrochc"` e pontuação dos versos 13–14) permanecem registradas como provisórias em [CURADORIA-1B.md](CURADORIA-1B.md).
+- **Distinção de evidência visual nos fac-símiles:** os 3 fac-símiles foram inspecionados visualmente pela revisão independente do ChatGPT; o Antigravity não abriu diretamente os PDFs/imagens.
+- **Limitações de downgrade para `v0.4.1`:** não há compatibilidade integral de interface para registros `pessoal-*` nem para colisões isoladas enquanto a `v0.4.1` estiver ativa; backups `v3` são recusados com segurança pela `v0.4.1`. A recuperação é integral ao retornar à `v0.5.0`.
 - **Validação física vs. automatizada:**
   - **Executado e aceito fisicamente em Android (registrado em `D024`):** responsividade da tela inicial/catálogo da **`v0.4.1`**.
   - **NÃO executado fisicamente:** qualquer teste da **candidata local `v0.5.0`** (ainda não publicada), nem os demais itens físicos pendentes da `v0.4.1` (instalação PWA, modo avião, atualização offline e persistência de dados no dispositivo real).
-- **Sem auditoria independente do código pelo ChatGPT** nesta candidata local.
-- **Escopo preservado:** sem UI de alternância de edições (`B047`, Onda 04), sem comparação lado a lado (`B063`, Onda 06), sem fusão dos dois registros de Camões (`E-06`, Onda 03), sem reconstrução em massa das `249` estrofes do JSON anterior (Onda 03) e sem correções de acessibilidade da `1D` (`B016`; o diagnóstico `axe-core` segue informativo com `1` violação de `color-contrast` com `16` ocorrências).
+- **Escopo preservado:** sem UI de alternância de edições (`B047`, Onda 04), sem comparação lado a lado (`B063`, Onda 06), sem fusão dos dois registros de Camões (`E-06`, Onda 03), sem reconstrução em massa das `249` estrofes do JSON anterior (Onda 03), sem ampliação do acervo e sem correções de acessibilidade da `1D` (`B016`; `axe-core` segue informativo com `1` violação `color-contrast`, `16` ocorrências).
 - **Limite de restauração de backup:** mantido em `10 MiB` UTF-8 (`B010`/`B070`).
 
 ---
@@ -128,4 +143,5 @@ Resultado de `npm run audit` sobre `poemas.json` vs. `docs/campanhas/ONDA-01B/re
 2. `177a848` — `feat(1b.1): gerar referencia v0.4.1 e implementar identidade estavel de obra, edicao e poemas pessoais`
 3. `07a8aac` — `feat(1b.4): preservar grifos por edicao/verso, corrigir buildBackupPayload e implementar reconciliacao`
 4. `659d342` — `docs(1b.2): documentar curadoria das 3 obras sobrepostas, 10 embutidas e 11 biografias`
-5. *(Commit 5, a ser criado no fechamento)* — `feat(1b.3): consolidar fonte unica em poemas.json, remover BUILTIN_POEMS e preparar candidata v0.5.0`
+5. `49b17a8` — `feat(1b.3): consolidar fonte unica em poemas.json, remover BUILTIN_POEMS e preparar candidata v0.5.0`
+6. *(Commit 6, criado no fechamento desta revisão)* — `fix(1b-r): elevar backup para v3, validar catalogo em runtime, corrigir Acrobata da Dor e testar reversao 0.4.1`
