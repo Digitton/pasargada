@@ -2,7 +2,7 @@
 
 > **Status:** `Em especificação` — **nenhuma alteração foi aplicada** a `poemas.json`, `BUILTIN_POEMS`, IDs, `localStorage` ou backups nesta etapa.
 > **Base de referência:** commit `4514ed0` (`v0.4.0`), inalterado no catálogo na **`v0.4.1`** (`5e1f798`), com cruzamento integral confirmado contra o inventário diagnóstico `PASARGADA-1B-INVENTARIO-330.csv` (o CSV é estritamente diagnóstico e **não** deve ser importado pelo aplicativo).
-> **Decisões relacionadas:** [D002](../../DECISOES.md), [D009](../../DECISOES.md), [D011](../../DECISOES.md), [D012](../../DECISOES.md), [D016](../../DECISOES.md), [D019](../../DECISOES.md) e [D021](../../DECISOES.md).
+> **Decisões relacionadas:** [D002](../../DECISOES.md), [D009](../../DECISOES.md), [D011](../../DECISOES.md), [D012](../../DECISOES.md), [D016](../../DECISOES.md), [D019](../../DECISOES.md), [D021](../../DECISOES.md), [D022](../../DECISOES.md) e [D023](../../DECISOES.md).
 
 ## 0. Conferência da Base Atual vs. Inventário CSV
 
@@ -52,13 +52,16 @@ Atualmente, os IDs dos poemas são recalculados dinamicamente por `slugify(autor
 - Favoritos, grifos e anotações cujo `id` não corresponda a nenhum poema do catálogo atual (seja por remoção editorial, backup de outro dispositivo ou teste) **devem permanecer preservados** no `localStorage` e nos backups `v2`.
 - A interface deve continuar exibindo essas referências em estado transparente (*"Registro sem vínculo no catálogo atual"*), com título/autor/verso preservados de `pasargada_migration_meta_v1` quando disponíveis, permitindo remoção **somente por ação explícita do leitor**.
 
-### 1.4 Compatibilidade futura: identidade da obra vs. identidade da edição
+### 1.4 Identidade da obra, identidade de cada edição, versionamento textual e fonte bibliográfica (`D023`)
 
-A modelagem de identidade da `1B` deve evitar acoplamento que bloqueie múltiplas edições na Onda 03 (`B030`, `B031`, `B063`):
+Conforme a decisão formal **[D023](../../DECISOES.md)**, a modelagem da `1B` deve evitar acoplamento que bloqueie múltiplas edições (histórica e atualizada) nas ondas seguintes, **sem implementar agora a interface de alternância nem modificar o acervo existente**:
 
-- **Identidade da obra (`id` congelado / futuro `obra_id`):** identifica permanentemente o poema em si (ex.: `goncalves-dias-cancao-do-exilio`). Favoritos, anotações pessoais e vínculos gerais permanecem associados à **obra**.
-- **Identidade da edição / versão textual (`versao_texto` / futuro `edicao_id`):** identifica uma transcrição/edição específica daquela obra (ex.: `primeiros-cantos-1846-historica` vs. `primeiros-cantos-1846-atualizada`, ou hash curto do texto normalizado enquanto não houver `edicao_id` editorial).
-- Grifos e metadados de migração passam a carregar `id` (obra) + `versao_texto` (edição de origem), garantindo transição limpa para múltiplas edições na Onda 03 sem reescrever os identificadores permanentes definidos na `1B`.
+- **Identidade permanente da obra literária (`id` legado congelado / futuro `obra_id`):** identifica permanentemente a obra em si (ex.: `goncalves-dias-cancao-do-exilio`), independente de alterações futuras de título, autor ou edição.
+- **Identidade individual de cada edição (`edicao_id`):** distingue cada edição de uma mesma obra (ex.: `padrao`, `primeiros-cantos-1846-historica`, `primeiros-cantos-1846-atualizada`).
+- **Versionamento do conteúdo textual (`versao_texto`):** identifica cada revisão/hash determinístico do texto normalizado dentro de uma edição específica (ex.: `fnv1a32` ou identificador editorial de revisão).
+- **Fonte bibliográfica individualizada por edição:** cada edição carrega seus próprios metadados de proveniência (`livro`, `ano`, `fonte_url`, `tipo_edicao`, `criterio_editorial`), impedindo mistura entre dados de edições diferentes (ex.: `Relíquias de Casa Velha`, 1906 vs. `Poesias Completas`, 1901 em *A Carolina*).
+- **Compatibilidade plena com registros de edição única:** a imensa maioria do acervo possui apenas uma edição; registros com edição única continuam plenamente válidos sem exigir duplicação artificial nem quebrar leitores, backups `v1`/`v2` ou código existente.
+- **Preservação integral dos identificadores legados e dos dados pessoais existentes:** nenhum ID legado válido será descartado ou reescrito silenciosamente.
 
 ---
 
@@ -124,7 +127,16 @@ Durante a conferência do catálogo (`poemas.json` + HTML) foram identificados c
    - `casimiro-de-abreu-item` (título `"***"`, 72 versos) e `casimiro-de-abreu-a` (`"A***"`, 40 versos).
    - `alvares-de-azevedo-a-t` (`"A T..."`, 44 versos) e `alvares-de-azevedo-c` (`"C..."`, 32 versos).
 4. **Formatação de estrofes em 249 registros do JSON (`catalogNoBlankLineStanza: 249`):** a reconstrução estrófica e de indentação (`P10`) deve seguir coordenada com a Onda 03 (`B032`), conforme [D011](../../DECISOES.md).
-5. **Proposta futura para a Onda 03 (fora do escopo da `1B`):** avaliar a **alternância entre edição histórica (diplomática) e edição atualizada** na interface de leitura (ex.: em obras como *Canção do Exílio*, *A Carolina* e *Acrobata da Dor*), mantendo favoritos, anotações e grifos vinculados à mesma identidade de obra definida em `1B.1`/`1B.4`.
+5. **Alternância entre edição histórica e atualizada — aprovada em [`D023`](../../DECISOES.md) (`B036` / `B047`):** a funcionalidade está formalmente aprovada no planejamento oficial, porém sua curadoria pertence à **Onda 03 (`B036`)** e sua interface ao leitor pertence à **Onda 04 (`B047`)**. A `1B` apenas prepara a fundação estrutural compatível (sem criar a UI de alternância agora).
+
+### 2.4.1 Critérios editoriais para atualização ortográfica (`D023`)
+
+Qualquer atualização ortográfica futura (na `1B`, quando decidida por Luis, ou na Onda 03 em `B036`) deverá obedecer obrigatoriamente aos seguintes princípios:
+- **Preservar o vocabulário** original da obra (sem substituir palavras arcaicas ou regionais por sinônimos modernos).
+- **Preservar a métrica, o ritmo e a escansão** (atenção especial a elisões, crases, apóstrofos e acentuações que afetem sílabas poéticas).
+- **Preservar a pontuação autoral** e as características literárias da obra.
+- **Documentar os critérios editoriais adotados** antes de publicar qualquer edição atualizada, mantendo a **fonte bibliográfica individualizada por edição**.
+- **Proibição expressa:** **não** realizar modernização automática indiscriminada nem reescrever o acervo existente em lote sem revisão editorial documentada.
 
 ### 2.5 Quadro de decisões abertas (aguardando Luis)
 
@@ -175,16 +187,25 @@ Antes de trocar a fonte do catálogo na `1B`, o aplicativo precisa garantir comp
 
 ### Preservação obrigatória mesmo com ID inalterado
 
+#### Modelo de vínculo dos dados pessoais (`D023`)
+
+- **Favoritos:** vinculados permanentemente à **obra literária** (`id_obra` / `id` legado congelado). Um poema favoritado permanece favoritado independentemente da edição exibida.
+- **Grifos:** vinculados à **edição e ao verso** (`id_obra` + `edicao_id` + `versao_texto` + `indice_linha_original` + `texto_verso` original + contexto vizinho). Grifos feitos na edição histórica não são reatribuídos silenciosamente a um verso diferente da edição atualizada.
+- **Anotações:** suportar evolução compatível para:
+  - **anotações gerais da obra** (mantendo 100% de compatibilidade com a estrutura legada `pasargada_notes_v1[id_obra]` e backups `v1`/`v2`); e
+  - **anotações específicas de uma edição** (`id_obra` + `edicao_id`), permitindo ao leitor registrar observações sobre uma transcrição ou variante específica sem perder as notas gerais.
+
 Mesmo quando o `"id"` de um poema permanecer idêntico (ex.: `goncalves-dias-cancao-do-exilio`, `machado-de-assis-a-carolina`, `cruz-e-sousa-acrobata-da-dor`), uma mudança editorial no texto ou na grafia altera índices e strings de versos. Requisitos obrigatórios para a `1B`:
 
-1. **Gravar o texto original na criação do grifo:** no momento exato em que o leitor cria o grifo, persistir imediatamente `texto_verso` original, `versao_texto` e contexto vizinho (`contexto_anterior` / `contexto_posterior`), sem depender de reconstrução tardia durante a exportação.
+1. **Gravar o texto original na criação do grifo:** no momento exato em que o leitor cria o grifo, persistir imediatamente `texto_verso` original, `edicao_id`, `versao_texto` e contexto vizinho (`contexto_anterior` / `contexto_posterior`), sem depender de reconstrução tardia durante a exportação.
 2. **Proteção em `buildBackupPayload` (defeito identificado na base atual):** em `index.html` (`buildBackupPayload`, linhas `4254–4267` na `v0.4.1`), a expressão `liveLine !== null ? liveLine : prevG.texto_verso` atualmente **sobrescreve** o texto original salvo caso o índice ainda aponte para alguma linha do poema novo. Na `1B`, `buildBackupPayload` **deve priorizar o `texto_verso` original preservado** (e nunca substituí-lo pelo conteúdo de um índice potencialmente desatualizado); `liveLine` só pode ser consultado quando não houver `texto_verso` prévio **e** a `versao_texto` corresponder à edição vigente.
 3. **Migração de grifos legados sem metadados:** prever rotina dedicada para grifos antigos que contenham apenas `{ poema_id: [indices] }` sem `pasargada_migration_meta_v1`. Essa migração deve usar **referências verificáveis do catálogo anterior** (ex.: snapshot congelado/hash das versões textuais pré-`1B` das obras modificadas, como as 3 sobreposições) para tentar resolver o texto original; na ausência de referência verificável ou em qualquer ambiguidade, marcar como `pendente_revisao` sem inventar texto nem sobrescrever silenciosamente.
 4. **Estrutura preservada por grifo:**
    - `id_poema` (obra estável);
+   - `edicao_id` (edição na qual o grifo foi criado; assume edição padrão em registros legados);
    - `indice_linha_original` (`lineIndex`);
    - `texto_verso` (conteúdo exato no momento de criação do grifo);
-   - `versao_texto` (identificador/hash curto da edição sobre a qual o grifo foi criado);
+   - `versao_texto` (identificador/hash curto da versão textual da edição sobre a qual o grifo foi criado);
    - `contexto_anterior` / `contexto_posterior` (trecho curto opcional dos versos vizinhos, usado para desambiguar repetições).
 
 ### Matriz determinística de reconciliação de grifos
@@ -199,6 +220,18 @@ Mesmo quando o `"id"` de um poema permanecer idêntico (ex.: `goncalves-dias-can
 | **4. Verso removido** | `texto_verso` ausente e sem correspondência confiável | **Nunca apagar.** Manter o grifo listado na aba *Salvos* / seção de grifos do poema com o texto original salvo e rótulo *"Verso alterado ou removido na nova edição"* | `orfao_de_verso` |
 | **Grifo legado sem metadados** | Sem `texto_verso` prévio e sem correspondência verificável no catálogo anterior | Não inferir silenciosamente contra texto novo divergente; usar snapshot verificável da versão anterior se disponível, senão preservar índice + alerta | `pendente_revisao` |
 | **Regra geral de ambiguidade** | Qualquer dúvida entre ≥2 candidatos ou confiança baixa | **Preservar para revisão do leitor** — nunca mover silenciosamente um grifo para outro verso | `pendente_revisao` |
+
+---
+
+## Distribuição por Ondas — Múltiplas Edições (`D023`)
+
+| Onda / Item | Escopo da frente de múltiplas edições | Limite explícito |
+|---|---|---|
+| **Onda 01 — `1B` (`B012` / `B013`)** | Identidade permanente da obra, `edicao_id`, `versao_texto`, fonte por edição, compatibilidade com edição única, favoritos na obra, grifos na edição/verso e suporte estrutural a notas gerais e por edição | **Sem** interface de alternância entre edições e **sem** modernização em lote do acervo |
+| **Onda 02 (`B022`)** | Esquema versionado e validador automático cobrindo registros de edição única e múltipla | Sem alteração visual no leitor |
+| **Onda 03 (`B030`, `B031`, `B032` e `B036`)** | Curadoria editorial de edições históricas e atualizadas com critérios documentados (preservando vocabulário, métrica, ritmo e pontuação autoral) e fonte bibliográfica individualizada | Sem modernização automática indiscriminada |
+| **Onda 04 (`B047`)** | Interface de alternância entre edições históricas e atualizadas no leitor, exibindo fonte ativa, grifos por edição/verso e anotações gerais ou específicas da edição | — |
+| **Onda 06 (`B063`)** | Comparação lado a lado de edições reutilizando integralmente a mesma base estrutural | Sem retrabalho de IDs ou dados pessoais |
 
 ---
 

@@ -2,7 +2,7 @@
 
 > Baseado em [PLANO-DIRETOR.md](PLANO-DIRETOR.md) §6 e atualizado com o encerramento da Onda 00 (ver [DIAGNOSTICO.md](campanhas/ONDA-00/DIAGNOSTICO.md) e [DECISOES.md](DECISOES.md)).
 > Estados de governança (§8.1): `Planejado` → `Em especificação` → `Autorizado` → `Em implementação` → `Em revisão` → `Aceito/Concluído` (ou `Bloqueado/Rejeitado`). IDs são permanentes e nunca devem ser reutilizados.
-> **Nota de inventário:** O backlog possui **44 itens efetivos**, com numeração descontínua entre `B000` e `B075`: `B000–B002` (3), `B010–B016` (7), `B020–B022` (3), `B030–B035` (6), `B040–B046` (7), `B050–B054` (5), `B060–B066` (7) e `B070–B075` (6).
+> **Nota de inventário:** O backlog possui **46 itens efetivos**, com numeração descontínua entre `B000` e `B075`: `B000–B002` (3), `B010–B016` (7), `B020–B022` (3), `B030–B036` (7), `B040–B047` (8), `B050–B054` (5), `B060–B066` (7) e `B070–B075` (6).
 
 ## 1. Itens de Backlog (B000–B075)
 
@@ -13,20 +13,21 @@
 | B002 | Plano de testes de referência e reprodução de achados | 00 | P0 | Aceito (documental) — execução validada pelo executor; scripts não auditados independentemente | P01–P14, N01–N13 |
 | B010 | Backup/restauração completa, incluindo preferências e poemas pessoais | 01 (1A / 1A-R) | P0 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P01, N03 (parcial: backup e gestão concluídos na 1A/1A-R; sombreamento fica na 1B) |
 | B011 | Validação de armazenamento, erros visíveis e integridade de dados | 01 (1A / 1A-R) | P0 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P05, N02 (1B) |
-| B012 | IDs estáveis, compatibilidade e migração de favoritos/notas/grifos | 01 (1B) | P0 | Em especificação — plano detalhado em `docs/campanhas/ONDA-01B/PLANO-1B.md` (7 requisitos adicionais incorporados); decisões editoriais pendentes | P03, N04 |
-| B013 | Fonte única do catálogo, atualização de registros e reconciliação dos embutidos | 01 (1B) | P0 | Em especificação — plano detalhado em `docs/campanhas/ONDA-01B/PLANO-1B.md`; sem alterações no catálogo | P02, N03, N11 |
+| B012 | IDs estáveis, compatibilidade e migração de favoritos/notas/grifos | 01 (1B) | P0 | Em especificação — plano detalhado em `docs/campanhas/ONDA-01B/PLANO-1B.md` (requisitos adicionais e base estrutural de `D023` incorporados); decisões editoriais pendentes | P03, N04 |
+| B013 | Fonte única do catálogo, atualização de registros e reconciliação dos embutidos | 01 (1B) | P0 | Em especificação — plano detalhado em `docs/campanhas/ONDA-01B/PLANO-1B.md` (compatível com 1 ou N edições conforme `D023`); sem alterações no catálogo | P02, N03, N11 |
 | B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P04 |
 | B015 | Service Worker, isolamento de cache e atualização consistente | 01 (1C / 1C-R) | P0 | Publicado na v0.4.1 (`5e1f798`, workflow `51871976477`) — incluindo guarda pré-escrita na Fase 2 (`cache.put()`) e comparação com última publicação | P06, N07, N09, N10, N02 (1B) |
 | B016 | Acessibilidade crítica (teclado/foco/contraste) e correções de navegação urgentes | 01 (1D) | P1 | Planejado | P08, N13 |
 | B020 | Separar CSS e JS em módulos sem regressões | 02 | P1 | Planejado | — |
 | B021 | Testes automatizados e integração contínua adequada à base simples | 02 | P1 | Planejado | N06, N12 |
-| B022 | Esquema versionado, validador de catálogo e documentação técnica | 02 | P1 | Planejado | P12, N07 (parcial: versionamento alinhado na 1C), N11 |
-| B030 | Entidades autor, obra, edição, poema e heterônimo; preservar IDs | 03 | P1 | Planejado | — |
-| B031 | Fonte textual, referência bibliográfica, datas, grafia e metadados | 03 | P1 | Planejado — inclui proposta futura de alternância entre edição histórica e edição atualizada | P09, N11 |
-| B032 | Revisão de estrofes, indentação, divergências, atribuição e edição | 03 (P10 coordenado com 1B/03) | P1 | Planejado — inclui proposta futura de alternância entre edição histórica e edição atualizada | P02, P10, N11 |
+| B022 | Esquema versionado, validador de catálogo e documentação técnica | 02 | P1 | Planejado — cobrir registros de edição única e múltipla (`D023`) | P12, N07 (parcial: versionamento alinhado na 1C), N11 |
+| B030 | Entidades autor, obra, edição, poema e heterônimo; preservar IDs | 03 | P1 | Planejado — base estrutural alinhada a `D023` (`obra_id`/`edicao_id`/`versao_texto`) | — |
+| B031 | Fonte textual, referência bibliográfica, datas, grafia e metadados | 03 | P1 | Planejado — fonte bibliográfica individualizada por edição (`D023` / `B036`) | P09, N11 |
+| B032 | Revisão de estrofes, indentação, divergências, atribuição e edição | 03 (P10 coordenado com 1B/03) | P1 | Planejado — critérios editoriais de `D023` / `B036` | P02, P10, N11 |
 | B033 | Coletor reproduzível, validação e curadoria anual de domínio público | 03 | P1 | Planejado | P12 |
 | B034 | Obras completas, sumário, ordem editorial e expansão do acervo | 03 | P1 | Planejado | — |
 | B035 | Metadados curatoriais de tema e forma; abandonar heurísticas frágeis | 03 | P1 | Planejado | P11 |
+| B036 | Curadoria de edições históricas e atualizadas por obra (critérios editoriais documentados preservando vocabulário, métrica, ritmo e pontuação autoral; fonte bibliográfica individualizada por edição; sem modernização automática indiscriminada) | 03 | P1 | Planejado — aprovado em `D023` | P02, P09, N11 |
 | B040 | Navegação Início/Biblioteca/Explorar/Minha biblioteca | 04 | P1 | Planejado | — |
 | B041 | Tela inicial editorial, poema do dia estável e descoberta aleatória | 04 | P1 | Planejado | N01 |
 | B042 | Continuar leitura, posição, histórico e marcadores | 04 | P1 | Planejado | P14 |
@@ -34,6 +35,7 @@
 | B044 | Grifos múltiplos, estrofes e anotações por verso | 04 | P1 | Planejado | N06 |
 | B045 | Acessibilidade integral, responsividade, retorno e navegação mobile | 04 (`1C-M` antecipado parcial; restante na 04) | P1 | Parcialmente antecipado e publicado na v0.4.1 (`5e1f798`, workflow `51871976477`: responsividade do catálogo móvel; validação física Android pendente; restante na Onda 04) | P08, N08 (1C), N13 |
 | B046 | Cartões de versos: ajuste de texto, estilos e compartilhamento | 04 | P2 | Planejado | P13, N05 |
+| B047 | Alternância entre edições históricas e atualizadas no leitor (seletor por obra com múltiplas edições, fonte bibliográfica da edição ativa, grifos por edição/verso e anotações gerais da obra ou específicas da edição) | 04 | P1 | Planejado — aprovado em `D023` | P09, N06 |
 | B050 | Busca global, filtros, relevância, flexões, frases e salto ao verso | 05 | P1 | Planejado | N12 |
 | B051 | Coleções pessoais e antologias particulares | 05 | P1 | Planejado | — |
 | B052 | Páginas de movimentos, formas e relações autorais | 05 | P2 | Planejado | — |
@@ -42,7 +44,7 @@
 | B060 | Modo de memorização offline | 06 | P2 | Planejado | — |
 | B061 | Glossário contextual e notas editoriais | 06 | P2 | Planejado | — |
 | B062 | Escansão, rimas e figuras de linguagem revisadas | 06 | P2 | Planejado | — |
-| B063 | Comparação de edições | 06 | P2 | Planejado | — |
+| B063 | Comparação de edições | 06 | P2 | Planejado — reutiliza a base estrutural de múltiplas edições (`D023` / `B036` / `B047`) | — |
 | B064 | Exportação de citações/notas em texto/Markdown e impressão | 06 | P2 | Planejado | — |
 | B065 | Declamação configurável BR/PT, vozes locais e áudios opcionais | 06 | P2 | Planejado | P07 |
 | B066 | Estatísticas pessoais opcionais, sem metas impostas | 06 | P3 | Planejado | — |
@@ -55,13 +57,14 @@
 
 ## 2. Notas sobre Mapeamento de Achados e Diretrizes da Onda 00
 
-Todos os novos achados `N01–N13` identificados na Onda 00 puderam ser vinculados aos 44 itens existentes do backlog (`B000–B075`), sem necessidade de criar novos IDs. Conforme decisões `D009–D012` ([DECISOES.md](DECISOES.md)):
+Todos os novos achados `N01–N13` identificados na Onda 00 puderam ser vinculados aos 44 itens originais do backlog (`B000–B075`). Com a decisão formal **`D023`**, foram adicionados **2 novos itens** (`B036` e `B047`), totalizando **46 itens efetivos** sem reutilização de IDs (`D005`). Conforme decisões `D009–D012` e `D023` ([DECISOES.md](DECISOES.md)):
 - A sequência da Onda 01 é **`1A → 1C → 1B → 1D`**, com antecipação obrigatória da correção isolada do isolamento de caches (`P06`) antes da próxima publicação em produção.
 - `N08` (revisão de `orientation` e ícones `maskable` em `manifest.json`, originalmente em `B072`/`B045`) foi implementado na **1C** (em revisão).
 - `N07` (coerência de versionamento entre `index.html`, `sw.js`, modal de dados, backups e `README.md`) foi implementado na **1C** (`v0.4.0`; esquema de catálogo e validador seguem na Onda 02 em `B022`).
 - `B010`, `B011` (`1A`/`1A-R`), `B014` e `B015` (`1C`, incluindo `N07`, `N08`, `N09`, `N10`) foram **publicados conjuntamente na versão `0.4.0`** (merge `7b403a0e93c9fd5b9d59d9fd1f0ce9e7357c72e4`, workflow [`51812871013`](https://github.com/Digitton/pasargada/actions/runs/51812871013)) em `https://digitton.github.io/pasargada/`, mantendo a ressalva explícita de ausência de auditoria independente do código pelo ChatGPT e validação manual pendente em Android real.
 - **`1C-M` (parte de `B045`) e `1C-R` (`B015`):** **publicados na versão `0.4.1`** (merge `5e1f798b2a96de404a4ec6736dc6b37b3d3ea283`, workflow [`51871976477`](https://github.com/Digitton/pasargada/actions/runs/51871976477)) em `https://digitton.github.io/pasargada/`. Validação automatizada concluída; validação manual em Android físico permanece pendente para Luis. O restante de `B045` permanece na Onda 04.
-- **`B012` e `B013` (`1B`):** permanecem `Em especificação` em [docs/campanhas/ONDA-01B/PLANO-1B.md](campanhas/ONDA-01B/PLANO-1B.md), com 7 requisitos adicionais incorporados (preservação do texto original na criação do grifo, proteção de `buildBackupPayload`, migração de grifos legados sem metadados, saltos de versão, diferenciação estrófica vs. verso, identidade obra vs. edição e proposta futura de alternância histórica/atualizada na Onda 03). Decisões editoriais `E-01` a `E-07` seguem abertas para Luis.
+- **`B012` e `B013` (`1B`):** permanecem `Em especificação` em [docs/campanhas/ONDA-01B/PLANO-1B.md](campanhas/ONDA-01B/PLANO-1B.md), com os requisitos adicionais e a fundação estrutural de múltiplas edições (`D023`) incorporados (identidade da obra vs. edição, versionamento textual, fonte por edição, favoritos na obra, grifos na edição/verso, anotações gerais e por edição e compatibilidade com edição única). Decisões editoriais `E-01` a `E-07` seguem abertas para Luis.
+- **`D023` — Múltiplas edições (histórica e atualizada):** decisão formalmente aprovada e distribuída entre `1B` (fundação de identidade e dados pessoais), Onda `02` (`B022` — esquema/validador), Onda `03` (`B030`, `B031`, `B032` e `B036` — curadoria e critérios editoriais documentados, sem modernização automática indiscriminada), Onda `04` (`B047` — UI de alternância no leitor) e Onda `06` (`B063` — comparação de edições).
 - `N13` (contraste nos três temas) permanece na **1D** (`B016`).
 - `P10` será coordenado com a migração textual da **1B** e a curadoria da **Onda 03** (`B032`).
 - `P14` (retomar última leitura) permanece na **Onda 04** (`B042`).

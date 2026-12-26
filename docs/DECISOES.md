@@ -148,3 +148,21 @@
   2. Manter a Subcampanha `1B` exclusivamente em especificação, incorporando ao [PLANO-1B.md](campanhas/ONDA-01B/PLANO-1B.md) os requisitos de: preservação do texto original na criação do grifo; correção futura da precedência em `buildBackupPayload`; migração de grifos legados sem metadados usando referência verificável; testes de salto de versões intermediárias; diferenciação entre alteração exclusivamente estrófica e alteração de versos; e compatibilidade futura entre identidade da obra e identidade da edição.
   3. Registrar como proposta futura da **Onda 03** (`B031`/`B032`) — fora do escopo da `1B` — a alternância entre edição histórica e edição atualizada mantendo vínculos pessoais na mesma obra.
 - **Consequências:** Preserva `poemas.json`, IDs e `localStorage` intactos até decisão editorial (`E-01` a `E-07`) e autorização específica para implementação da `1B`.
+
+## D023 — Aprovação de múltiplas edições (histórica e atualizada), critérios editoriais e distribuição por ondas
+- **Data:** 2026-12-25
+- **Contexto:** Aprovação formal do responsável para incluir a alternância entre edições históricas e atualizadas dos poemas no planejamento oficial do Pasárgada, sem atrasar a publicação da `v0.4.1` (já concluída em `5e1f798`, workflow `51871976477`) e evitando retrabalho estrutural nas ondas seguintes.
+- **Decisão:**
+  1. Modelar desde a Subcampanha `1B` a separação entre **identidade permanente da obra literária** (`id` legado congelado / compatível com futuro `obra_id`), **identidade individual de cada edição** (`edicao_id`) e **versionamento do conteúdo textual** (`versao_texto`), com **fonte bibliográfica individualizada por edição** (`livro`, `ano`, `fonte_url`, `tipo_edicao`, `criterio_editorial`) e plena **compatibilidade com registros que possuam apenas uma edição**.
+  2. Definir o vínculo dos dados pessoais preservando integralmente os identificadores legados e os dados existentes:
+     - **Favoritos:** vinculados à **obra** (`id_obra`).
+     - **Grifos:** vinculados à **edição e ao verso** (`id_obra` + `edicao_id` + `versao_texto` + índice + `texto_verso` original + contexto vizinho).
+     - **Anotações:** suporte compatível a **anotações gerais da obra** (preservando a chave legada `pasargada_notes_v1[id_obra]`) **e anotações específicas de uma edição** (`id_obra` + `edicao_id`).
+  3. **Critérios editoriais obrigatórios:** qualquer atualização ortográfica deve preservar o vocabulário, a métrica, o ritmo, a pontuação autoral e as características literárias da obra, mediante critérios editoriais documentados. **É proibida modernização automática indiscriminada.**
+  4. **Distribuição por ondas (sem implementar interface agora nem modificar o acervo existente):**
+     - **Onda 01 (`1B` — `B012`/`B013`):** fundação de identidade, esquema compatível com 1 ou N edições e preservação/migração de dados pessoais (sem UI de alternância).
+     - **Onda 02 (`B022`):** esquema versionado e validador automático cobrindo registros de edição única e múltipla.
+     - **Onda 03 (`B030`, `B031`, `B032` e novo `B036`):** curadoria de edições históricas e atualizadas com fonte bibliográfica individualizada e critérios editoriais documentados.
+     - **Onda 04 (novo `B047`):** interface de alternância entre edições históricas e atualizadas no leitor, exibindo fonte da edição ativa, grifos por edição/verso e anotações gerais ou por edição.
+     - **Onda 06 (`B063`):** comparação lado a lado de edições reutilizando a mesma base estrutural.
+- **Consequências:** Evita retrabalho estrutural posterior e preserva a integridade literária do acervo. Nenhuma interface de alternância será implementada antes da Onda 04 e nenhuma alteração editorial ocorre antes da autorização específica da `1B`/`03`.
