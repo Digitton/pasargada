@@ -191,3 +191,21 @@
   3. **Limitações reais de downgrade observadas no ciclo `v0.4.1 → v0.5.0 → v0.4.1 → v0.5.0` (spec `26`):** a `v0.4.1` não reconhece o prefixo `pessoal-` (recalcula `slug(autor)-slug(titulo)`, deixando vínculos `pessoal-*` temporariamente órfãos), volta a ocultar a colisão legada com Camões (`332` em vez de `333`) e ignora (sem apagar) as chaves auxiliares `pasargada_highlight_records_v1`, `pasargada_edition_notes_v1` e `pasargada_migration_state_v1`. Ao retornar à `v0.5.0`, todos os vínculos, textos em colisão, notas por edição, grifos estruturados e novos grifos feitos na `v0.4.1` são recuperados integralmente.
   4. **Conferência visual independente dos 3 fac-símiles (informada pelo ChatGPT):** registradas em `CURADORIA-1B.md` e aplicadas em `poemas.json` — em especial a correção da transcrição histórica de *Acrobata da Dor* (`"gavroche"` no v. 7, vírgula no v. 13 e ausência aparente de ponto final no v. 14). Epígrafe de Goethe, nota autoral e local/data de *Canção do Exílio* ficam registrados para avaliação na Onda 03 (`B031`/`B036`).
 - **Consequências:** Mantém a candidata local `v0.5.0` (`CACHE_VERSION = '0.5.0-1'`, `CATALOG_SCHEMA_VERSION = 2`) pronta para autorização de publicação. Sem merge, push, publicação, início da `1D`, seletor de edição (`B047`) ou ampliação do acervo.
+
+## D026 — Publicação oficial da versão `0.5.0` (Subcampanha `1B` / `D024` / `D025`)
+- **Data:** 2026-12-26
+- **Contexto:** Após aprovação documental da Subcampanha `1B` e da revisão de fechamento `D025`, Luis autorizou o encerramento da `1B`, a publicação da versão `0.5.0` no GitHub Pages e a elaboração exclusivamente documental do plano da Subcampanha `1D` (`B016`).
+- **Publicação executada:**
+  - **Conta GitHub:** `Digitton` (alternada via `gh auth switch --user Digitton; gh auth setup-git`).
+  - **Esclarecimento da base local:** `origin/main` estava em `56613f0` (`v0.4.1` publicada); `main` local estava 1 commit à frente (`0` atrás) com `c780a02` (`D023`, `B036`, `B047`, `PLANO-1B`). Todo o histórico foi preservado sem force push.
+  - **Commit de alinhamento pré-merge:** `21146f1` (referências de backup `v3`, registro do SHA `84a252b`, documentação das limitações reais de reversão para `0.4.1`).
+  - **Merge `--no-ff` em `main`:** `51f96fb026f8607ff8df5f1aad630bca7c93324b` (`51f96fb`).
+  - **Workflow GitHub Actions:** [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224) — `success` (`15s`).
+  - **URL oficial:** `https://digitton.github.io/pasargada/`.
+- **Evidências pós-publicação confirmadas:**
+  - `APP_VERSION = 0.5.0`, `CATALOG_SCHEMA_VERSION = 2`, `BACKUP_SCHEMA_VERSION = 3`, `CACHE_VERSION = '0.5.0-1'`, sem `BUILTIN_POEMS`.
+  - **18/18 `CORE_ASSETS`** com SHA-256 exato na URL oficial (`mismatches: []`).
+  - **Catálogo online:** `330` obras, `18` autores, `3` obras com múltiplas edições, ambas as variantes de Camões preservadas e correção de *Acrobata da Dor* (`"gavroche"` e vírgula no v. 13).
+  - **Publicação seletiva:** as 3 licenças OFL retornam `200 OK` (`OFL-EB-Garamond.txt`, `OFL-Inter.txt`, `OFL-Lora.txt`); `tests/package.json`, `docs/DECISOES.md`, `README.md`, `_published-sw.js` e `.github/workflows/deploy-pages.yml` retornam `404`.
+  - **PWA offline (Playwright contra URL oficial):** SW `pasargada-app-0.5.0-1` ativo (`18` recursos em cache), reabertura `100%` offline com `330` poemas, `18` autores, fontes locais (`EB Garamond`, `Inter`, `Lora`), `0` requisições externas de fontes e `errors: []`.
+- **Pendências remanescentes:** validação física em Android da `v0.5.0` e demais itens do checklist físico não testados na `v0.4.1`; `1D` (`B016`) permanece apenas em nível documental ([PLANO-1D.md](campanhas/ONDA-01D/PLANO-1D.md)) até autorização específica.

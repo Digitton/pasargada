@@ -4,7 +4,7 @@
 > **Base publicada atual:** `v0.4.1` (`5e1f798b2a96de404a4ec6736dc6b37b3d3ea283`, workflow `51871976477`)
 > **Candidata local:** **`v0.5.0`** (`CATALOG_SCHEMA_VERSION = 2`, `CACHE_VERSION = '0.5.0-1'`, `BACKUP_SCHEMA_VERSION = 3`)
 > **Escopo:** `B012` e `B013` (`D023` + `D024` / `E-01` a `E-07` + revisão de fechamento `D025`)
-> **Situação:** **Em revisão — aguardando avaliação e autorização explícita de Luis para merge, push e publicação.** Não houve merge em `main`, push, publicação ou início da `1D`.
+> **Situação:** **Publicado oficialmente na `v0.5.0`** (merge `51f96fb026f8607ff8df5f1aad630bca7c93324b`, workflow [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224), `D026`). Validação física em Android da `v0.5.0` permanece pendente.
 
 ---
 
@@ -145,3 +145,20 @@ Resultado de `npm run audit` sobre `poemas.json` vs. `docs/campanhas/ONDA-01B/re
 4. `659d342` — `docs(1b.2): documentar curadoria das 3 obras sobrepostas, 10 embutidas e 11 biografias`
 5. `49b17a8` — `feat(1b.3): consolidar fonte unica em poemas.json, remover BUILTIN_POEMS e preparar candidata v0.5.0`
 6. `84a252b` — `fix(1b-r): elevar backup para v3, validar catalogo em runtime, corrigir Acrobata da Dor e testar reversao 0.4.1`
+7. `21146f1` — `docs(1b-r): alinhar referencias de backup v3, registrar 84a252b e documentar limitacoes de reversao`
+8. `51f96fb` — `Publicação v0.5.0: catálogo único, identidade estável e proteção de dados (Subcampanha 1B / D024 / D025)` (merge `--no-ff` em `main`)
+
+---
+
+## 7. Publicação Oficial (`D026`)
+
+- **Workflow GitHub Actions:** [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224) (`success`, `15s`).
+- **URL oficial:** `https://digitton.github.io/pasargada/`.
+- **Verificações pós-publicação:**
+  - `sw.js`: `APP_VERSION = '0.5.0'`, `CATALOG_SCHEMA_VERSION = 2`, `CACHE_VERSION = '0.5.0-1'`.
+  - `index.html`: `meta pasargada-app-version="0.5.0"`, `BACKUP_SCHEMA_VERSION = 3`, sem `BUILTIN_POEMS`.
+  - `CORE_ASSET_HASHES`: **`18/18` SHA-256 coincidentes** (`mismatches: []`).
+  - `poemas.json`: `330` obras, `18` autores, `3` obras com múltiplas edições, ambas as variantes de Camões preservadas, *Acrobata da Dor* com `"gavroche"` e vírgula no v. 13.
+  - Publicação seletiva: `OFL-EB-Garamond.txt`, `OFL-Inter.txt` e `OFL-Lora.txt` retornando `200 OK`; `tests/package.json`, `docs/DECISOES.md`, `README.md`, `_published-sw.js` e `.github/workflows/deploy-pages.yml` retornando `404`.
+  - Playwright contra URL oficial: `330` poemas, `18` autores, SW `pasargada-app-0.5.0-1` controlando com `18` recursos em cache, reabertura `100%` offline com fontes locais (`EB Garamond`, `Inter`, `Lora`), `0` requisições externas de fontes e `errors: []`.
+- **Suíte pré-publicação sobre `21146f1`:** `npm run audit` OK, `release-integrity --require-published-baseline` OK (`0.4.1-1 -> 0.5.0-1`), staging seletivo `22` arquivos OK, Playwright completa **`88/88` (`1.7m`, `exit 0`)**.
