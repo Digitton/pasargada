@@ -125,16 +125,27 @@ function applyVariants(relPath, buf) {
     return Buffer.from(JSON.stringify({ versao_esquema: 99, poemas: [] }), 'utf8');
   }
 
-  if (
-    relPath === 'poemas.json' &&
-    (state.variants.has('catalog-shift') ||
-      state.variants.has('catalog-retitle') ||
-      state.variants.has('catalog-inject') ||
-      state.variants.has('catalog-marker'))
-  ) {
+  if (relPath === 'poemas.json' && (
+    state.variants.has('catalog-shift') ||
+    state.variants.has('catalog-retitle') ||
+    state.variants.has('catalog-inject') ||
+    state.variants.has('catalog-marker') ||
+    state.variants.has('catalog-blank-lines') ||
+    state.variants.has('catalog-repeat-same-idx') ||
+    state.variants.has('catalog-split-verse') ||
+    state.variants.has('catalog-remove-verse') ||
+    state.variants.has('catalog-multi-edition') ||
+    state.variants.has('catalog-switch-default-edition')
+  )) {
     const data = JSON.parse(buf.toString('utf8'));
+    const makeTargetId = (r) => r.id || (
+      String(r.autor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') +
+      '-' +
+      String(r.titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    );
     const target = data.find(
-      (r) => r.autor === 'Luís de Camões' && r.titulo === 'A chaga que, Senhora, me fizestes'
+      (r) => makeTargetId(r) === 'luis-de-camoes-a-chaga-que-senhora-me-fizestes' ||
+        (r.autor === 'Luís de Camões' && r.titulo === 'A chaga que, Senhora, me fizestes')
     );
     if (target) {
       if (state.variants.has('catalog-shift')) {
@@ -142,6 +153,50 @@ function applyVariants(relPath, buf) {
       }
       if (state.variants.has('catalog-retitle')) {
         target.titulo = 'A chaga que, Senhora, me fizestes (revisado)';
+      }
+      if (state.variants.has('catalog-blank-lines')) {
+        const lines = target.texto.split('\n').filter((l) => l.trim());
+        target.texto = lines.join('\n\n');
+      }
+      if (state.variants.has('catalog-repeat-same-idx')) {
+        target.texto = 'Linha zero\nVerso repetido\nLinha dois\nVerso repetido\nLinha quatro';
+      }
+      if (state.variants.has('catalog-split-verse')) {
+        const lines = target.texto.split('\n').map((l) => l.trim()).filter(Boolean);
+        const words = lines[1].split(' ');
+        const mid = Math.ceil(words.length / 2);
+        lines.splice(1, 1, words.slice(0, mid).join(' '), words.slice(mid).join(' '));
+        target.texto = lines.join('\n');
+      }
+      if (state.variants.has('catalog-remove-verse')) {
+        const lines = target.texto.split('\n').map((l) => l.trim()).filter(Boolean);
+        lines.splice(1, 1);
+        target.texto = lines.join('\n');
+      }
+      if (state.variants.has('catalog-multi-edition') || state.variants.has('catalog-switch-default-edition')) {
+        const edA = {
+          edicao_id: 'ed-a-historica',
+          tipo_edicao: 'historica',
+          livro: 'Edição A',
+          ano: 1595,
+          fonte_url: 'https://example.invalid/ed-a',
+          criterio_editorial: 'Teste edição A',
+          texto: 'Primeiro verso A\nSegundo verso A\nTerceiro verso A'
+        };
+        const edB = {
+          edicao_id: 'ed-b-atualizada',
+          tipo_edicao: 'atualizada',
+          livro: 'Edição B',
+          ano: 1600,
+          fonte_url: 'https://example.invalid/ed-b',
+          criterio_editorial: 'Teste edição B',
+          texto: 'Primeiro verso B\nSegundo verso B\nTerceiro verso B'
+        };
+        target.edicoes = [edA, edB];
+        target.edicao_padrao = state.variants.has('catalog-switch-default-edition')
+          ? 'ed-b-atualizada'
+          : 'ed-a-historica';
+        target.texto = state.variants.has('catalog-switch-default-edition') ? edB.texto : edA.texto;
       }
     }
     if (state.variants.has('catalog-inject')) {
@@ -227,6 +282,11 @@ function createRequestHandler(prefix, listenPort) {
     if (relPath === 'poemas.json' && state.variants.has('fail-catalog')) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end('Simulated catalog failure');
+      return;
+    }
+    if (relPath === 'poemas.json' && state.variants.has('catalog-unavailable')) {
+      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end('Catalog temporarily unavailable');
       return;
     }
     const fullPath = path.resolve(REPO_ROOT, relPath);
