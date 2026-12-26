@@ -5,7 +5,7 @@ import { resetServer, waitForCatalog, importFixtureFile, installFaultInjector, g
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_POEMA = path.resolve(__dirname, '../fixtures/poema-ficticio.json');
-const POEM_ID = 'autor-ficticio-de-teste-poema-ficticio-novo';
+const POEM_ID = 'pessoal-autor-ficticio-de-teste-poema-ficticio-novo';
 
 test.describe('15 — Gestão Segura de Poemas Pessoais', () => {
   test.beforeEach(async ({ request }) => {

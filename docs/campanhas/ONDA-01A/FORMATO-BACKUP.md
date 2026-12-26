@@ -25,17 +25,19 @@ Chaves auxiliares introduzidas na `1A` (ignoradas caso o código seja revertido 
 - `pasargada_migration_meta_v1`: contexto auxiliar persistente de migração (`{ esquema_ids, poemas, grifos }`) preservando metadados originais de órfãos e grifos através de múltiplos ciclos `export → restore → export` (**introduzida na `1A-R`**)
 - `pasargada__probe`: chave transitória usada apenas em `probeStorage()`
 
-## 2. Formato do Backup Versionado (`v2`)
+## 2. Formato do Backup Versionado (`v3` na `v0.5.0`; leitura `v1`, `v2` e `v3`)
+
+> **Por que `v3`?** Na revisão de fechamento da `1B`, a execução isolada de `parseBackupText()` da **`v0.4.1`** com um backup `v2` contendo `grifos_detalhados` e `anotacoes_edicao` mostrou que a versão antiga aceitava o arquivo como completo, mas **ignorava silenciosamente** os novos campos. Com **`versao_esquema: 3`**, a `v0.4.1` recusa explicitamente o backup e orienta a atualizar o aplicativo (comprovado em teste real no Playwright `26`).
 
 Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memória** (incluindo eventuais anotações ainda não persistidas por erro de armazenamento, funcionando como via adicional de recuperação):
 
 ```json
 {
   "formato": "pasargada-backup",
-  "versao_esquema": 2,
+  "versao_esquema": 3,
   "app": "Pasárgada",
-  "app_versao": "0.3.0",
-  "exportado_em": "2026-12-11T12:00:00.000Z",
+  "app_versao": "0.5.0",
+  "exportado_em": "2026-12-26T12:00:00.000Z",
   "dados": {
     "preferencias": {
       "tema": "sepia",
@@ -47,8 +49,29 @@ Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memór
     "versos_grifados": {
       "luis-de-camoes-a-chaga-que-senhora-me-fizestes": [0, 3]
     },
+    "grifos_detalhados": [
+      {
+        "chave": "luis-de-camoes-a-chaga-que-senhora-me-fizestes::rimas-1595-padrao::3",
+        "obra_id": "luis-de-camoes-a-chaga-que-senhora-me-fizestes",
+        "edicao_id": "rimas-1595-padrao",
+        "versao_texto": "fnv1a32:...",
+        "indice_original": 3,
+        "indice_atual": 3,
+        "texto_original": "Que bem descobre o intento que tivestes.",
+        "contexto_anterior": "...",
+        "contexto_posterior": "...",
+        "estado": "ancorado",
+        "motivo": null,
+        "criado_em": "2026-12-26T12:00:00.000Z"
+      }
+    ],
     "anotacoes": {
       "luis-de-camoes-a-chaga-que-senhora-me-fizestes": "Impressão de leitura"
+    },
+    "anotacoes_edicao": {
+      "goncalves-dias-cancao-do-exilio": {
+        "primeiros-cantos-1846-historica": "Anotação específica da edição histórica"
+      }
     },
     "poemas_pessoais": [],
     "poemas_removidos": [],
@@ -59,7 +82,7 @@ Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memór
     "dados_ilegiveis": {}
   },
   "contexto_migracao": {
-    "esquema_ids": "slug(autor)-slug(titulo)",
+    "esquema_ids": "id-explicito-v1",
     "poemas": {
       "luis-de-camoes-a-chaga-que-senhora-me-fizestes": {
         "titulo": "A chaga que, Senhora, me fizestes",
@@ -74,6 +97,7 @@ Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memór
     "grifos": [
       {
         "poema_id": "luis-de-camoes-a-chaga-que-senhora-me-fizestes",
+        "edicao_id": "rimas-1595-padrao",
         "indice": 3,
         "texto_verso": "Que bem descobre o intento que tivestes."
       }
@@ -82,9 +106,11 @@ Exportado como `pasargada-backup-AAAA-MM-DD.json` a partir do **estado em memór
 }
 ```
 
+- **Chaves auxiliares da `1B`:** `pasargada_highlight_records_v1` (grifos estruturados), `pasargada_edition_notes_v1` (anotações específicas por edição) e `pasargada_migration_state_v1` (controle idempotente da migração). As **8 chaves legadas** do `localStorage` permanecem intactas.
+- **`buildBackupFromSnapshot()` (`v3`):** também inclui `grifos_detalhados` e `anotacoes_edicao` nos backups de recuperação gerados a partir do journal.
 - **`versao_texto`:** hash FNV-1a 32 bits em hexadecimal sobre o `texto` do poema em memória.
 - **Órfãos:** todo ID referenciado em `favoritos`, `versos_grifados` ou `anotacoes` sem poema correspondente no acervo em memória recebe entrada em `contexto_migracao.poemas` com `"orfao": true` e campos textuais nulos, e em `contexto_migracao.grifos` recebe `"texto_verso": null`.
-- **Na restauração (`1A-R`):** `contexto_migracao` é validado estritamente (`validateMigrationContext`) e **preservado/mesclado sem sobrescrever campos preenchidos com `null`** em `pasargada_migration_meta_v1`, garantindo retenção dos metadados originais de órfãos e versos grifados em múltiplos ciclos `export → restore → export`. Backups `v2` pré-`1A-R` (sem `poemas_removidos` ou sem `contexto_migracao`) continuam aceitos integralmente.
+- **Na restauração:** `contexto_migracao` é validado estritamente (`validateMigrationContext`) e **preservado/mesclado sem sobrescrever campos preenchidos com `null`** em `pasargada_migration_meta_v1`. Backups `v1` (sem `formato`) e `v2` (com ou sem `poemas_removidos`, `contexto_migracao`, `grifos_detalhados` ou `anotacoes_edicao`) continuam aceitos integralmente em `Mesclar` e `Substituir`, preservando seções ausentes.
 
 ### 2.1 Compatibilidade com Backup Legado (`v1`)
 
@@ -99,7 +125,8 @@ Seções ausentes no arquivo legado (`preferencias`, `poemas_pessoais`, `poemas_
 - Tamanho máximo do arquivo/texto: **`10 MiB` (`10.485.760` bytes UTF-8)** verificados de forma consistente por `getUtf8ByteLength()` tanto para arquivo (`file.size` + conteúdo) quanto para texto colado (e no importador de poemas).
 - Exportação de backups grandes (`1A-R`): tenta JSON formatado (*pretty*); se ultrapassar `10 MiB`, serializa em JSON compacto e avisa o leitor; se ainda assim ultrapassar `10 MiB`, realiza o download com aviso explícito e oferece o botão `#btn-export-backup-lite` (versão reduzida sem `dados_ilegiveis` e sem `poemas_removidos`).
 - `JSON.parse` protegido; qualquer raiz que não seja objeto simples (ex.: array de poemas → mensagem orientando a usar *Importar poemas*) é rejeitada.
-- `versao_esquema` em `v2`: apenas inteiro `2` é aceito; se `> 2`, rejeita com instrução para atualizar o aplicativo.
+- `versao_esquema` em `pasargada-backup`: aceita inteiros `2` e `3` (`BACKUP_SCHEMA_VERSION = 3` na `v0.5.0`); se `> 3`, rejeita explicitamente com instrução para atualizar o aplicativo; outros valores são rejeitados como não suportados.
+- Validação estrita de `grifos_detalhados` e `anotacoes_edicao` (`v3` e `v2` quando presentes): `edicao_id` não vazio/fora de `DANGEROUS_KEYS`, `estado` dentro de `VALID_HIGHLIGHT_STATES`, `indice_original` e `indice_atual` inteiros `0..9999` (ou `null` em `indice_atual`), e tipos/limites de strings verificados; qualquer inconsistência rejeita o arquivo inteiro sem alterar o `localStorage`.
 - Verificação recursiva de chaves perigosas (`__proto__`, `constructor`, `prototype`) em qualquer nível do JSON → rejeição imediata.
 - Mapas construídos com `Object.create(null)`.
 - Propriedades de poemas pessoais (`1A-R`): `sanitizePoemRecord(..., { preserveExtras: true })` valida os campos padrão (`autor`, `titulo`, `texto`, `datas`, `pais`, `movimento_literario`, `biografia`, `livro`, `ano`, `fonte_url`) e **preserva até 30 propriedades extras próprias seguras** (nomes `1–80` chars fora de `DANGEROUS_KEYS`, valores primitivos seguros ou listas planas de até 50 primitivos seguros; strings extras `<= 10.000` chars), rejeitando objetos aninhados ou chaves perigosas. `poemas_removidos` passa pelo mesmo validador estrito (sem descarte silencioso).

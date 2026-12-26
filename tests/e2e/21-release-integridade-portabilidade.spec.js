@@ -36,8 +36,8 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(catMismatch.caches).toContain('pasargada-app-0.4.1-1');
-    expect(catMismatch.caches).not.toContain('pasargada-app-0.4.1-2');
+    expect(catMismatch.caches).toContain('pasargada-app-0.5.0-1');
+    expect(catMismatch.caches).not.toContain('pasargada-app-0.5.0-2');
     expect(catMismatch.hasWaiting).toBe(false);
 
     // 2. HTML estruturalmente válido e com mesmo APP_VERSION, porém de build diferente (hash SHA-256 divergente)
@@ -51,11 +51,11 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(htmlMismatch.caches).toContain('pasargada-app-0.4.1-1');
-    expect(htmlMismatch.caches).not.toContain('pasargada-app-0.4.1-2');
+    expect(htmlMismatch.caches).toContain('pasargada-app-0.5.0-1');
+    expect(htmlMismatch.caches).not.toContain('pasargada-app-0.5.0-2');
     expect(htmlMismatch.hasWaiting).toBe(false);
 
-    // Versão 0.4.1-1 permanece íntegra e operacional offline
+    // Versão 0.5.0-1 permanece íntegra e operacional offline
     await setServerState(request, { offline: true });
     await context.setOffline(true);
     await page.reload();
@@ -150,7 +150,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
 
     const rootInfo = await rootPage.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
-      const cache = await caches.open('pasargada-app-0.4.1-1');
+      const cache = await caches.open('pasargada-app-0.5.0-1');
       const keys = (await cache.keys()).map((r) => r.url);
       const manifestResp = await fetch('./manifest.json');
       const manifest = await manifestResp.json();
@@ -208,7 +208,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
       };
     });
     expect(subScope.scope).toBe('http://localhost:4173/pasargada/');
-    expect(subScope.caches).toContain('pasargada-app-0.4.1-1');
+    expect(subScope.caches).toContain('pasargada-app-0.5.0-1');
     expect(subScope.caches).toContain('app-externo-subdiretorio');
     await subCtx.close();
   });

@@ -73,62 +73,70 @@ function parseThemesCss(html) {
 
 const indexPath = path.join(REPO_ROOT, 'index.html');
 const catalogPath = path.join(REPO_ROOT, 'poemas.json');
+const refPath = path.join(REPO_ROOT, 'docs/campanhas/ONDA-01B/referencia-v0.4.1.json');
 
 const htmlRaw = fs.readFileSync(indexPath, 'utf8');
 const catalogRaw = fs.readFileSync(catalogPath, 'utf8');
+const refData = JSON.parse(fs.readFileSync(refPath, 'utf8'));
 
 const htmlLines = htmlRaw.split(/\r?\n/);
-const builtinLine = htmlLines.find((l) => l.trim().startsWith('const BUILTIN_POEMS ='));
+const hasBuiltinPoems = /^\s*const BUILTIN_POEMS\s*=/m.test(htmlRaw);
 const glossaryLine = htmlLines.find((l) => l.trim().startsWith('const GLOSSARY_MAP ='));
-
-if (!builtinLine || !glossaryLine) {
-  throw new Error('Could not locate BUILTIN_POEMS or GLOSSARY_MAP in index.html');
+if (!glossaryLine) {
+  throw new Error('Could not locate GLOSSARY_MAP in index.html');
 }
 
-const builtin = JSON.parse(builtinLine.trim().replace(/^const BUILTIN_POEMS = /, '').replace(/;$/, ''));
 const glossary = JSON.parse(glossaryLine.trim().replace(/^const GLOSSARY_MAP = /, '').replace(/;$/, ''));
 const catalog = JSON.parse(catalogRaw);
 
-const makeId = (r) => `${slugify(r.autor)}-${slugify(r.titulo)}`;
-
-const catalogIds = catalog.map(makeId);
-const builtinIds = builtin.map(makeId);
+const catalogIds = catalog.map((r) => r.id);
 const dupCatalogIds = catalogIds.filter((x, i) => catalogIds.indexOf(x) !== i);
-const dupBuiltinIds = builtinIds.filter((x, i) => builtinIds.indexOf(x) !== i);
-const overlapIds = builtinIds.filter((x) => catalogIds.includes(x));
+const refIds = (refData.obras || []).map((o) => o.id);
+const refIdSet = new Set(refIds);
+const catIdSet = new Set(catalogIds);
+const missingFromCatalog = refIds.filter((id) => !catIdSet.has(id));
+const unexpectedInCatalog = catalogIds.filter((id) => !refIdSet.has(id));
 
-// Simulate exact mergeExternalPoems order: builtin first, then catalog
-const mergedAuthors = [];
-const mergedPoems = [];
-for (const raw of [...builtin, ...catalog]) {
-  const authorId = slugify(raw.autor);
-  if (!mergedAuthors.some((a) => a.id === authorId)) {
-    mergedAuthors.push({
-      id: authorId,
-      nome: String(raw.autor).trim(),
-      datas: String(raw.datas || '').trim(),
-      pais: String(raw.pais || 'Língua Portuguesa').trim(),
-      movimento_literario: String(raw.movimento_literario || 'Clássico').trim(),
-      biografia: String(raw.biografia || 'Poeta clássico de língua portuguesa.').trim()
-    });
-  }
-  const poemId = `${authorId}-${slugify(raw.titulo)}`;
-  if (!mergedPoems.some((p) => p.id === poemId)) {
-    mergedPoems.push({
-      id: poemId,
-      autorId: authorId,
-      titulo: String(raw.titulo).trim(),
-      livro: String(raw.livro || '').trim(),
-      ano: raw.ano || '',
-      texto: String(raw.texto).trim()
-    });
+const requiredFields = ['id', 'autor', 'titulo', 'texto', 'edicao_padrao', 'versao_texto', 'tipo_edicao', 'criterio_editorial'];
+const missingRequiredFields = [];
+for (const r of catalog) {
+  for (const f of requiredFields) {
+    if (r[f] === undefined || r[f] === null || (typeof r[f] === 'string' && r[f].trim() === '')) {
+      missingRequiredFields.push({ id: r.id || `${r.autor} — ${r.titulo}`, field: f });
+    }
   }
 }
+
+const multiEditionWorks = catalog.filter((r) => Array.isArray(r.edicoes) && r.edicoes.length > 0);
+const invalidMultiEdition = multiEditionWorks.filter((r) => r.edicoes.length !== 2 || !r.edicoes.some((e) => e.edicao_id === r.edicao_padrao));
+
+const camoesVariants = [
+  'luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver',
+  'luis-de-camoes-amor-he-hum-fogo-que-arde-sem-se-ver'
+];
+const camoesBothPresent = camoesVariants.every((id) => catIdSet.has(id));
 
 const catalogByAuthor = {};
+const biosByAuthor = {};
+const datasByAuthor = {};
+const movByAuthor = {};
 for (const r of catalog) {
   catalogByAuthor[r.autor] = (catalogByAuthor[r.autor] || 0) + 1;
+  (biosByAuthor[r.autor] ||= new Set()).add(String(r.biografia || '').trim());
+  (datasByAuthor[r.autor] ||= new Set()).add(String(r.datas || '').trim());
+  (movByAuthor[r.autor] ||= new Set()).add(String(r.movimento_literario || '').trim());
 }
+
+const bioInconsistencies = Object.entries(biosByAuthor)
+  .filter(([, s]) => s.size > 1)
+  .map(([autor, s]) => ({ autor, variants: [...s] }));
+const datasInconsistencies = Object.entries(datasByAuthor)
+  .filter(([, s]) => s.size > 1)
+  .map(([autor, s]) => ({ autor, variants: [...s] }));
+const movInconsistencies = Object.entries(movByAuthor)
+  .filter(([, s]) => s.size > 1)
+  .map(([autor, s]) => ({ autor, variants: [...s] }));
+
 let authorRuns = 0;
 let prevAuthor = null;
 for (const r of catalog) {
@@ -138,84 +146,35 @@ for (const r of catalog) {
   }
 }
 
-const overlapDiffs = overlapIds.map((id) => {
-  const b = builtin.find((r) => makeId(r) === id);
-  const c = catalog.find((r) => makeId(r) === id);
-  const bLines = getPoemLines(b.texto);
-  const cLines = getPoemLines(c.texto);
-  const lineDiffs = [];
-  const maxL = Math.max(bLines.length, cLines.length);
-  for (let i = 0; i < maxL; i++) {
-    if (bLines[i] !== cLines[i]) {
-      lineDiffs.push({ index: i, builtin: bLines[i] ?? null, catalog: cLines[i] ?? null });
-    }
-  }
-  return {
-    id,
-    titulo: b.titulo,
-    autor: b.autor,
-    builtinStanzas: b.texto.trim().split(/\n\s*\n/).length,
-    catalogStanzas: c.texto.trim().split(/\n\s*\n/).length,
-    builtinLineCount: bLines.length,
-    catalogLineCount: cLines.length,
-    builtinLivro: b.livro,
-    catalogLivro: c.livro,
-    builtinAno: b.ano,
-    catalogAno: c.ano,
-    catalogFonteUrl: c.fonte_url || null,
-    differingLinesCount: lineDiffs.length,
-    lineDiffs
-  };
-});
-
-const builtinAuthorsList = [...new Set(builtin.map((r) => r.autor))];
-const authorBioDiffs = builtinAuthorsList.map((autor) => {
-  const b = builtin.find((r) => r.autor === autor);
-  const c = catalog.find((r) => r.autor === autor);
-  return {
-    autor,
-    authorId: slugify(autor),
-    inCatalog: Boolean(c),
-    biografiaIgual: c ? b.biografia === c.biografia : null,
-    datasIgual: c ? b.datas === c.datas : null,
-    movimentoIgual: c ? b.movimento_literario === c.movimento_literario : null,
-    builtinBiografia: b.biografia,
-    catalogBiografia: c ? c.biografia : null
-  };
-});
-
 const indentedCatalog = catalog.filter((r) =>
   r.texto.split('\n').some((l) => /^[ \t\u00a0\u2000-\u200b\u3000]+\S/.test(l))
 );
-const indentedBuiltin = builtin.filter((r) =>
-  r.texto.split('\n').some((l) => /^[ \t\u00a0\u2000-\u200b\u3000]+\S/.test(l))
-);
 
-const damagedSonnetCandidates = [...builtin, ...catalog]
+const damagedSonnetCandidates = catalog
   .filter((r) => {
     const count = getPoemLines(r.texto).length;
     return count === 13 || count === 15;
   })
   .map((r) => ({
-    id: makeId(r),
+    id: r.id,
     autor: r.autor,
     titulo: r.titulo,
     versos: getPoemLines(r.texto).length,
-    fonte: r.fonte_url ? 'catalogo' : 'embutido'
+    fonte: r.fonte_url ? 'catalogo' : 'unica'
   }));
 
 const potdDec2026 = [];
 for (let day = 1; day <= 31; day++) {
   const seed = 2026 * 10000 + 12 * 100 + day;
-  const idx = seed % mergedPoems.length;
-  const p = mergedPoems[idx];
+  const idx = seed % catalog.length;
+  const p = catalog[idx];
   potdDec2026.push({
     date: `2026-12-${String(day).padStart(2, '0')}`,
     seed,
     index: idx,
     id: p.id,
     titulo: p.titulo,
-    autorId: p.autorId
+    autorId: slugify(p.autor)
   });
 }
 
@@ -242,56 +201,63 @@ const longLines = catalog.flatMap((r) =>
   r.texto
     .split('\n')
     .filter((l) => l.length > 120)
-    .map((l) => ({ id: makeId(r), autor: r.autor, titulo: r.titulo, length: l.length }))
+    .map((l) => ({ id: r.id, autor: r.autor, titulo: r.titulo, length: l.length }))
 );
 
 const sameTitleDifferentAuthor = catalog
   .filter((r, i) => catalog.findIndex((x) => slugify(x.titulo) === slugify(r.titulo)) !== i)
-  .map((r) => ({ autor: r.autor, titulo: r.titulo, id: makeId(r) }));
+  .map((r) => ({ autor: r.autor, titulo: r.titulo, id: r.id }));
 
 const report = {
   generatedAt: new Date().toISOString(),
+  referenceBaseline: refData.referencia_versao || '0.4.1',
   files: {
     indexHtmlBytesWorking: Buffer.byteLength(htmlRaw, 'utf8'),
     indexHtmlLines: htmlLines.length,
     poemasJsonBytesWorking: Buffer.byteLength(catalogRaw, 'utf8')
   },
   counts: {
-    builtinPoems: builtin.length,
+    builtinPoems: hasBuiltinPoems ? 1 : 0,
     glossaryTerms: Object.keys(glossary).length,
     catalogPoems: catalog.length,
-    mergedPoems: mergedPoems.length,
-    mergedAuthors: mergedAuthors.length,
+    mergedPoems: catalog.length,
+    mergedAuthors: Object.keys(catalogByAuthor).length,
     catalogAuthors: Object.keys(catalogByAuthor).length,
     authorRunsInCatalog: authorRuns,
-    overlapCount: overlapIds.length,
-    overlapIds,
+    multiEditionWorks: multiEditionWorks.length,
+    multiEditionIds: multiEditionWorks.map((r) => r.id),
+    invalidMultiEdition: invalidMultiEdition.length,
+    missingFromCatalog,
+    unexpectedInCatalog,
     dupCatalogIds,
-    dupBuiltinIds,
+    missingRequiredFields: missingRequiredFields.length,
+    bioInconsistencies: bioInconsistencies.length,
+    datasInconsistencies: datasInconsistencies.length,
+    movInconsistencies: movInconsistencies.length,
+    camoesBothPresent,
     fonteUrlPresent: catalog.filter((r) => Boolean(r.fonte_url)).length,
     catalogMissingAno: catalog.filter((r) => !r.ano).length,
-    builtinMissingAno: builtin.filter((r) => !r.ano).length,
     anoTypes: [...new Set(catalog.map((r) => typeof r.ano))],
     livroEmptyOrPor: catalog.filter((r) => !r.livro || String(r.livro).trim().toLowerCase().startsWith('por ')).length,
     catalogNoBlankLineStanza: catalog.filter((r) => !/\n\s*\n/.test(r.texto.trim())).length,
     catalogIndentedLines: indentedCatalog.length,
-    builtinIndentedLines: indentedBuiltin.length,
     nonNfcCatalog: catalog.filter((r) => r.texto !== r.texto.normalize('NFC') || r.titulo !== r.titulo.normalize('NFC')).length,
     crInCatalogText: catalog.filter((r) => /\r/.test(r.texto)).length,
     lines14InCatalog: catalog.filter((r) => getPoemLines(r.texto).length === 14).length,
-    lines14InMerged: mergedPoems.filter((p) => getPoemLines(p.texto).length === 14).length,
-    titlesWithSoneto: [...builtin, ...catalog].filter((r) => /soneto/i.test(r.titulo)).length,
-    poemsWithStanzaOver12Lines: [...builtin, ...catalog].filter((r) =>
+    titlesWithSoneto: catalog.filter((r) => /soneto/i.test(r.titulo)).length,
+    poemsWithStanzaOver12Lines: catalog.filter((r) =>
       r.texto.trim().split(/\n\s*\n/).some((s) => s.trim().split('\n').length > 12)
     ).length,
-    poemsWithOver6Stanzas: [...builtin, ...catalog].filter(
+    poemsWithOver6Stanzas: catalog.filter(
       (r) => r.texto.trim().split(/\n\s*\n/).filter((s) => s.trim()).length > 6
     ).length,
     maxLineLength: Math.max(...catalog.flatMap((r) => r.texto.split('\n').map((l) => l.length)))
   },
   catalogByAuthor,
-  overlapDiffs,
-  authorBioDiffs,
+  bioInconsistencies,
+  datasInconsistencies,
+  movInconsistencies,
+  missingRequiredFields,
   damagedSonnetCandidates,
   longLines,
   sameTitleDifferentAuthor,
@@ -302,41 +268,28 @@ const report = {
 fs.writeFileSync(path.join(OUT_DIR, 'auditoria-catalogo.json'), JSON.stringify(report, null, 2), 'utf8');
 
 const md = [];
-md.push('# Auditoria Estática do Catálogo e Temas — Pasárgada');
+md.push('# Auditoria Estática do Catálogo e Temas — Pasárgada (Fonte Única v0.5.0)');
 md.push('');
 md.push(`Gerado em: ${report.generatedAt}`);
+md.push(`Referência de identidade: \`v${report.referenceBaseline}\` (${refIds.length} IDs)`);
 md.push('');
-md.push('## Contagens principais');
-md.push(`- Poemas embutidos (\`BUILTIN_POEMS\`): **${report.counts.builtinPoems}**`);
+md.push('## Contagens e Invariantes (1B.3)');
+md.push(`- Poemas embutidos (\`BUILTIN_POEMS\`): **${report.counts.builtinPoems}** (fonte única em \`poemas.json\`)`);
 md.push(`- Termos no glossário (\`GLOSSARY_MAP\`): **${report.counts.glossaryTerms}**`);
-md.push(`- Registros em \`poemas.json\`: **${report.counts.catalogPoems}** (${report.counts.catalogAuthors} autores, ${report.counts.authorRunsInCatalog} blocos contíguos)`);
-md.push(`- Sobreposições de ID: **${report.counts.overlapCount}** (${report.counts.overlapIds.join(', ')})`);
-md.push(`- União após mesclagem: **${report.counts.mergedPoems}** poemas, **${report.counts.mergedAuthors}** autores`);
-md.push(`- Duplicatas internas: catálogo=${report.counts.dupCatalogIds.length}, embutidos=${report.counts.dupBuiltinIds.length}`);
+md.push(`- Obras em \`poemas.json\`: **${report.counts.catalogPoems}** (${report.counts.catalogAuthors} autores, ${report.counts.authorRunsInCatalog} blocos contíguos)`);
+md.push(`- Paridade exata de IDs vs. v${report.referenceBaseline}: ausentes=**${missingFromCatalog.length}**, inesperados=**${unexpectedInCatalog.length}**, duplicados=**${dupCatalogIds.length}**`);
+md.push(`- Campos canônicos obrigatórios ausentes: **${missingRequiredFields.length}**`);
+md.push(`- Obras com múltiplas edições: **${report.counts.multiEditionWorks}** (${report.counts.multiEditionIds.join(', ')})`);
+md.push(`- Variantes de Camões preservadas (E-06): **${camoesBothPresent ? 'SIM (2/2)' : 'NÃO'}**`);
+md.push(`- Inconsistências internas de autor: bio=**${bioInconsistencies.length}**, datas=**${datasInconsistencies.length}**, movimento=**${movInconsistencies.length}**`);
 md.push(`- \`fonte_url\` presente no catálogo: **${report.counts.fonteUrlPresent}/${report.counts.catalogPoems}**`);
-md.push(`- Registros sem \`ano\`: catálogo=**${report.counts.catalogMissingAno}**, embutidos=**${report.counts.builtinMissingAno}** (tipos de \`ano\`: ${report.counts.anoTypes.join(', ')})`);
-md.push(`- Sem linha em branco entre estrofes (catálogo): **${report.counts.catalogNoBlankLineStanza}**`);
-md.push(`- Linhas com recuo inicial: catálogo=**${report.counts.catalogIndentedLines}**, embutidos=**${report.counts.builtinIndentedLines}**`);
+md.push(`- Registros sem \`ano\`: **${report.counts.catalogMissingAno}** (tipos de \`ano\`: ${report.counts.anoTypes.join(', ')})`);
+md.push(`- Sem linha em branco entre estrofes: **${report.counts.catalogNoBlankLineStanza}**`);
+md.push(`- Linhas com recuo inicial: **${report.counts.catalogIndentedLines}**`);
 md.push(`- Fora de NFC: **${report.counts.nonNfcCatalog}** | CR no texto: **${report.counts.crInCatalogText}**`);
-md.push(`- Poemas com 14 versos: catálogo=**${report.counts.lines14InCatalog}**, união=**${report.counts.lines14InMerged}** | Títulos com "Soneto": **${report.counts.titlesWithSoneto}**`);
+md.push(`- Poemas com 14 versos: **${report.counts.lines14InCatalog}** | Títulos com "Soneto": **${report.counts.titlesWithSoneto}**`);
 md.push(`- Poemas com estrofe >12 linhas: **${report.counts.poemsWithStanzaOver12Lines}** | >6 estrofes: **${report.counts.poemsWithOver6Stanzas}**`);
 md.push(`- Maior linha no catálogo: **${report.counts.maxLineLength} caracteres**`);
-md.push('');
-md.push('## Divergências nos 3 poemas sobrepostos');
-for (const d of overlapDiffs) {
-  md.push(`### ${d.id} (${d.autor} — *${d.titulo}*)`);
-  md.push(`- Embutido: ${d.builtinStanzas} estrofes, ${d.builtinLineCount} versos, *${d.builtinLivro}* (${d.builtinAno})`);
-  md.push(`- Catálogo: ${d.catalogStanzas} estrofes, ${d.catalogLineCount} versos, *${d.catalogLivro}* (${d.catalogAno}) — ${d.catalogFonteUrl}`);
-  md.push(`- Versos divergentes: **${d.differingLinesCount}**`);
-  for (const ld of d.lineDiffs) {
-    md.push(`  - [${ld.index}] Embutido: \`${ld.builtin}\` | Catálogo: \`${ld.catalog}\``);
-  }
-  md.push('');
-}
-md.push('## Divergências de biografia nos autores embutidos');
-for (const ab of authorBioDiffs) {
-  md.push(`- **${ab.autor}** (\`${ab.authorId}\`): no catálogo=${ab.inCatalog}, bioIgual=${ab.biografiaIgual}, datasIgual=${ab.datasIgual}, movIgual=${ab.movimentoIgual}`);
-}
 md.push('');
 md.push(`## Candidatos a "soneto danificado" (13 ou 15 versos): ${damagedSonnetCandidates.length}`);
 for (const c of damagedSonnetCandidates) {
@@ -347,7 +300,6 @@ md.push('## Poema do Dia (dezembro de 2026, 330 poemas)');
 for (const p of potdDec2026.slice(0, 10)) {
   md.push(`- ${p.date}: índice ${p.index} → \`${p.id}\` (${p.autorId})`);
 }
-md.push('- ... (índices seguem sequenciais até 221 em 31/12/2026)');
 md.push('');
 md.push('## Contraste WCAG');
 for (const [themeName, tokens] of Object.entries(contrastReport)) {
@@ -358,4 +310,33 @@ for (const [themeName, tokens] of Object.entries(contrastReport)) {
 }
 
 fs.writeFileSync(path.join(OUT_DIR, 'auditoria-catalogo.md'), md.join('\n'), 'utf8');
-console.log('Auditoria concluida:', JSON.stringify(report.counts));
+
+const errors = [];
+if (hasBuiltinPoems) errors.push('BUILTIN_POEMS ainda presente em index.html');
+if (catalog.length !== 330) errors.push(`Esperadas 330 obras, obtidas ${catalog.length}`);
+if (Object.keys(catalogByAuthor).length !== 18) errors.push(`Esperados 18 autores, obtidos ${Object.keys(catalogByAuthor).length}`);
+if (dupCatalogIds.length > 0) errors.push(`IDs duplicados: ${dupCatalogIds.join(', ')}`);
+if (missingFromCatalog.length > 0) errors.push(`IDs ausentes vs v${report.referenceBaseline}: ${missingFromCatalog.join(', ')}`);
+if (unexpectedInCatalog.length > 0) errors.push(`IDs inesperados vs v${report.referenceBaseline}: ${unexpectedInCatalog.join(', ')}`);
+if (missingRequiredFields.length > 0) errors.push(`Campos obrigatórios ausentes: ${missingRequiredFields.length}`);
+if (multiEditionWorks.length !== 3 || invalidMultiEdition.length > 0) errors.push(`Obras multiedição inválidas: count=${multiEditionWorks.length}, invalid=${invalidMultiEdition.length}`);
+if (!camoesBothPresent) errors.push('Variantes de Camões (E-06) não preservadas');
+if (bioInconsistencies.length > 0) errors.push(`Inconsistências de biografia: ${bioInconsistencies.map((b) => b.autor).join(', ')}`);
+
+console.log('Auditoria concluida:', JSON.stringify({
+  builtinPoems: report.counts.builtinPoems,
+  catalogPoems: report.counts.catalogPoems,
+  catalogAuthors: report.counts.catalogAuthors,
+  missingFromCatalog: missingFromCatalog.length,
+  unexpectedInCatalog: unexpectedInCatalog.length,
+  dupCatalogIds: dupCatalogIds.length,
+  multiEditionWorks: multiEditionWorks.length,
+  camoesBothPresent,
+  bioInconsistencies: bioInconsistencies.length,
+  missingRequiredFields: missingRequiredFields.length
+}));
+
+if (errors.length > 0) {
+  console.error('FALHAS NA AUDITORIA:', errors);
+  process.exit(1);
+}

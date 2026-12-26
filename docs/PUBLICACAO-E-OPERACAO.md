@@ -1,7 +1,7 @@
 # Pasárgada — Guia de Publicação, Operação e Reversão
 
 > Este documento define o procedimento oficial de publicação, verificação de integridade e reversão do Pasárgada no GitHub Pages.
-> **Situação atual:** versão publicada em produção é **`v0.4.1`** (merge `5e1f798`, workflow `51871976477`), integrando as subcampanhas **`1C-M`** (responsividade do catálogo móvel, parte de `B045`) e **`1C-R`** (proteção do cache ativo e comparação obrigatória contra a última publicação, `B015`). A validação manual em Android físico segue pendente para Luis.
+> **Situação atual:** versão publicada em produção permanece **`v0.4.1`** (merge `5e1f798`, workflow `51871976477`), integrando as subcampanhas **`1C-M`** (responsividade do catálogo móvel, parte de `B045`; aceite físico em Android restrito à tela inicial/catálogo registrado em `D024`) e **`1C-R`** (proteção do cache ativo e comparação obrigatória contra a última publicação, `B015`). Existe uma **candidata local `v0.5.0`** (`Subcampanha 1B` — `B012`/`B013`, cache `0.5.0-1`, esquema de catálogo `v2`) **em revisão** na branch `onda-01b/catalogo-unico-identidade-estavel`, ainda não mesclada nem publicada. Os demais testes físicos em Android permanecem pendentes.
 
 ## 1. Estratégia de Publicação no GitHub Pages
 
@@ -63,7 +63,7 @@ Para impedir a publicação de recursos alterados reutilizando o mesmo `CACHE_VE
 > 1. **Pré-validação integral em memória (Fase 1):** baixa e valida estrutura + SHA-256 de todos os 18 `CORE_ASSETS` antes de abrir ou alterar o `Cache Storage`.
 > 2. **Guarda de integridade pré-escrita (`cacheExistedBefore`):** se `CACHE_NAME` já existir, compara o conteúdo/SHA-256 de cada entrada existente com o recurso validado **antes** de executar qualquer `cache.put()`. Conteúdo divergente bloqueia imediatamente a escrita (sem sobrescrever e sem apagar o cache ativo), impedindo corrupção parcial mesmo diante de falha intermediária em `cache.put()`. Em republicação idêntica (18/18 conteúdos já coincidentes), a instalação conclui sem gravar nada. Atualizações legítimas usam um novo `CACHE_NAME` e nunca afetam caches de outros aplicativos.
 
-## 4. Procedimento para Publicar uma Nova Versão (ex.: futura `v0.4.1`)
+## 4. Procedimento para Publicar uma Nova Versão (ex.: nova versão)
 
 1. **Atualizar versão e cache:** sempre que alterar qualquer arquivo em `CORE_ASSETS` (`index.html`, `poemas.json`, `manifest.json`, `icons/`, `assets/fonts/`), atualize `CACHE_VERSION` em `sw.js` (e `APP_VERSION` quando aplicável, em `index.html`, `sw.js` e `README.md`).
 2. **Sincronizar hashes e validar localmente:**
@@ -80,7 +80,7 @@ Para impedir a publicação de recursos alterados reutilizando o mesmo `CACHE_VE
    ```powershell
    git checkout main
    git pull origin main
-   git merge --no-ff <branch-aprovada> -m "Publicação v0.4.1: ..."
+   git merge --no-ff <branch-aprovada> -m "Publicação v0.X.Y: ..."
    git push origin main
    ```
 5. **Acompanhar deploy:** verificar execução verde do workflow `Publicar Pasárgada no GitHub Pages` em *Actions*.
@@ -130,7 +130,13 @@ Se um defeito crítico for identificado após a publicação:
    npx playwright test
    ```
 4. **Publicar em `main`** via novo push (o workflow republica `_site/`).
-5. **Lembrete crítico sobre dados pessoais:** reverter o código no servidor **não** restaura dados já sobrescritos no `localStorage` do navegador do leitor. Como as 8 chaves legadas mantêm seus nomes e formatos originais, a leitura continua compatível mesmo em downgrade; para recuperação de conteúdo alterado, orientar o leitor a restaurar um backup `.json` exportado previamente.
+5. **Lembrete crítico sobre dados pessoais e limitações reais de reversão (`v0.5.0 → v0.4.1`, `D025`):** reverter o código no servidor **não** restaura dados já sobrescritos no `localStorage` do navegador do leitor. As 8 chaves legadas mantêm seus nomes e formatos originais, mas no ciclo real `v0.4.1 → v0.5.0 → v0.4.1 → v0.5.0` (spec `26`) foram comprovadas as seguintes limitações durante o uso da `v0.4.1`:
+   - a `v0.4.1` **não reconhece o prefixo `pessoal-`**: recalcula `slug(autor)-slug(titulo)`, deixando vínculos `pessoal-*` (favoritos/notas/grifos) temporariamente órfãos;
+   - a `v0.4.1` **volta a ocultar colisões legadas** entre poemas pessoais e oficiais (`332` em vez de `333` poemas visíveis);
+   - a `v0.4.1` **ignora (sem apagar)** as chaves auxiliares `pasargada_highlight_records_v1`, `pasargada_edition_notes_v1` e `pasargada_migration_state_v1`;
+   - a `v0.4.1` **recusa explicitamente backups `v3`** solicitando atualização do aplicativo;
+   - ao **retornar à `v0.5.0`**, todos os vínculos `pessoal-*`, textos em colisão, notas por edição, grifos estruturados e novos grifos feitos na `v0.4.1` são recuperados integralmente.
+   Para recuperação de conteúdo alterado ou excluído localmente, orientar o leitor a restaurar um backup `.json` exportado previamente.
 
 ## 6. Portabilidade e Futura Migração de Hospedagem
 
@@ -142,17 +148,17 @@ O aplicativo não possui acoplamento ao GitHub Pages:
   - HTTPS em produção (requisito de Service Worker e `crypto.subtle`);
   - `Content-Type: font/woff2` para `.woff2` e `application/manifest+json` (ou `application/json`) para `manifest.json`;
   - revalidação de `sw.js` (idealmente `Cache-Control: no-cache` ou `max-age` curto para `sw.js`).
-- *Observação sobre mudança de origem:* migrar de `digitton.github.io` para outro domínio troca a origem do navegador; portanto, `localStorage` e caches antigos não migram automaticamente — exigir aviso prévio e fluxo de exportação/importação de backup `v2`.
+- *Observação sobre mudança de origem:* migrar de `digitton.github.io` para outro domínio troca a origem do navegador; portanto, `localStorage` e caches antigos não migram automaticamente — exigir aviso prévio e fluxo de exportação/importação de backup `v3` (compatível com `v1` e `v2`).
 
 ## 7. Checklist Manual Obrigatório em Celular Android (Pós-Publicação)
 
 As verificações abaixo **não** são substituídas por emulação desktop/Playwright e devem ser executadas em um celular Android real após a publicação:
 
-- [ ] **Catálogo móvel com zoom padrão (`1C-M`):** ao abrir o catálogo sem reduzir zoom, confirmar que cabeçalho, ações, busca inteira, as 3 abas (*Poemas*, *Autores*, *Salvos* com contadores) e cartões cabem na tela; deslizar a faixa temática até **Portugal**, tocar no filtro e confirmar que a página não se desloca lateralmente.
+- [x] **Catálogo móvel com zoom padrão (`1C-M` — aprovado na `v0.4.1`, `D024`; reconfirmar na `v0.5.0`):** ao abrir o catálogo sem reduzir zoom, confirmar que cabeçalho, ações, busca inteira, as 3 abas (*Poemas*, *Autores*, *Salvos* com contadores) e cartões cabem na tela; deslizar a faixa temática até **Portugal**, tocar no filtro e confirmar que a página não se desloca lateralmente.
 - [ ] **Fluxo catálogo → leitor → Modo Livro → retorno:** abrir um poema, confirmar aparência preservada no leitor, ativar/sair do Modo Livro e voltar ao catálogo.
 - [ ] **Transição e atualização:** confirmar preservação de favoritos/grifos/anotações e atualização do rodapé para a nova versão.
 - [ ] **Caches de outros apps:** se houver outro PWA em `digitton.github.io`, confirmar que continua intacto e offline.
 - [ ] **Instalação PWA e ícone `maskable`:** conferir visualmente o ícone **"P"** em launcher com recorte circular/squircle/gota (sem corte do monograma e sem bordas brancas).
 - [ ] **Orientação horizontal:** girar o celular para paisagem e confirmar que o layout acompanha sem travar em retrato e sem barra de rolagem horizontal.
 - [ ] **Modo avião (offline completo):** fechar e reabrir o app pelo ícone; verificar leitura, fontes locais (`EB Garamond`, `Lora`, `Inter`) com acentos e geração/download de cartão PNG offline.
-- [ ] **Backup e restauração:** exportar backup `v2` no modal de dados e validar a prévia de restauração.
+- [ ] **Backup e restauração:** exportar backup `v3` no modal de dados e validar a prévia de restauração.

@@ -46,7 +46,7 @@ test.describe('04 — Backup e Restauração', () => {
 
     const exported = JSON.parse(fs.readFileSync(exportedPath, 'utf8'));
     expect(exported.formato).toBe('pasargada-backup');
-    expect(exported.versao_esquema).toBe(2);
+    expect(exported.versao_esquema).toBe(3);
     expect(exported.dados.preferencias.tema).toBe('escuro');
     expect(exported.dados.preferencias.tamanho_fonte_idx).toBe(4);
     expect(exported.dados.favoritos).toHaveLength(2);
