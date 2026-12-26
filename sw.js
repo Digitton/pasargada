@@ -1,7 +1,7 @@
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const CATALOG_SCHEMA_VERSION = 1;
 const CACHE_NAMESPACE = 'pasargada-app-';
-const CACHE_VERSION = '0.4.0-1';
+const CACHE_VERSION = '0.4.1-1';
 const CACHE_NAME = `${CACHE_NAMESPACE}${CACHE_VERSION}`;
 const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4'];
 const CORE_ASSETS = [
@@ -27,8 +27,8 @@ const CORE_ASSETS = [
 
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
 const CORE_ASSET_HASHES = {
-  './': '1795a98c4b6fe451429a86459f1908328111d5871e5601b524576fbdbcdbe37a',
-  './index.html': '1795a98c4b6fe451429a86459f1908328111d5871e5601b524576fbdbcdbe37a',
+  './': '95d494b31f0025818722b9793f444067d3532bf21bff9fa892726b72cadc031c',
+  './index.html': '95d494b31f0025818722b9793f444067d3532bf21bff9fa892726b72cadc031c',
   './poemas.json': 'b47a656d17c92d63a5c8fd586ea2d95d87615e4aeb418ab5c82de7b49c200107',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',
@@ -64,63 +64,132 @@ function isValidCatalogData(data) {
     typeof data[0].texto === 'string';
 }
 
-async function computeAssetSha256(assetPath, response) {
-  let bytes;
-  if (TEXT_ASSETS.has(assetPath)) {
-    const txt = await response.clone().text();
-    bytes = new TextEncoder().encode(txt.replace(/\r\n/g, '\n'));
-  } else {
-    bytes = await response.clone().arrayBuffer();
-  }
+async function computeSha256Hex(bytes) {
   const digest = await self.crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
 
-async function verifyAssetResponse(assetPath, response) {
+async function computeBufferIntegrityHash(assetPath, rawBuffer) {
+  if (!self.crypto || !self.crypto.subtle) return null;
+  const isText = TEXT_ASSETS.has(assetPath);
+  const hashBytes = isText
+    ? new TextEncoder().encode(new TextDecoder('utf-8').decode(rawBuffer).replace(/\r\n/g, '\n'))
+    : rawBuffer;
+  return computeSha256Hex(hashBytes);
+}
+
+function buffersEqual(bufA, bufB) {
+  const a = new Uint8Array(bufA);
+  const b = new Uint8Array(bufB);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+async function validateAndStageAsset(assetPath, assetUrl, response) {
   if (!response || !response.ok || response.status !== 200 || response.type === 'opaque') {
     throw new Error(`Falha ao obter recurso essencial: ${assetPath}`);
   }
-  if (assetPath === './' || assetPath === './index.html') {
-    const html = await response.clone().text();
-    const metaMatch = html.match(/<meta\s+name=["']pasargada-app-version["']\s+content=["']([^"']+)["']/i);
-    if (metaMatch && metaMatch[1] !== APP_VERSION) {
-      throw new Error(`Versão incompatível entre HTML (${metaMatch[1]}) e SW (${APP_VERSION})`);
-    }
-  } else if (assetPath === './poemas.json') {
-    const data = await response.clone().json();
-    if (!isValidCatalogData(data)) {
-      throw new Error('Catálogo poemas.json inválido ou incompatível');
-    }
-  } else if (assetPath === './manifest.json') {
-    const manifest = await response.clone().json();
-    if (!manifest || typeof manifest.name !== 'string') {
-      throw new Error('manifest.json inválido');
+  const rawBuffer = await response.arrayBuffer();
+  const isText = TEXT_ASSETS.has(assetPath);
+
+  if (isText) {
+    const textContent = new TextDecoder('utf-8').decode(rawBuffer);
+    if (assetPath === './' || assetPath === './index.html') {
+      const metaMatch = textContent.match(/<meta\s+name=["']pasargada-app-version["']\s+content=["']([^"']+)["']/i);
+      if (metaMatch && metaMatch[1] !== APP_VERSION) {
+        throw new Error(`Versão incompatível entre HTML (${metaMatch[1]}) e SW (${APP_VERSION})`);
+      }
+    } else if (assetPath === './poemas.json') {
+      const data = JSON.parse(textContent);
+      if (!isValidCatalogData(data)) {
+        throw new Error('Catálogo poemas.json inválido ou incompatível');
+      }
+    } else if (assetPath === './manifest.json') {
+      const manifest = JSON.parse(textContent);
+      if (!manifest || typeof manifest.name !== 'string') {
+        throw new Error('manifest.json inválido');
+      }
     }
   }
+
+  const hash = await computeBufferIntegrityHash(assetPath, rawBuffer);
   const expectedHash = CORE_ASSET_HASHES[assetPath];
-  if (expectedHash && self.crypto && self.crypto.subtle) {
-    const actualHash = await computeAssetSha256(assetPath, response);
-    if (actualHash !== expectedHash) {
-      throw new Error(`Integridade divergente para ${assetPath}: esperado ${expectedHash}, obtido ${actualHash}`);
-    }
+  if (expectedHash && hash && hash !== expectedHash) {
+    throw new Error(`Integridade divergente para ${assetPath}: esperado ${expectedHash}, obtido ${hash}`);
   }
+
+  return {
+    assetPath,
+    assetUrl,
+    rawBuffer,
+    hash,
+    response: new Response(rawBuffer, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: new Headers(response.headers)
+    })
+  };
 }
 
 async function precacheVersionAtomically() {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    for (const assetPath of CORE_ASSETS) {
-      const assetUrl = new URL(assetPath, self.registration.scope).toString();
-      const req = new Request(assetUrl, { cache: 'reload' });
-      const resp = await fetch(req);
-      await verifyAssetResponse(assetPath, resp);
-      await cache.put(assetUrl, resp);
+  const cacheExistedBefore = await caches.has(CACHE_NAME);
+
+  // Fase 1: baixa, valida estrutura e verifica SHA-256 integralmente em memória
+  // antes de abrir ou modificar qualquer entrada do Cache Storage.
+  const stagedEntries = [];
+  for (const assetPath of CORE_ASSETS) {
+    const assetUrl = new URL(assetPath, self.registration.scope).toString();
+    const req = new Request(assetUrl, { cache: 'reload' });
+    const resp = await fetch(req);
+    stagedEntries.push(await validateAndStageAsset(assetPath, assetUrl, resp));
+  }
+
+  // Guarda de integridade pré-escrita: se CACHE_NAME já existir, compara todos os
+  // recursos presentes antes de gravar qualquer entrada. Conteúdo divergente bloqueia
+  // imediatamente a escrita para impedir sobrescrita parcial do cache ativo.
+  let entriesToWrite = stagedEntries;
+  if (cacheExistedBefore) {
+    const existingCache = await caches.open(CACHE_NAME);
+    const missingEntries = [];
+    for (const entry of stagedEntries) {
+      const existingResp = await existingCache.match(entry.assetUrl, { ignoreSearch: true });
+      if (!existingResp) {
+        missingEntries.push(entry);
+        continue;
+      }
+      const existingBuf = await existingResp.arrayBuffer();
+      const matches = entry.hash
+        ? (await computeBufferIntegrityHash(entry.assetPath, existingBuf)) === entry.hash
+        : buffersEqual(existingBuf, entry.rawBuffer);
+      if (!matches) {
+        throw new Error(
+          `Reutilização indevida de CACHE_NAME '${CACHE_NAME}' com conteúdo divergente em ${entry.assetPath}; escrita bloqueada para preservar o cache ativo.`
+        );
+      }
     }
-  } catch (err) {
-    await caches.delete(CACHE_NAME);
-    throw err;
+    entriesToWrite = missingEntries;
+  }
+
+  // Fase 2: grava apenas quando o cache é novo ou faltam recursos compatíveis.
+  // Republicação idêntica (entriesToWrite vazio) conclui sem tocar no cache ativo.
+  // Nunca apaga um cache preexistente em caso de erro.
+  if (entriesToWrite.length > 0) {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      for (const entry of entriesToWrite) {
+        await cache.put(entry.assetUrl, entry.response);
+      }
+    } catch (err) {
+      if (!cacheExistedBefore) {
+        await caches.delete(CACHE_NAME);
+      }
+      throw err;
+    }
   }
 
   // Transição única da produção legada (pasargada-v1..v4 cujo HTML antigo não envia SKIP_WAITING)

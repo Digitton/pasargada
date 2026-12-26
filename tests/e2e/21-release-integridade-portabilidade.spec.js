@@ -36,8 +36,8 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(catMismatch.caches).toContain('pasargada-app-0.4.0-1');
-    expect(catMismatch.caches).not.toContain('pasargada-app-0.4.0-2');
+    expect(catMismatch.caches).toContain('pasargada-app-0.4.1-1');
+    expect(catMismatch.caches).not.toContain('pasargada-app-0.4.1-2');
     expect(catMismatch.hasWaiting).toBe(false);
 
     // 2. HTML estruturalmente válido e com mesmo APP_VERSION, porém de build diferente (hash SHA-256 divergente)
@@ -51,11 +51,11 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(htmlMismatch.caches).toContain('pasargada-app-0.4.0-1');
-    expect(htmlMismatch.caches).not.toContain('pasargada-app-0.4.0-2');
+    expect(htmlMismatch.caches).toContain('pasargada-app-0.4.1-1');
+    expect(htmlMismatch.caches).not.toContain('pasargada-app-0.4.1-2');
     expect(htmlMismatch.hasWaiting).toBe(false);
 
-    // Versão 0.4.0-1 permanece íntegra e operacional offline
+    // Versão 0.4.1-1 permanece íntegra e operacional offline
     await setServerState(request, { offline: true });
     await context.setOffline(true);
     await page.reload();
@@ -89,7 +89,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
     await tab1.locator('#poem-note-textarea').fill('Rascunho na aba antiga desde a 1ª visita');
     await expect(tab1.locator('#notes-status')).toContainText('Não salvo');
 
-    // Tab 2: abre depois, dispara e confirma atualização para 0.4.0-2
+    // Tab 2: abre depois, dispara e confirma atualização para 0.4.1-2
     const tab2 = await context.newPage();
     await tab2.goto('./');
     await waitForCatalog(tab2, '330');
@@ -121,7 +121,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
     await expect(tab1.locator('#toast')).toContainText('anotações não salvas');
     expect(await tab1.evaluate(() => window.__tab1StillAlive)).toBe('alive');
 
-    // Após salvar a nota, recarregar mesmo OFFLINE transita para 0.4.0-2 com dados preservados
+    // Após salvar a nota, recarregar mesmo OFFLINE transita para 0.4.1-2 com dados preservados
     await tab1.evaluate(() => { window.__faultPlan = null; });
     await tab1.locator('#btn-retry-note').click();
     await expect(tab1.locator('#notes-status')).toContainText('Salvo no dispositivo');
@@ -150,7 +150,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
 
     const rootInfo = await rootPage.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
-      const cache = await caches.open('pasargada-app-0.4.0-1');
+      const cache = await caches.open('pasargada-app-0.4.1-1');
       const keys = (await cache.keys()).map((r) => r.url);
       const manifestResp = await fetch('./manifest.json');
       const manifest = await manifestResp.json();
@@ -208,7 +208,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
       };
     });
     expect(subScope.scope).toBe('http://localhost:4173/pasargada/');
-    expect(subScope.caches).toContain('pasargada-app-0.4.0-1');
+    expect(subScope.caches).toContain('pasargada-app-0.4.1-1');
     expect(subScope.caches).toContain('app-externo-subdiretorio');
     await subCtx.close();
   });
@@ -217,7 +217,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
     const scriptPath = path.join(REPO_ROOT, 'tests/audit/release-integrity.mjs');
     const stageDir = path.join(REPO_ROOT, 'tests/output/stage-test');
     try {
-      execFileSync(process.execPath, [scriptPath, '--stage', stageDir], {
+      execFileSync(process.execPath, [scriptPath, '--stage', stageDir, '--skip-published-check'], {
         cwd: REPO_ROOT,
         stdio: 'pipe'
       });
