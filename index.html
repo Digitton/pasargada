@@ -6,7 +6,7 @@
   <title>Pasárgada — Antologia de Poesia Clássica</title>
   <meta name="description" content="Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), 100% offline." />
   <meta name="theme-color" content="#8B3A2B" />
-  <meta name="pasargada-app-version" content="0.4.1" />
+  <meta name="pasargada-app-version" content="0.5.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Pasárgada" />
@@ -1763,7 +1763,7 @@
         </div>
       </div>
 
-      <p id="app-version-footer" style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.4.1 • PWA Offline</p>
+      <p id="app-version-footer" style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.5.0 • PWA Offline</p>
     </div>
   </div>
 
@@ -1781,8 +1781,8 @@
 
   <script>
     (function () {
-      const APP_VERSION = '0.4.1';
-      const CATALOG_SCHEMA_VERSION = 1;
+      const APP_VERSION = '0.5.0';
+      const CATALOG_SCHEMA_VERSION = 2;
       const BACKUP_SCHEMA_VERSION = 2;
       const STORAGE_KEYS = {
         theme: 'pasargada_theme_v2',
@@ -1876,7 +1876,6 @@
       ];
 
       const GLOSSARY_MAP = {"abrolhos": "Espinhos ou obstáculos difíceis; metaforicamente, sofrimentos e percalços da vida.", "afã": "Desejo ardente, ânsia intensa ou esforço cansativo.", "almo": "Que alimenta, vivifica ou consola; puro, benfazejo, sublime.", "amavios": "Feitiços de amor, filtros mágicos ou encantamentos sedutores.", "apojadura": "Abundância, plenitude de líquido que transborda.", "arcarias": "Conjunto de arcos arquitetônicos, comuns em claustros e conventos.", "aríete": "Antiga máquina de guerra usada para derrubar muralhas.", "arlequinal": "Relativo a arlequim; feito de retalhos, contrastes, cores e ambiguidades.", "asceta": "Pessoa dedicada à vida austera, espiritual e de renúncia material.", "aziago": "De mau agouro, infeliz, marcado por presságio funesto.", "bulcão": "Nuvem espessa e escura que anuncia tempestade; turbilhão.", "cálido": "Quente, ardente, inflamado.", "cândidas": "Brancas, puras, inocentes.", "cândido": "Branco, puro, ingênuo.", "carpir": "Lamentar com pranto, chorar dolorosamente.", "cicia": "Sussurra suavemente, como o vento passando entre as folhas.", "cismar": "Pensar profundamente, devanear em silêncio e recolhimento.", "clausura": "Recolhimento fechado em convento; isolamento.", "corola": "Conjunto de pétalas de uma flor.", "cresta": "Queima superficialmente, resseca pelo calor intenso.", "derradeiro": "Último, final.", "desatina": "Faz perder o tino ou a razão; enlouquece, perturba.", "dixe": "Pequeno enfeite, berloque ou joia singela.", "ebúrnea": "Da cor ou aparência do marfim; alvíssima.", "epigênesis": "Termo biológico usado por Augusto dos Anjos para designar o desenvolvimento progressivo da vida desde a origem.", "escarcéus": "Ondas grandes e revoltas no mar agitado.", "estertor": "Respiração ofegante e agônica, próxima da morte.", "estro": "Inspiração poética, entusiasmo criador.", "estuoso": "Fervilhante, impetuoso, agitado como mar revolto.", "etéreo": "Relativo ao céu; sutil, puro, quase imaterial.", "fagueiro": "Carinhoso, meigo, suave, acolhedor.", "falerno": "Famoso vinho da Antiguidade romana, muito celebrado por Horácio.", "ferina": "Feroz, cruel, própria de fera.", "gavroche": "Menino de rua travesso e corajoso (referência ao personagem de Victor Hugo).", "harpejo": "Som suave dedilhado em harpa ou instrumento de cordas.", "ignotos": "Desconhecidos, misteriosos, ocultos.", "inorgânica": "Sem vida orgânica; mineral, fria e inerte.", "lânguido": "Mole, frouxo, tomado de doce cansaço ou melancolia.", "lânguida": "Tomada de doce cansaço, abatimento suave ou melancolia.", "látego": "Chicote de couro; instrumento de açoite.", "ledo": "Alegre, contente, risonho.", "lida": "Trabalho árduo, esforço contínuo, labuta.", "lívidos": "Pálidos, arroxeados, sem cor de vida.", "louçã": "Viçosa, florida, graciosa e bela.", "macerado": "Amolecido pelo sofrimento, desgastado pela dor ou penitência.", "malferidos": "Gravemente feridos, magoados.", "merencório": "Melancólico, sombrio, tristonho.", "mortalha": "Pano branco em que se envolve um cadáver para sepultamento.", "nênias": "Cantos fúnebres de lamentação pelos mortos.", "óbolo": "Pequena moeda antiga; esmola modesta.", "pálio": "Dossel ou manto solene usado em procissões; imagem poética do céu estrelado.", "pélago": "Mar alto, oceano profundo e imenso.", "procela": "Tempestade violenta no mar.", "rutilância": "Brilho intenso, resplendor cintilante.", "sólio": "Trono elevado, assento real.", "soturno": "Sombrio, taciturno, escuro e melancólico.", "sudário": "Lençol fúnebre que cobre o corpo de um morto.", "tálamo": "Leito nupcial.", "tugúrio": "Cabana pobre, morada muito humilde.", "tresloucado": "Fora de si, exaltado, tomado de loucura amorosa.", "vórtice": "Redemoinho, turbilhão que arrasta para o centro."};
-      const BUILTIN_POEMS = [{"autor": "Luís de Camões", "datas": "1524–1580", "pais": "Portugal", "movimento_literario": "Classicismo", "biografia": "Maior poeta da língua portuguesa, autor da epopeia Os Lusíadas e de uma extensa lírica reunida postumamente nas Rimas (1595).", "livro": "Rimas", "ano": 1595, "titulo": "Amor é fogo que arde sem se ver", "texto": "Amor é fogo que arde sem se ver;\nÉ ferida que dói, e não se sente;\nÉ um contentamento descontente;\nÉ dor que desatina sem doer;\n\nÉ um não querer mais que bem querer;\nÉ um andar solitário entre a gente;\nÉ nunca contentar-se de contente;\nÉ um cuidar que ganha em se perder;\n\nÉ querer estar preso por vontade;\nÉ servir a quem vence, o vencedor;\nÉ ter com quem nos mata, lealdade.\n\nMas como causar pode seu favor\nNos corações humanos amizade,\nSe tão contrário a si é o mesmo Amor?"}, {"autor": "Bocage", "datas": "1765–1805", "pais": "Portugal", "movimento_literario": "Arcadismo", "biografia": "Manuel Maria Barbosa du Bocage, nascido em Setúbal, foi mestre do soneto lírico e satírico, anunciando a sensibilidade pré-romântica em Portugal.", "livro": "Rimas", "ano": 1805, "titulo": "Já Bocage não sou!... À cova escura", "texto": "Já Bocage não sou!... À cova escura\nMeu estro vai parar desfeito em vento...\nEu aos Céus ultrajei! O meu tormento\nLeve me torne sempre a terra dura.\n\nConheço agora já quão vã figura\nEm prosa e verso fez meu louco intento.\nMusa!... Tivera algum merecimento,\nSe um raio de razão seguisse, pura!\n\nEu me arrependo; a língua quase fria\nBrade em alto pregão à mocidade,\nQue atrás do som fantástico corria:\n\n\"Outro aretino fui... A santidade\nManchei... Oh!, se me creste, gente ímpia,\nRasga meus versos, crê na Eternidade!\""}, {"autor": "Gonçalves Dias", "datas": "1823–1864", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta maranhense da primeira geração romântica, autor de Primeiros Cantos (1846) e referência da lírica indianista e nacional.", "livro": "Primeiros Cantos", "ano": 1846, "titulo": "Canção do Exílio", "texto": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\nAs aves, que aqui gorjeiam,\nNão gorjeiam como lá.\n\nNosso céu tem mais estrelas,\nNossas várzeas têm mais flores,\nNossos bosques têm mais vida,\nNossa vida mais amores.\n\nEm cismar, sozinho, à noite,\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nMinha terra tem primores,\nQue tais não encontro eu cá;\nEm cismar — sozinho, à noite —\nMais prazer encontro eu lá;\nMinha terra tem palmeiras,\nOnde canta o Sabiá.\n\nNão permita Deus que eu morra,\nSem que eu volte para lá;\nSem que desfrute os primores\nQue não encontro por cá;\nSem qu'inda aviste as palmeiras,\nOnde canta o Sabiá."}, {"autor": "Álvares de Azevedo", "datas": "1831–1852", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta paulistano da segunda geração romântica brasileira, autor de Lira dos Vinte Anos, marcado pela melancolia, ironia e imaginação noturna.", "livro": "Obras de Manoel Antonio Alvares de Azevedo", "ano": 1862, "titulo": "Se eu morresse amanhã", "texto": "Se eu morresse amanhã, viria ao menos\nFechar meus olhos minha triste irmã;\nMinha mãe de saudades morreria,\nSe eu morresse amanhã!\n\nQuanta glória pressinto em meu futuro!\nQue aurora de porvir e que manhã!\nEu perdera chorando essas coroas,\nSe eu morresse amanhã!\n\nQue sol! que céu azul! que doce n'alva\nAcorda a natureza mais louçã!\nNão me batera tanto amor no peito,\nSe eu morresse amanhã!\n\nMas essa dor da vida que devora\nA ânsia de glória, o dolorido afã...\nA dor no peito emudecera ao menos,\nSe eu morresse amanhã!"}, {"autor": "Castro Alves", "datas": "1847–1871", "pais": "Brasil", "movimento_literario": "Romantismo", "biografia": "Poeta baiano da terceira geração romântica, autor de Espumas Flutuantes (1870), conhecido pelo lirismo apaixonado e pela poesia abolicionista.", "livro": "Espumas Flutuantes", "ano": 1870, "titulo": "Adormecida", "texto": "Uma noite eu me lembro... Ela dormia\nNuma rede encostada molemente...\nQuase aberto o roupão... solto o cabelo\nE o pé descalço do tapete rente.\n\n'Stava aberta a janela. Um cheiro agreste\nExalavam as silvas da campina...\nE ao longe, num pedaço do horizonte,\nVia-se a noite plácida e divina.\n\nDe um jasmineiro os galhos encurvados,\nIndiscretos entravam pela sala,\nE de leve oscilando ao tom das auras\nIam na face trêmulos — beijá-la.\n\nEra um quadro celeste!... A cada afago\nMesmo em sonhos a moça estremecia...\nQuando ela serenava... a flor beijava-a...\nQuando ela ia beijar-lhe... a flor fugia...\n\nDir-se-ia que naquele doce instante\nBrincavam duas cândidas crianças...\nA brisa, que agitava as folhas verdes,\nFazia-lhe ondear as negras tranças!\n\nE o ramo ora chegava, ora afastava-se...\nMas quando a via despeitada a meio,\nP'ra não zangá-la... sacudia alegre\nUma chuva de pétalas no seio...\n\nEu, fitando esta cena, repetia\nNaquela noite lânguida e sentida:\n\"Ó flor! — tu és a virgem das campinas!\n\"Virgem! tu és a flor da minha vida!...\""}, {"autor": "Machado de Assis", "datas": "1839–1908", "pais": "Brasil", "movimento_literario": "Realismo", "biografia": "Romancista, contista e poeta carioca, fundador da Academia Brasileira de Letras, cuja poesia une contensão clássica e delicadeza afetiva.", "livro": "Relíquias de Casa Velha", "ano": 1906, "titulo": "A Carolina", "texto": "Querida, ao pé do leito derradeiro\nEm que descansas dessa longa vida,\nAqui venho e virei, pobre querida,\nTrazer-te o coração do companheiro.\n\nPulsa-lhe aquele afeto verdadeiro\nQue, a despeito de toda humana lida,\nFez a nossa existência apetecida\nE num recanto pôs um mundo inteiro.\n\nTrago-te flores, — restos arrancados\nDa terra que nos viu passar unidos\nE ora mortos nos deixa e separados.\n\nQue eu, se tenho nos olhos malferidos\nPensamentos de vida formulados,\nSão pensamentos idos e vividos."}, {"autor": "Olavo Bilac", "datas": "1865–1918", "pais": "Brasil", "movimento_literario": "Parnasianismo", "biografia": "Poeta carioca e principal expoente do Parnasianismo brasileiro, autor de Poesias (1888), celebrado pelo apuro métrico e sonoro.", "livro": "Poesias", "ano": 1888, "titulo": "Via Láctea (Soneto XIII)", "texto": "\"Ora (direis) ouvir estrelas! Certo\nPerdeste o senso!\" E eu vos direi, no entanto,\nQue, para ouvi-las, muita vez desperto\nE abro as janelas, pálido de espanto...\n\nE conversamos toda a noite, enquanto\nA via-láctea, como um pálio aberto,\nCintila. E, ao vir do sol, saudoso e em pranto,\nInda as procuro pelo céu deserto.\n\nDireis agora: \"Tresloucado amigo!\nQue conversas com elas? Que sentido\nTem o que dizem, quando estão contigo?\"\n\nE eu vos direi: \"Amai para entendê-las!\nPois só quem ama pode ter ouvido\nCapaz de ouvir e de entender estrelas.\""}, {"autor": "Cruz e Sousa", "datas": "1861–1898", "pais": "Brasil", "movimento_literario": "Simbolismo", "biografia": "Poeta catarinense e principal nome do Simbolismo brasileiro, autor de Broquéis (1893), destacando-se pela musicalidade e intensidade espiritual.", "livro": "Broquéis", "ano": 1893, "titulo": "Acrobata da Dor", "texto": "Gargalha, ri, num riso de tormenta,\nComo um palhaço, que desengonçado,\nNervoso, ri, num riso absurdo, inflado\nDe uma ironia e de uma dor violenta.\n\nDa gargalhada atroz, sanguinolenta,\nAgita os guizos, e convulsionado\nSalta, gavroche, salta clown, varado\nPelo estertor dessa agonia lenta...\n\nPedem-te bis e um bis não se despreza!\nVamos! retesa os músculos, retesa\nNessas macabras piruetas d'aço...\n\nE embora caias sobre o chão, fremente,\nAfogado em teu sangue estuoso e quente,\nRi! Coração, tristíssimo palhaço."}, {"autor": "Augusto dos Anjos", "datas": "1884–1914", "pais": "Brasil", "movimento_literario": "Pré-Modernismo", "biografia": "Poeta paraibano autor de Eu (1912), célebre por fundir vocabulário científico, angústia existencial e rigor formal.", "livro": "Eu", "ano": 1912, "titulo": "Psicologia de um vencido", "texto": "Eu, filho do carbono e do amoníaco,\nMonstro de escuridão e rutilância,\nSofro, desde a epigênesis da infância,\nA influência má dos signos do zodíaco.\n\nProfundissimamente hipocondríaco,\nEste ambiente me causa repugnância...\nSobe-me à boca uma ânsia análoga à ânsia\nQue se escapa da boca de um cardíaco.\n\nJá o verme — este operário das ruínas —\nQue o sangue podre das carnificinas\nCome, e à vida em geral declara guerra,\n\nAnda a espreitar meus olhos para roê-los,\nE há de deixar-me apenas os cabelos,\nNa frialdade inorgânica da terra!"}, {"autor": "Florbela Espanca", "datas": "1894–1930", "pais": "Portugal", "movimento_literario": "Pós-Simbolismo / Modernismo", "biografia": "Poetisa alentejana nascida em Vila Viçosa, reconhecida pela força confessional e perfeição formal de seus sonetos.", "livro": "Livro de Sóror Saudade", "ano": 1923, "titulo": "Fanatismo", "texto": "Minh'alma, de sonhar-te, anda perdida.\nMeus olhos andam cegos de te ver.\nNão és sequer razão do meu viver,\nPois que tu és já toda a minha vida!\n\nNão vejo nada assim enlouquecida...\nPasso no mundo, meu Amor, a ler\nNo misterioso livro do teu ser\nA mesma história tantas vezes lida!...\n\n\"Tudo no mundo é frágil, tudo passa...\"\nQuando me dizem isto, toda a graça\nDuma boca divina fala em mim!\n\nE, olhos postos em ti, digo de rastros:\n\"Ah! podem voar mundos, morrer astros,\nQue tu és como Deus: princípio e fim!...\""}, {"autor": "Fernando Pessoa", "datas": "1888–1935", "pais": "Portugal", "movimento_literario": "Modernismo", "biografia": "Poeta lisboeta e figura central do Modernismo português, criador de uma vasta obra assinada em nome próprio e através de heterônimos.", "livro": "Revista Presença", "ano": 1932, "titulo": "Autopsicografia", "texto": "O poeta é um fingidor.\nFinge tão completamente\nQue chega a fingir que é dor\nA dor que deveras sente.\n\nE os que leem o que escreve,\nNa dor lida sentem bem,\nNão as duas que ele teve,\nMas só a que eles não têm.\n\nE assim nas calhas de roda\nGira, a entreter a razão,\nEsse comboio de corda\nQue se chama coração."}, {"autor": "Mário de Andrade", "datas": "1893–1945", "pais": "Brasil", "movimento_literario": "Modernismo", "biografia": "Escritor, musicólogo e crítico paulistano, autor de Pauliceia Desvairada (1922) e um dos principais articuladores da Semana de Arte Moderna.", "livro": "Pauliceia Desvairada", "ano": 1922, "titulo": "O Trovador", "texto": "Sentimentos em mim do asperamente\ndos homens das primeiras eras...\nAs primaveras de sarcasmo\nintermitentemente no meu coração arlequinal...\nIntermitentemente...\nOutras vezes é um doente, um frio\nna minha alma doente como um longo som redondo...\nCantabona! Cantabona!\nDlorom...\n\nSou um tupi tangendo um alaúde!"}, {"autor": "Oswald de Andrade", "datas": "1890–1954", "pais": "Brasil", "movimento_literario": "Modernismo", "biografia": "Poeta e dramaturgo paulistano, autor de Pau-Brasil (1925), pioneiro na síntese poética, no humor crítico e na valorização da fala brasileira.", "livro": "Pau-Brasil", "ano": 1925, "titulo": "Pronominais", "texto": "Dê-me um cigarro\nDiz a gramática\nDo professor e do aluno\nE do mulato sabido\nMas o bom negro e o bom branco\nDa Nação Brasileira\nDizem todos os dias\nDeixa disso camarada\nMe dá um cigarro"}];
 
       function createNullMap() {
         return Object.create(null);
@@ -2635,6 +2634,7 @@
         activeTrail: 'todos',
         selectedAuthorId: null,
         selectedPoemId: null,
+        userSelectedPoem: false,
         searchQuery: '',
         theme: 'sepia',
         fontSizeIdx: 2,
@@ -2903,7 +2903,6 @@
         state.workAliases = createNullMap();
         state.legacyCollisions = createNullMap();
         // Oficiais primeiro para impedir que poemas pessoais sombreiem o catálogo oficial (N03)
-        mergeExternalPoems(BUILTIN_POEMS, 'embutido');
         if (Array.isArray(state.catalogData) && state.catalogData.length > 0) {
           mergeExternalPoems(state.catalogData, 'catalogo');
         }
@@ -3225,8 +3224,10 @@
         if (badKeys.length > 0) {
           msgs.push(`Dados ilegíveis preservados sem sobrescrita (${badKeys.length} chave(s)).`);
         }
-        if (state.catalogIncompatible) {
-          msgs.push('Catálogo incompatível com esta versão do aplicativo; mantendo poemas carregados.');
+        if (state.catalogStatus === 'error') {
+          msgs.push('Não foi possível carregar o catálogo; seus dados pessoais foram preservados. Tente recarregar.');
+        } else if (state.catalogIncompatible) {
+          msgs.push('Catálogo incompatível com esta versão do aplicativo; mantendo dados pessoais preservados.');
         }
         const pendingHl = state.highlightRecords.filter((r) => r.estado === 'pendente_revisao' || r.estado === 'orfao_de_verso').length;
         if (pendingHl > 0) {
@@ -3878,6 +3879,14 @@
 
         const filtered = getFilteredPoems();
         if (filtered.length === 0) {
+          if (state.catalogStatus === 'error' || state.catalogStatus === 'incompatible') {
+            const errTitle = state.catalogStatus === 'incompatible'
+              ? 'Catálogo incompatível com esta versão'
+              : 'Não foi possível carregar o catálogo';
+            const errDetail = state.catalogLoadError ? ` (${escapeHtml(state.catalogLoadError)})` : '';
+            els.listContainer.innerHTML = html + `<div id="catalog-error-banner" class="empty-state" role="alert"><strong>${errTitle}</strong>Seus dados pessoais foram preservados${errDetail}.<div style="margin-top:12px;"><button type="button" id="btn-retry-catalog" class="pill-btn" style="display:inline-flex;align-items:center;gap:6px;">Tentar recarregar catálogo</button></div></div>`;
+            return;
+          }
           els.listContainer.innerHTML = html + '<div class="empty-state"><strong>Nenhum poema encontrado</strong>Tente outro filtro, trilha temática ou termo de busca.</div>';
           return;
         }
@@ -4360,6 +4369,7 @@
         stopSpeech();
         els.glossPopover.classList.remove('open');
         state.selectedPoemId = poemId;
+        state.userSelectedPoem = true;
         if (openMobileReader) document.body.classList.add('mobile-reading');
         renderList();
         renderReader();
@@ -4435,6 +4445,13 @@
       });
 
       els.listContainer.addEventListener('click', (e) => {
+        const retryBtn = e.target.closest('#btn-retry-catalog');
+        if (retryBtn) {
+          retryBtn.disabled = true;
+          retryBtn.textContent = 'Recarregando...';
+          loadCatalogJson();
+          return;
+        }
         const subBtn = e.target.closest('[data-saved-sub]');
         if (subBtn) {
           state.savedSubtab = subBtn.dataset.savedSub;
@@ -4905,10 +4922,6 @@
       }
 
       function getOfficialCollision(poemId) {
-        const matchBuiltin = typeof BUILTIN_POEMS !== 'undefined' && Array.isArray(BUILTIN_POEMS)
-          ? BUILTIN_POEMS.some((p) => getPoemIdFromRaw(p) === poemId)
-          : false;
-        if (matchBuiltin) return 'embutido';
         if (Array.isArray(state.catalogData) && state.catalogData.some((p) =>
           p && p.autor && p.titulo && (getPoemIdFromRaw(p) === poemId || (Array.isArray(p.aliases) && p.aliases.includes(poemId)))
         )) {
@@ -6076,8 +6089,7 @@
             if (assoc.isFav) badges.push('favorito');
             if (assoc.hlCount > 0) badges.push(`${assoc.hlCount} grifo(s)`);
             if (assoc.hasNote) badges.push('anotação');
-            if (collision === 'embutido') badges.push('colide com poema embutido');
-            else if (collision === 'catalogo') badges.push('colide com poema do catálogo');
+            if (collision === 'catalogo') badges.push('colide com poema oficial');
             return `
               <div class="personal-poem-item" data-personal-poem-id="${escapeHtml(id)}">
                 <div>
@@ -6521,7 +6533,7 @@
           ? `Registros associados: ${parts.join(', ')}. Se a opção abaixo ficar desmarcada, eles serão preservados como órfãos.`
           : 'Nenhum favorito, grifo ou anotação associado.';
         if (collision) {
-          assocText = `Este ID colide com um poema oficial (${collision === 'embutido' ? 'embutido' : 'do catálogo'}). Por segurança, favoritos, grifos e anotações associados NÃO serão removidos.`;
+          assocText = 'Este ID colide com um poema oficial do catálogo. Por segurança, favoritos, grifos e anotações associados NÃO serão removidos.';
         }
         els.removeConfirmText.innerHTML = `<strong>Remover "${escapeHtml(poem.titulo)}"</strong> (${escapeHtml(poem.autor)})?<div style="margin-top:4px;">${escapeHtml(assocText)}</div>`;
         els.removeAlsoAssociated.checked = false;
@@ -6711,18 +6723,30 @@
       async function loadCatalogJson() {
         try {
           const resp = await fetch('./poemas.json');
-          if (!resp.ok) return;
+          if (!resp.ok) {
+            state.catalogStatus = 'error';
+            state.catalogLoadError = `HTTP ${resp.status}`;
+            renderList();
+            renderReader();
+            updateStorageAlert();
+            return;
+          }
           const data = await resp.json();
           const valid = Array.isArray(data) &&
             data.length > 0 &&
             Boolean(data[0]) &&
+            typeof data[0].id === 'string' &&
             typeof data[0].autor === 'string' &&
             typeof data[0].titulo === 'string' &&
             typeof data[0].texto === 'string';
           if (!valid) {
             state.catalogIncompatible = true;
+            state.catalogStatus = 'incompatible';
+            state.catalogLoadError = 'esquema inválido';
+            renderList();
+            renderReader();
             updateStorageAlert();
-            showToast('Catálogo incompatível com esta versão do aplicativo. Mantendo dados carregados.', 'error');
+            showToast('Catálogo incompatível com esta versão do aplicativo. Dados pessoais preservados.', 'error');
             return;
           }
           state.catalogIncompatible = false;
@@ -6730,12 +6754,21 @@
           state.catalogLoadError = null;
           state.catalogData = data;
           rebuildPoems();
+          if (!state.userSelectedPoem && state.poems.length > 0) {
+            state.selectedPoemId = state.poems[0].id;
+          }
           migrateLegacyPersonalData();
           reconcileAllHighlights(true);
           renderList();
           renderReader();
           updateStorageAlert();
-        } catch (err) {}
+        } catch (err) {
+          state.catalogStatus = 'error';
+          state.catalogLoadError = err && err.message ? err.message : 'erro de rede';
+          renderList();
+          renderReader();
+          updateStorageAlert();
+        }
       }
       const updateBanner = document.getElementById('update-banner');
       const updateBannerText = document.getElementById('update-banner-text');
@@ -7020,9 +7053,6 @@
       recoverInterruptedRestore();
       loadPersistedState();
       rebuildPoems();
-      if (state.poems.length > 0) {
-        migrateLegacyPersonalData();
-      }
       applyTheme();
       applyFontSize();
       applyLineHeight();

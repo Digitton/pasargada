@@ -26,7 +26,7 @@ test.describe('01 — Inicialização e Poema do Dia', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('@achado-N01 Poema do Dia gera sequência adjacente por autor em dias consecutivos e muda após carga do catálogo', async ({ browser, request }) => {
+  test('@achado-N01 Poema do Dia gera sequência adjacente por autor em dias consecutivos sem oscilação de catálogo embutido', async ({ browser, request }) => {
     const pickedByDay = [];
     for (const dateStr of ['2026-12-10T12:00:00', '2026-12-11T12:00:00', '2026-12-12T12:00:00']) {
       await resetServer(request);
@@ -48,7 +48,7 @@ test.describe('01 — Inicialização e Poema do Dia', () => {
     expect(pickedByDay.every((d) => d.poemId.startsWith('cruz-e-sousa-'))).toBe(true);
     expect(new Set(pickedByDay.map((d) => d.poemId)).size).toBe(3);
 
-    // Verificar instabilidade entre render inicial (13 embutidos) e após carga de poemas.json (330)
+    // Verificar ausência de oscilação entre 13 embutidos e 330 (fonte única poemas.json)
     await resetServer(request);
     const context = await browser.newContext({ locale: 'pt-BR' });
     const page = await context.newPage();
@@ -62,14 +62,13 @@ test.describe('01 — Inicialização e Poema do Dia', () => {
     });
 
     await page.goto('./');
-    await expect(page.locator('#count-poemas')).toHaveText('13');
-    const initialPotdId = await page.locator('.potd-card').getAttribute('data-poem-id');
+    await expect(page.locator('#count-poemas')).toHaveText('0');
+    await expect(page.locator('.potd-card')).toHaveCount(0);
 
     releaseCatalog();
     await waitForCatalog(page, '330');
     const finalPotdId = await page.locator('.potd-card').getAttribute('data-poem-id');
-
-    expect(initialPotdId).not.toBe(finalPotdId);
+    expect(finalPotdId).toBe(pickedByDay[0].poemId);
     await context.close();
   });
 });

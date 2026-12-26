@@ -73,7 +73,7 @@ test.describe('19 — Subcampanha 1C: Fontes Locais, Cartões Offline, Manifest 
     await context.close();
   });
 
-  test('@aceite-N08 valida manifest.json, ícones any/maskable com área segura, versão 0.4.1 e orientação horizontal', async ({ page }) => {
+  test('@aceite-N08 valida manifest.json, ícones any/maskable com área segura, versão 0.5.0 e orientação horizontal', async ({ page }) => {
     const manifestRaw = fs.readFileSync(path.join(REPO_ROOT, 'manifest.json'), 'utf8');
     const manifest = JSON.parse(manifestRaw);
 
@@ -136,16 +136,16 @@ test.describe('19 — Subcampanha 1C: Fontes Locais, Cartões Offline, Manifest 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(overflow).toBe(false);
 
-    // Consistência de versão 0.4.1 (meta, rodapé, backup exportado e SW)
+    // Consistência de versão 0.5.0 (meta, rodapé, backup exportado e SW)
     const metaVersion = await page.locator('meta[name="pasargada-app-version"]').getAttribute('content');
-    expect(metaVersion).toBe('0.4.1');
+    expect(metaVersion).toBe('0.5.0');
     await page.locator('#btn-data-modal').click();
-    await expect(page.locator('#app-version-footer')).toContainText('v0.4.1');
+    await expect(page.locator('#app-version-footer')).toContainText('v0.5.0');
     const [dl] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('#btn-export-backup').click()
     ]);
     const backup = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-    expect(backup.app_versao).toBe('0.4.1');
+    expect(backup.app_versao).toBe('0.5.0');
   });
 });

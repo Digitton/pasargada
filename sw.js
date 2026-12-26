@@ -1,7 +1,7 @@
-const APP_VERSION = '0.4.1';
-const CATALOG_SCHEMA_VERSION = 1;
+const APP_VERSION = '0.5.0';
+const CATALOG_SCHEMA_VERSION = 2;
 const CACHE_NAMESPACE = 'pasargada-app-';
-const CACHE_VERSION = '0.4.1-1';
+const CACHE_VERSION = '0.5.0-1';
 const CACHE_NAME = `${CACHE_NAMESPACE}${CACHE_VERSION}`;
 const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4'];
 const CORE_ASSETS = [
@@ -27,9 +27,9 @@ const CORE_ASSETS = [
 
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
 const CORE_ASSET_HASHES = {
-  './': '95d494b31f0025818722b9793f444067d3532bf21bff9fa892726b72cadc031c',
-  './index.html': '95d494b31f0025818722b9793f444067d3532bf21bff9fa892726b72cadc031c',
-  './poemas.json': 'b47a656d17c92d63a5c8fd586ea2d95d87615e4aeb418ab5c82de7b49c200107',
+  './': 'c20f75065c958c34625234dc40cb956b88347808d86817710d6678b80c3d8c3d',
+  './index.html': 'c20f75065c958c34625234dc40cb956b88347808d86817710d6678b80c3d8c3d',
+  './poemas.json': 'bb237123f88a3dbe1ddc3bb136f453200942df1395f0bf6c0870d3e106652f9e',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',
   './icons/icon-512.png': '9bd43d8ea1207c2b33264bbde8deaed58d84b6b468ee6a771076a69c075b2cf6',
@@ -59,6 +59,7 @@ function isValidCatalogData(data) {
   return Array.isArray(data) &&
     data.length > 0 &&
     Boolean(data[0]) &&
+    typeof data[0].id === 'string' &&
     typeof data[0].autor === 'string' &&
     typeof data[0].titulo === 'string' &&
     typeof data[0].texto === 'string';

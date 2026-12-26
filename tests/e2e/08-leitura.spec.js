@@ -103,7 +103,7 @@ test.describe('08 — Leitura, Preferências, Busca e Navegação', () => {
     await importFixtureFile(page, FIXTURE_RECUADO);
     await waitForCatalog(page, '331');
 
-    await page.locator('.poem-item[data-poem-id="autor-ficticio-de-teste-poema-ficticio-com-recuo"]').click();
+    await page.locator('.poem-item[data-poem-id="pessoal-autor-ficticio-de-teste-poema-ficticio-com-recuo"]').click();
     const verses = await page.locator('.poem-body .verse-line').allTextContents();
     expect(verses).toHaveLength(3);
     for (const v of verses) {

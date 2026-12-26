@@ -55,7 +55,7 @@ test.describe('11 — Exportação de Backup v2 e Contexto de Migração', () =>
     expect(payload.formato).toBe('pasargada-backup');
     expect(payload.versao_esquema).toBe(2);
     expect(payload.app).toBe('Pasárgada');
-    expect(payload.app_versao).toBe('0.4.1');
+    expect(payload.app_versao).toBe('0.5.0');
     expect(payload.exportado_em).toBeTruthy();
 
     expect(payload.dados.preferencias).toEqual({

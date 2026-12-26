@@ -7,8 +7,8 @@ import { resetServer, setServerState, waitForCatalog, ensureControlledSW } from 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
-const ACTIVE_CACHE = 'pasargada-app-0.4.1-1';
-const NEXT_CACHE = 'pasargada-app-0.4.1-2';
+const ACTIVE_CACHE = 'pasargada-app-0.5.0-1';
+const NEXT_CACHE = 'pasargada-app-0.5.0-2';
 
 async function captureCacheSnapshot(page, cacheName) {
   return page.evaluate(async (name) => {
@@ -178,7 +178,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
 
       // 3. Baseline anterior (CACHE_VERSION = '0.4.0-1') com hash diferente -> DEVE PERMITIR
       const olderVersionDiffHashSw = originalSw
-        .replace(/const\s+CACHE_VERSION\s*=\s*'0\.4\.1-1';/, "const CACHE_VERSION = '0.4.0-1';")
+        .replace(/const\s+CACHE_VERSION\s*=\s*'0\.5\.0-1';/, "const CACHE_VERSION = '0.4.0-1';")
         .replace(
           /'\.\/index\.html':\s*'[0-9a-f]{64}'/i,
           "'./index.html': '1111111111111111111111111111111111111111111111111111111111111111'"
@@ -192,7 +192,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
         { cwd: REPO_ROOT, encoding: 'utf8' }
       );
       expect(resAllowed.status).toBe(0);
-      expect(resAllowed.stdout).toContain('0.4.0-1 -> 0.4.1-1');
+      expect(resAllowed.stdout).toContain('0.4.0-1 -> 0.5.0-1');
       expect(fs.readFileSync(swPath, 'utf8')).toBe(originalSw);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -226,7 +226,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
       await new Promise((r) => setTimeout(r, 900));
       const foreign = await caches.open('outro-app-fase2');
       const foreignHit = await foreign.match('/outro-app/fase2.json');
-      const active = await caches.open('pasargada-app-0.4.1-1');
+      const active = await caches.open('pasargada-app-0.5.0-1');
       const idxResp = await active.match('./index.html', { ignoreSearch: true });
       const html = idxResp ? await idxResp.text() : '';
       return {

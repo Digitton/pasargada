@@ -222,10 +222,10 @@ test.describe('18 — Revisão 1A-R: Integridade, Lixeira, Metadados, Colisões 
       pasargada_favorites_v1: [camoesId],
       pasargada_highlights_v2: { [camoesId]: [0] },
       pasargada_notes_v1: { [camoesId]: 'Nota do poema oficial' }
-    }, '330');
+    }, '331');
 
     await page.locator('#btn-data-modal').click();
-    await expect(page.locator(`[data-personal-poem-id="${camoesId}"]`)).toContainText('colide com poema embutido');
+    await expect(page.locator(`[data-personal-poem-id="${camoesId}"]`)).toContainText('colide com poema oficial');
     await page.locator(`[data-remove-personal="${camoesId}"]`).click();
     await expect(page.locator('#remove-also-associated')).toBeDisabled();
     await expect(page.locator('#remove-also-associated')).not.toBeChecked();
