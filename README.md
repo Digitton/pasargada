@@ -2,14 +2,14 @@
 
 Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), publicada via **GitHub Pages** em `/pasargada/` e instalável como PWA 100% offline.
 
-- **Versão do aplicativo:** `0.5.0` *(candidata local da Subcampanha 1B em revisão; última publicada: `0.4.1`)*
+- **Versão do aplicativo:** `0.5.0`
 - **Esquema do catálogo:** `v2` (identidade explícita de obra e suporte a múltiplas edições)
 - **Esquema de backup:** `v3` (compatível na restauração com `v1`, `v2` e `v3`)
 - **Namespace / versão de cache do Service Worker:** `pasargada-app-0.5.0-1`
 - **Acervo atual:** `330` obras (`18` autores) em fonte única oficial `poemas.json` (sem `BUILTIN_POEMS` embutido)
 
 ## Conteúdo principal
-- `index.html` — Interface editorial (temas Sépia/Claro/Escuro, busca instantânea, favoritos, grifos, anotações, backup/restauração v2, gestão de poemas pessoais e cartões de versos PNG).
+- `index.html` — Interface editorial (temas Sépia/Claro/Escuro, busca instantânea, favoritos, grifos, anotações, backup/restauração v3 (compatível com v1 e v2), gestão de poemas pessoais e cartões de versos PNG).
 - `poemas.json` — Catálogo oficial único com `330` obras em domínio público (`18` autores, IDs permanentes explícitos e múltiplas edições nas `3` obras sobrepostas).
 - `assets/fonts/` — Fontes tipográficas locais WOFF2 (`EB Garamond`, `Inter` e `Lora`, subsets `latin` e `latin-ext`) e respectivas licenças SIL OFL 1.1 em `assets/fonts/licenses/`.
 - `manifest.json` — Metadados de instalação do PWA (orientação livre, escopo `./`, ícones `any` e `maskable` separados).

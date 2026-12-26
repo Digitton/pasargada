@@ -1683,7 +1683,7 @@
       <!-- 2. Exportar backup -->
       <div class="modal-section" id="section-export-backup">
         <h3>Exportar backup</h3>
-        <p>Gera um arquivo JSON versionado (v2) com favoritos, versos grifados, anotações, poemas pessoais importados, preferências, conflitos e dados ilegíveis preservados, além de contexto auxiliar para futuras migrações.</p>
+        <p>Gera um arquivo JSON versionado (v3) com favoritos, versos grifados (com metadados de edição), anotações, anotações por edição, poemas pessoais importados, preferências, conflitos e dados ilegíveis preservados, além de contexto auxiliar para futuras migrações.</p>
         <div class="modal-row">
           <button type="button" id="btn-export-backup" class="icon-btn primary-action">Exportar backup (.json)</button>
           <button type="button" id="btn-export-backup-lite" class="icon-btn is-hidden">Exportar versão reduzida</button>
@@ -1694,7 +1694,7 @@
       <!-- 3. Restaurar backup -->
       <div class="modal-section" id="section-restore-backup">
         <h3>Restaurar backup</h3>
-        <p>Aceita backups completos (v2) e legados (v1). Nada é alterado antes da validação integral e da confirmação na prévia.</p>
+        <p>Aceita backups completos (v3 e v2) e legados (v1). Nada é alterado antes da validação integral e da confirmação na prévia.</p>
         <div class="modal-row" style="margin-bottom:8px;">
           <input type="file" id="restore-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
           <button type="button" id="btn-restore-file" class="icon-btn">Escolher arquivo de backup</button>
@@ -1745,7 +1745,7 @@
       <!-- 5. Poemas pessoais -->
       <div class="modal-section" id="section-personal-poems">
         <h3>Poemas pessoais</h3>
-        <p>Gerencie os poemas importados manualmente. Removidos ficam disponíveis na recuperação local recente (até 20 itens; incluída no backup v2).</p>
+        <p>Gerencie os poemas importados manualmente. Removidos ficam disponíveis na recuperação local recente (até 20 itens; incluída no backup v3).</p>
         <div id="personal-poems-list"></div>
         <div id="remove-confirm" class="restore-preview is-hidden">
           <div id="remove-confirm-text"></div>
@@ -4773,7 +4773,7 @@
         }
       });
 
-      // Helpers for Backup v2, Validation, Restore Journal & Data Modal
+      // Helpers for Backup v3 (reads v1/v2/v3), Validation, Restore Journal & Data Modal
       let activeRestoreParsed = null;
       let activeRestorePreviewFingerprint = null;
       let pendingRemovePoemId = null;
@@ -6286,7 +6286,7 @@
         renderDataModal();
       });
 
-      // Export Backup v2
+      // Export Backup v3
       els.btnExportBackup.addEventListener('click', () => {
         const payload = buildBackupPayload();
         const filename = `pasargada-backup-${new Date().toISOString().slice(0, 10)}.json`;

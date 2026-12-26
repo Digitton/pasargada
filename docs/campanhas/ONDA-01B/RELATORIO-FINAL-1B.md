@@ -144,4 +144,4 @@ Resultado de `npm run audit` sobre `poemas.json` vs. `docs/campanhas/ONDA-01B/re
 3. `07a8aac` — `feat(1b.4): preservar grifos por edicao/verso, corrigir buildBackupPayload e implementar reconciliacao`
 4. `659d342` — `docs(1b.2): documentar curadoria das 3 obras sobrepostas, 10 embutidas e 11 biografias`
 5. `49b17a8` — `feat(1b.3): consolidar fonte unica em poemas.json, remover BUILTIN_POEMS e preparar candidata v0.5.0`
-6. *(Commit 6, criado no fechamento desta revisão)* — `fix(1b-r): elevar backup para v3, validar catalogo em runtime, corrigir Acrobata da Dor e testar reversao 0.4.1`
+6. `84a252b` — `fix(1b-r): elevar backup para v3, validar catalogo em runtime, corrigir Acrobata da Dor e testar reversao 0.4.1`
