@@ -1,7 +1,7 @@
 # Pasárgada — Guia de Publicação, Operação e Reversão
 
 > Este documento define o procedimento oficial de publicação, verificação de integridade e reversão do Pasárgada no GitHub Pages.
-> **Situação atual:** última versão publicada em produção é **`v0.4.0`** (merge `7b403a0`, workflow `51812871013`). A candidata **`v0.4.1`** (`1C-M` + `1C-R`) encontra-se **apenas em branch local**, aguardando revisão e autorização antes de qualquer merge ou publicação.
+> **Situação atual:** versão publicada em produção é **`v0.4.1`** (merge `5e1f798`, workflow `51871976477`), integrando as subcampanhas **`1C-M`** (responsividade do catálogo móvel, parte de `B045`) e **`1C-R`** (proteção do cache ativo e comparação obrigatória contra a última publicação, `B015`). A validação manual em Android físico segue pendente para Luis.
 
 ## 1. Estratégia de Publicação no GitHub Pages
 

@@ -139,3 +139,12 @@
   3. Tornar obrigatória em `release-integrity.mjs` e no workflow `deploy-pages.yml` a comparação somente leitura contra o `sw.js` da última publicação com sucesso (via API `github-pages` deployments com fallback para a URL oficial, nunca presumindo `HEAD~1`), bloqueando reutilização de `CACHE_VERSION` quando houver mudanças em `CORE_ASSETS` e mantendo permitidas alterações apenas de documentação ou republicações idênticas.
   4. Preparar localmente a candidata `v0.4.1` (`CACHE_VERSION = '0.4.1-1'`) para revisão antes de qualquer publicação.
 - **Consequências:** Protege o cache ativo contra falhas em instalações futuras, reforça a disciplina de versionamento no CI e prepara a correção móvel sem misturar escopo com a `1B`. `B012`/`B013` permanecem em especificação até decisão editorial do responsável.
+
+## D022 — Publicação da `v0.4.1` (`1C-M` + `1C-R`) e requisitos adicionais do planejamento `1B`
+- **Data:** 2026-12-25
+- **Contexto:** Após aprovação documental da candidata `v0.4.1` (incluindo a guarda pré-escrita na Fase 2 de `precacheVersionAtomically()` contra sobrescrita parcial em falhas de `cache.put()`), a branch foi integrada em `main` via `--no-ff` e publicada sem `--force` pela conta `Digitton`.
+- **Decisão:**
+  1. Registrar como publicada em produção a versão **`v0.4.1`** (merge `5e1f798b2a96de404a4ec6736dc6b37b3d3ea283`, workflow [`51871976477`](https://github.com/Digitton/pasargada/actions/runs/51871976477)) em `https://digitton.github.io/pasargada/`, mantendo validação manual pendente em Android físico.
+  2. Manter a Subcampanha `1B` exclusivamente em especificação, incorporando ao [PLANO-1B.md](campanhas/ONDA-01B/PLANO-1B.md) os requisitos de: preservação do texto original na criação do grifo; correção futura da precedência em `buildBackupPayload`; migração de grifos legados sem metadados usando referência verificável; testes de salto de versões intermediárias; diferenciação entre alteração exclusivamente estrófica e alteração de versos; e compatibilidade futura entre identidade da obra e identidade da edição.
+  3. Registrar como proposta futura da **Onda 03** (`B031`/`B032`) — fora do escopo da `1B` — a alternância entre edição histórica e edição atualizada mantendo vínculos pessoais na mesma obra.
+- **Consequências:** Preserva `poemas.json`, IDs e `localStorage` intactos até decisão editorial (`E-01` a `E-07`) e autorização específica para implementação da `1B`.

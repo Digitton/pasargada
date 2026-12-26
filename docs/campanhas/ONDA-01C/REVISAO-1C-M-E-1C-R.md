@@ -1,7 +1,7 @@
 # Pasárgada — Revisão `1C-M`, Proteção `1C-R` e Candidata `v0.4.1`
 
-> **Base:** `main` em `4514ed0` (versão publicada `v0.4.0`, merge `7b403a0`).
-> **Branch de trabalho (local):** `onda-01c/v0.4.1-mobile-protecao-plano-1b` — **sem merge, sem push e sem publicação.**
+> **Base:** `main` em `4514ed0` (versão anterior `v0.4.0`, merge `7b403a0`).
+> **Publicação efetuada:** integrada em `main` via `--no-ff` (**`5e1f798b2a96de404a4ec6736dc6b37b3d3ea283`**) e publicada no GitHub Pages (workflow [`51871976477`](https://github.com/Digitton/pasargada/actions/runs/51871976477)) em `https://digitton.github.io/pasargada/`.
 > **Escopo respeitado:** nenhuma alteração em `poemas.json`, `BUILTIN_POEMS`, IDs, `localStorage`, fontes, cores, `<meta name="viewport">` ou layout visual do leitor e do desktop `1280 px`.
 
 ---
@@ -117,4 +117,4 @@ Na revisão de encerramento da candidata `v0.4.1`, um novo teste de regressão c
 
 - Em memória na Fase 1 do `sw.js`, os 18 recursos somam `~1,3 MiB` — valor pequeno para o acervo atual, mas que deverá ser reavaliado caso o catálogo ou os ativos cresçam significativamente (Onda 07 / `B070`).
 - Em ambiente local sem internet, `npm run check-release` emite `[AVISO]` e executa apenas a validação interna; para bloqueio estrito offline, informar `--baseline-sw <arquivo>` ou `--baseline-git-ref <sha>`.
-- A candidata **`v0.4.1`** ainda **não** foi publicada nem validada em dispositivo Android físico.
+- A versão **`v0.4.1`** está publicada em `https://digitton.github.io/pasargada/`, restando a validação manual em dispositivo Android físico por Luis.
