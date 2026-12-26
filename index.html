@@ -1821,7 +1821,7 @@
       const TAB_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
       const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-      const POEM_WHITELIST_KEYS = ['autor', 'titulo', 'texto', 'datas', 'pais', 'movimento_literario', 'biografia', 'livro', 'ano', 'fonte_url'];
+      const POEM_WHITELIST_KEYS = ['id', 'autor', 'titulo', 'texto', 'datas', 'pais', 'movimento_literario', 'biografia', 'livro', 'ano', 'fonte_url'];
       const MAX_LIST_LEN = 10000;
       const MAX_POEMS_LIST = 2000;
       const MAX_NOTE_LEN = 100000;
@@ -1991,6 +1991,10 @@
           texto: raw.texto
         };
         const strFields = ['datas', 'pais', 'movimento_literario', 'biografia', 'livro', 'fonte_url'];
+        if (raw.id !== undefined && raw.id !== null) {
+          if (!isValidId(raw.id)) return { ok: false, error: `${pathPrefix}.id: ID inválido` };
+          out.id = raw.id;
+        }
         for (let i = 0; i < strFields.length; i++) {
           const f = strFields[i];
           if (raw[f] !== undefined && raw[f] !== null) {
@@ -2494,6 +2498,8 @@
         authors: [],
         poems: [],
         poemOrigins: createNullMap(),
+        workAliases: createNullMap(),
+        legacyCollisions: createNullMap(),
         catalogData: null,
         customPoems: [],
         conflicts: { anotacoes: createNullMap(), poemas_pessoais: createNullMap() },
@@ -2597,6 +2603,95 @@
         loadSingleKeyIntoState(AUX_KEYS.migrationMeta);
       }
 
+      function resolveWorkId(id) {
+        if (!id || typeof id !== 'string') return id;
+        return Object.prototype.hasOwnProperty.call(state.workAliases, id) ? state.workAliases[id] : id;
+      }
+
+      function normalizeEditionsForRecord(raw, cleanLivro, cleanTexto) {
+        const defaultEdId = (typeof raw.edicao_padrao === 'string' && raw.edicao_padrao.trim())
+          ? raw.edicao_padrao.trim()
+          : ((typeof raw.edicao_id === 'string' && raw.edicao_id.trim())
+            ? raw.edicao_id.trim()
+            : `${slugify(cleanLivro || 'padrao')}-${slugify(String(raw.ano || 'sd'))}-padrao`);
+        const rawEditions = Array.isArray(raw.edicoes) ? raw.edicoes : [];
+        const normalized = [];
+        const seenEd = new Set();
+        rawEditions.forEach((ed) => {
+          if (!isPlainObject(ed) || typeof ed.texto !== 'string' || !ed.texto.trim()) return;
+          const edId = (typeof ed.edicao_id === 'string' && ed.edicao_id.trim())
+            ? ed.edicao_id.trim()
+            : defaultEdId;
+          if (seenEd.has(edId)) return;
+          seenEd.add(edId);
+          const edTxt = String(ed.texto).replace(/\r\n/g, '\n').trim();
+          normalized.push({
+            edicao_id: edId,
+            tipo_edicao: typeof ed.tipo_edicao === 'string' && ed.tipo_edicao.trim() ? ed.tipo_edicao.trim() : 'unica',
+            livro: typeof ed.livro === 'string' && ed.livro.trim() ? ed.livro.trim() : cleanLivro,
+            ano: ed.ano !== undefined && ed.ano !== null ? ed.ano : (raw.ano || ''),
+            fonte_url: typeof ed.fonte_url === 'string' && ed.fonte_url.trim() ? ed.fonte_url.trim() : (raw.fonte_url || null),
+            criterio_editorial: typeof ed.criterio_editorial === 'string' ? ed.criterio_editorial.trim() : '',
+            versao_texto: (typeof ed.versao_texto === 'string' && ed.versao_texto.trim()) ? ed.versao_texto.trim() : fnv1a32(edTxt),
+            texto: edTxt
+          });
+        });
+        if (normalized.length === 0) {
+          normalized.push({
+            edicao_id: defaultEdId,
+            tipo_edicao: typeof raw.tipo_edicao === 'string' && raw.tipo_edicao.trim() ? raw.tipo_edicao.trim() : 'unica',
+            livro: cleanLivro,
+            ano: raw.ano || '',
+            fonte_url: typeof raw.fonte_url === 'string' && raw.fonte_url.trim() ? raw.fonte_url.trim() : null,
+            criterio_editorial: typeof raw.criterio_editorial === 'string' ? raw.criterio_editorial.trim() : '',
+            versao_texto: (typeof raw.versao_texto === 'string' && raw.versao_texto.trim()) ? raw.versao_texto.trim() : fnv1a32(cleanTexto),
+            texto: cleanTexto
+          });
+        }
+        const effectiveDefaultId = normalized.some((e) => e.edicao_id === defaultEdId)
+          ? defaultEdId
+          : normalized[0].edicao_id;
+        return { edicao_padrao: effectiveDefaultId, edicoes: normalized };
+      }
+
+      function getDefaultEdition(poem) {
+        if (!poem) return null;
+        if (Array.isArray(poem.edicoes) && poem.edicoes.length > 0) {
+          return poem.edicoes.find((e) => e.edicao_id === poem.edicao_padrao) || poem.edicoes[0];
+        }
+        const cleanTxt = String(poem.texto || '').replace(/\r\n/g, '\n').trim();
+        return {
+          edicao_id: poem.edicao_padrao || 'padrao',
+          tipo_edicao: 'unica',
+          livro: poem.livro || '',
+          ano: poem.ano || '',
+          fonte_url: poem.fonte_url || null,
+          criterio_editorial: '',
+          versao_texto: poem.versao_texto || fnv1a32(cleanTxt),
+          texto: cleanTxt
+        };
+      }
+
+      function getPoemEdition(poem, edicaoId) {
+        if (!poem) return null;
+        if (edicaoId && Array.isArray(poem.edicoes)) {
+          const hit = poem.edicoes.find((e) => e.edicao_id === edicaoId);
+          if (hit) return hit;
+        }
+        return getDefaultEdition(poem);
+      }
+
+      function makePersonalPoemId(raw, existingIds) {
+        if (raw && isValidId(raw.id) && raw.id.startsWith('pessoal-')) {
+          return raw.id;
+        }
+        const base = `pessoal-${slugify(raw.autor)}-${slugify(raw.titulo)}`.slice(0, 380);
+        if (!existingIds.has(base)) return base;
+        let n = 2;
+        while (existingIds.has(`${base}-${n}`)) n += 1;
+        return `${base}-${n}`;
+      }
+
       function mergeExternalPoems(items, sourceTag) {
         let added = 0;
         if (!Array.isArray(items)) return 0;
@@ -2614,21 +2709,68 @@
               biografia: String(raw.biografia || 'Poeta clássico de língua portuguesa.').trim()
             });
           }
-          const poemId = `${authorId}-${slugify(raw.titulo)}`;
+          const derivedId = getPoemIdFromRaw(raw);
+          let poemId = derivedId;
+          let collidesWithOfficialId = null;
+
+          if (sourceTag === 'pessoal') {
+            const officialMatch = state.poems.find((p) =>
+              state.poemOrigins[p.id] !== 'pessoal' &&
+              state.poemOrigins[p.id] !== 'pessoal-colisao' &&
+              (p.id === derivedId || (Array.isArray(p.aliases) && p.aliases.includes(derivedId)))
+            );
+            if (officialMatch) {
+              // Colisão legada: mantém ambos os textos acessíveis e sinaliza vínculos ambíguos
+              collidesWithOfficialId = officialMatch.id;
+              poemId = `pessoal-colisao-${officialMatch.id}`.slice(0, 400);
+              let suffix = 2;
+              while (state.poems.some((p) => p.id === poemId)) {
+                poemId = `pessoal-colisao-${officialMatch.id}-${suffix}`.slice(0, 400);
+                suffix += 1;
+              }
+              state.legacyCollisions[officialMatch.id] = {
+                officialId: officialMatch.id,
+                personalId: poemId,
+                tituloPessoal: String(raw.titulo).trim(),
+                autorPessoal: String(raw.autor).trim(),
+                hasFav: state.favorites.has(officialMatch.id),
+                hasNote: Boolean((state.notes[officialMatch.id] || '').trim()),
+                hlCount: Array.isArray(state.highlights[officialMatch.id]) ? state.highlights[officialMatch.id].length : 0
+              };
+            }
+          }
+
           if (!state.poems.some((p) => p.id === poemId)) {
             const rawLivro = String(raw.livro || '').trim();
             const cleanLivro = (!rawLivro || rawLivro.toLowerCase().startsWith('por '))
               ? 'Obra em domínio público'
               : rawLivro;
+            const cleanTexto = String(raw.texto).replace(/\r\n/g, '\n').trim();
+            const edInfo = normalizeEditionsForRecord(raw, cleanLivro, cleanTexto);
+            const activeEd = edInfo.edicoes.find((e) => e.edicao_id === edInfo.edicao_padrao) || edInfo.edicoes[0];
+            const aliases = Array.isArray(raw.aliases)
+              ? raw.aliases.filter((a) => isValidId(a) && a !== poemId)
+              : [];
+            if (sourceTag !== 'pessoal') {
+              aliases.forEach((a) => { state.workAliases[a] = poemId; });
+            }
             state.poems.push({
               id: poemId,
+              aliases,
               autorId: authorId,
               titulo: String(raw.titulo).trim(),
-              livro: cleanLivro,
-              ano: raw.ano || '',
-              texto: String(raw.texto).trim()
+              livro: activeEd.livro || cleanLivro,
+              ano: activeEd.ano !== undefined ? activeEd.ano : (raw.ano || ''),
+              fonte_url: activeEd.fonte_url || raw.fonte_url || null,
+              edicao_padrao: edInfo.edicao_padrao,
+              versao_texto: activeEd.versao_texto,
+              tipo_edicao: activeEd.tipo_edicao,
+              criterio_editorial: activeEd.criterio_editorial,
+              edicoes: edInfo.edicoes,
+              collidesWithOfficialId,
+              texto: activeEd.texto
             });
-            state.poemOrigins[poemId] = sourceTag || 'desconhecida';
+            state.poemOrigins[poemId] = collidesWithOfficialId ? 'pessoal-colisao' : (sourceTag || 'desconhecida');
             added += 1;
           }
         });
@@ -2639,12 +2781,15 @@
         state.authors = [];
         state.poems = [];
         state.poemOrigins = createNullMap();
+        state.workAliases = createNullMap();
+        state.legacyCollisions = createNullMap();
+        // Oficiais primeiro para impedir que poemas pessoais sombreiem o catálogo oficial (N03)
         mergeExternalPoems(BUILTIN_POEMS, 'embutido');
-        if (Array.isArray(state.customPoems) && state.customPoems.length > 0) {
-          mergeExternalPoems(state.customPoems, 'pessoal');
-        }
         if (Array.isArray(state.catalogData) && state.catalogData.length > 0) {
           mergeExternalPoems(state.catalogData, 'catalogo');
+        }
+        if (Array.isArray(state.customPoems) && state.customPoems.length > 0) {
+          mergeExternalPoems(state.customPoems, 'pessoal');
         }
         if (state.poems.length > 0 && !state.poems.some((p) => p.id === state.selectedPoemId)) {
           state.selectedPoemId = state.poems[0].id;
@@ -3217,6 +3362,7 @@
           const hasHL = Array.isArray(state.highlights[poem.id]) && state.highlights[poem.id].length > 0;
           const snippet = normQuery ? findMatchingVerse(poem.texto, state.searchQuery) : null;
 
+          const collisionNote = poem.collidesWithOfficialId ? ' • Pessoal (colisão de ID)' : '';
           return `
             <button type="button" class="poem-item ${isActive ? 'active' : ''}" data-poem-id="${escapeHtml(poem.id)}">
               <div class="poem-item-top">
@@ -3227,7 +3373,7 @@
                   ${hasNote ? '<span class="indicator-dot" title="Com anotação">¶</span>' : ''}
                 </div>
               </div>
-              <div class="poem-item-author">${escapeHtml(author.nome)}</div>
+              <div class="poem-item-author">${escapeHtml(author.nome)}${escapeHtml(collisionNote)}</div>
               <div class="poem-item-sub">${escapeHtml(poem.livro)}${poem.ano ? ` (${escapeHtml(poem.ano)})` : ''} • ${escapeHtml(author.pais)}</div>
               ${snippet ? `<div class="poem-match-snippet">“${snippet}”</div>` : ''}
             </button>
@@ -4050,6 +4196,7 @@
       }
 
       function getPoemIdFromRaw(raw) {
+        if (raw && isValidId(raw.id)) return raw.id;
         return `${slugify(raw.autor)}-${slugify(raw.titulo)}`;
       }
 
@@ -4142,8 +4289,13 @@
       }
 
       function getOfficialCollision(poemId) {
-        if (BUILTIN_POEMS.some((p) => getPoemIdFromRaw(p) === poemId)) return 'embutido';
-        if (Array.isArray(state.catalogData) && state.catalogData.some((p) => p && p.autor && p.titulo && getPoemIdFromRaw(p) === poemId)) {
+        const matchBuiltin = typeof BUILTIN_POEMS !== 'undefined' && Array.isArray(BUILTIN_POEMS)
+          ? BUILTIN_POEMS.some((p) => getPoemIdFromRaw(p) === poemId)
+          : false;
+        if (matchBuiltin) return 'embutido';
+        if (Array.isArray(state.catalogData) && state.catalogData.some((p) =>
+          p && p.autor && p.titulo && (getPoemIdFromRaw(p) === poemId || (Array.isArray(p.aliases) && p.aliases.includes(poemId)))
+        )) {
           return 'catalogo';
         }
         return null;
@@ -5512,12 +5664,19 @@
           valid.push(check.value);
         }
         const nextCustom = state.customPoems.slice();
+        const existingIds = new Set([
+          ...state.poems.map((p) => p.id),
+          ...nextCustom.map((x) => getPoemIdFromRaw(x))
+        ]);
         let added = 0;
         let existing = 0;
         valid.forEach((p) => {
-          const id = getPoemIdFromRaw(p);
-          if (!state.poems.some((x) => x.id === id) && !nextCustom.some((x) => getPoemIdFromRaw(x) === id)) {
-            nextCustom.push(p);
+          const personalId = makePersonalPoemId(p, existingIds);
+          const alreadyPersonal = nextCustom.some((x) => getPoemIdFromRaw(x) === personalId || (poemsEqualCanonical(x, p)));
+          if (!alreadyPersonal) {
+            const stored = Object.assign({}, p, { id: personalId });
+            nextCustom.push(stored);
+            existingIds.add(personalId);
             added += 1;
           } else {
             existing += 1;
