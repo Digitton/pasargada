@@ -1,8 +1,8 @@
 # Pasárgada — Plano Detalhado da Subcampanha `1B` (`B012` e `B013`)
 
-> **Status:** `Em especificação` — **nenhuma alteração foi aplicada** a `poemas.json`, `BUILTIN_POEMS`, IDs, `localStorage` ou backups nesta etapa.
+> **Status:** `Em implementação` (branch local `onda-01b/catalogo-unico-identidade-estavel`) — deliberações `E-01` a `E-07` aprovadas por Luis em 25/12/2026 ([D024](../../DECISOES.md)); transcrições/fac-símiles ainda pendentes de inspeção direta ficam explicitamente sinalizadas como provisórias.
 > **Base de referência:** commit `4514ed0` (`v0.4.0`), inalterado no catálogo na **`v0.4.1`** (`5e1f798`), com cruzamento integral confirmado contra o inventário diagnóstico `PASARGADA-1B-INVENTARIO-330.csv` (o CSV é estritamente diagnóstico e **não** deve ser importado pelo aplicativo).
-> **Decisões relacionadas:** [D002](../../DECISOES.md), [D009](../../DECISOES.md), [D011](../../DECISOES.md), [D012](../../DECISOES.md), [D016](../../DECISOES.md), [D019](../../DECISOES.md), [D021](../../DECISOES.md), [D022](../../DECISOES.md) e [D023](../../DECISOES.md).
+> **Decisões relacionadas:** [D002](../../DECISOES.md), [D009](../../DECISOES.md), [D011](../../DECISOES.md), [D012](../../DECISOES.md), [D016](../../DECISOES.md), [D019](../../DECISOES.md), [D021](../../DECISOES.md), [D022](../../DECISOES.md), [D023](../../DECISOES.md) e [D024](../../DECISOES.md).
 
 ## 0. Conferência da Base Atual vs. Inventário CSV
 
@@ -138,17 +138,17 @@ Qualquer atualização ortográfica futura (na `1B`, quando decidida por Luis, o
 - **Documentar os critérios editoriais adotados** antes de publicar qualquer edição atualizada, mantendo a **fonte bibliográfica individualizada por edição**.
 - **Proibição expressa:** **não** realizar modernização automática indiscriminada nem reescrever o acervo existente em lote sem revisão editorial documentada.
 
-### 2.5 Quadro de decisões abertas (aguardando Luis)
+### 2.5 Deliberações aprovadas por Luis em 25/12/2026 (`D024`)
 
-| Código | Decisão pendente | Opções | Impacto |
-|---|---|---|---|
-| **E-01** | Política ortográfica geral para o acervo (`D012`) | (a) Edição atualizada; (b) Grafia histórica da fonte primária; (c) Por obra, documentando fonte | Define texto das 3 sobreposições e guia a Onda 03. |
-| **E-02** | Fonte oficial de *Canção do Exílio* | HTML (5 estrofes, atualizada) vs. JSON (2 blocos, histórica) vs. nova transcrição verificada | Exige reancoragem de grifos se versos divergirem. |
-| **E-03** | Fonte e metadado de *A Carolina* | Confirmar edição (*Relíquias de Casa Velha*, 1906) e divisão em 4 estrofes | Corrige possível anacronismo (`1901`) e estrofes. |
-| **E-04** | Fonte oficial de *Acrobata da Dor* | HTML (*Broquéis*, 1893, 4 estrofes) vs. correção de OCR/estrofes no JSON | Corrige `"gavrochc"` e pontuação ausente. |
-| **E-05** | Consolidação das 11 biografias divergentes | Adotar HTML (corrigindo `"contensão"` → `"contenção"`), JSON ou texto revisado | Mantém coerência na aba *Autores*. |
-| **E-06** | Tratamento dos dois registros de *Amor é fogo...* (Camões) | (a) Manter separados na `1B` (330 registros) e fundir na Onda 03; (b) Fundir já na `1B` com `aliases` | Altera contagem total (330 vs. 329) e exige `aliases`. |
-| **E-07** | Confirmação da Opção A de identidade (§1.1) | Congelar os 330 IDs legados como `"id"` explícito (+ `aliases` só em fusões) | Define esquema de `poemas.json` v2 na `1B`. |
+| Código | Diretriz aprovada | Situação de conferência editorial |
+|---|---|---|
+| **E-01** | Admitir edições históricas e atualizadas. Preferir inicialmente a atualizada quando disponível e verificada. Quando houver uma só edição, exibi-la sem duplicação artificial. | Diretriz aprovada; aplicada no modelo canônico. |
+| **E-02** | Preservar a versão atualizada de *Canção do Exílio* com cinco estrofes e documentar a histórica. | Texto atualizado preservado; transcrição histórica documentada como provisória até conferência direta do fac-símile (1846). |
+| **E-03** | Adotar *Relíquias de Casa Velha* (1906) como referência de *A Carolina*. Conferir texto, créditos e quatro estrofes. | Referência e 4 estrofes aplicadas; conferência direta do fac-símile (1906) pendente (ex.: `toda humana lida` vs. `toda a humana lida`). |
+| **E-04** | Preservar quatro estrofes em *Acrobata da Dor* e conferir o fac-símile de *Broquéis* (1893), inclusive a leitura de `"gavrochc"` e a pontuação. | 4 estrofes preservadas; inspeção visual do fac-símile de *Broquéis* (1893) ainda pendente (leitura vigente marcada como provisória). |
+| **E-05** | Revisar, padronizar e enriquecer as 11 biografias divergentes com informações verificadas. Preservar também Mário de Andrade e Oswald de Andrade. | Revisão documentada em `CURADORIA-1B.md`. |
+| **E-06** | Manter separados os dois registros de *Amor é fogo…* durante a `1B`. Preservar os 330 registros. Consolidação como edições da mesma obra fica para a Onda 03, com preservação de ambos os vínculos legados. | Aplicado (`330` registros preservados). |
+| **E-07** | Adotar a Opção A: gravar explicitamente os 330 IDs atuais, sem recalculá-los quando títulos e nomes mudarem. Reservar `aliases` para futuras fusões verificadas. | Aplicado no esquema e no código. |
 
 ---
 
