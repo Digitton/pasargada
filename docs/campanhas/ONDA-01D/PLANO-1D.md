@@ -1,118 +1,86 @@
-# Pasárgada — Proposta Documental da Subcampanha `1D` (`B016`)
+# Pasárgada — Plano Atualizado da Subcampanha `1D` (`B016`)
 
-> **Status:** **Planejado — exclusivamente documental.** Nenhuma alteração de código da `1D` foi iniciada.
-> **Base de referência:** `v0.5.0` publicada (`51f96fb`, workflow `51970862224`, `D026`).
-> **Escopo:** item de backlog **`B016`** — acessibilidade crítica de teclado, foco, semântica e contraste nos três temas.
-> **Achados cobertos:** **`P08`** e **`N13`**.
-
----
-
-## 1. Diagnóstico Atual Medido na `v0.5.0`
-
-### 1.1 Achado `P08` — Teclado, foco, diálogos e semântica (verificado em `tests/e2e/07-acessibilidade.spec.js`)
-- **Versos grifáveis (`.verse-line`) e termos do glossário (`.gloss-word`):** não são focáveis via `Tab` nem ativáveis por `Enter`/`Space`; não expõem estado (`aria-pressed` / `aria-expanded`).
-- **Modais (`#data-modal`, `#share-modal`) e popover (`#gloss-popover`):**
-  - Ao abrir `#data-modal` com `Enter`, o foco permanece fora do diálogo;
-  - `Tab` continua navegando por elementos atrás do modal (ausência de *focus trap*);
-  - `Escape` não fecha o modal nem o popover;
-  - Fechar não restaura o foco ao botão gatilho (`#btn-data-modal`, `#btn-share-card` ou termo do glossário).
-- **Abas (`.nav-tabs` e subabas de *Salvos*):** setas `ArrowLeft`/`ArrowRight`, `Home` e `End` não alternam a aba ativa.
-- **Indicador de foco e movimento reduzido:** revisar estilos `:focus-visible` (garantindo contorno nítido sem depender de `outline: none`) e respeitar `@media (prefers-reduced-motion: reduce)`.
-
-### 1.2 Achado `N13` — Contraste WCAG AA insuficiente nos três temas
-Medições atuais de `tests/audit/catalog-audit.mjs` (geradas na `v0.5.0`):
-
-| Tema | Token com falha | Cor atual | vs. `--bg-page` | vs. `--bg-surface` | vs. `--bg-elevated` | Exigido (AA normal) |
-|---|---|---|---|---|---|---|
-| `sepia` | `--text-muted` | `#8C7B67` | `3.62:1` (**reprova**) | `3.32:1` (**reprova**) | `3.78:1` (**reprova**) | `>= 4.5:1` |
-| `claro` | `--text-muted` | `#827C72` | `3.93:1` (**reprova**) | `3.67:1` (**reprova**) | `4.14:1` (**reprova**) | `>= 4.5:1` |
-| `escuro` | `--text-muted` | `#7F7668` | `4.07:1` (**reprova**) | `3.75:1` (**reprova**) | `3.44:1` (**reprova**) | `>= 4.5:1` |
-
-- Os demais tokens auditados (`--text-primary`, `--text-secondary` e `--accent`) já atingem `>= 5.49:1` nos três temas.
-- Diagnóstico atual do `axe-core` (`tests/output/axe.json`, tema padrão `sepia`): `1` violação (`color-contrast`, impacto `serious`, **`16` ocorrências** — ex.: `.brand-sub`, `.list-meta > span`, `.poem-item-sub`).
+> **Status:** **Implementação local concluída — candidata `v0.5.1` em revisão** na branch `onda-01d/acessibilidade-contraste` (base `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03`; referência publicada `51f96fb026f8607ff8df5f1aad630bca7c93324b`, workflow `51970862224`, versão `0.5.0`, cache `0.5.0-1`). Ver resultados e evidências em [RELATORIO-FINAL.md](RELATORIO-FINAL.md).
+> **Candidata local prevista:** `v0.5.1` (`CACHE_VERSION = '0.5.1-1'`, mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3`).
+> **Escopo:** **`B016`** — achados **`P08`** e **`N13`**.
 
 ---
 
-## 2. Escopo Técnico Proposto para Implementação Futura
+## 1. Diagnóstico Inicial Registrado (Antes das Alterações)
 
-### 2.1 Operabilidade por teclado e semântica (`P08`)
-1. **Versos grifáveis:**
-   - Opção recomendada: adicionar `tabindex="0"`, `role="button"`, `aria-pressed="true|false"` e handler `keydown` (`Enter` e `Space` com `preventDefault()`) — ou `<button type="button">` com reset CSS explícito para preservar quebra de linha, altura, seleção de texto e tipografia em `EB Garamond`.
-   - Avaliar impacto no leitor de tela (NVDA/TalkBack): garantir que a leitura contínua de um poema não fique fragmentada demais nem anuncie ruído excessivo.
-2. **Palavras do glossário (`.gloss-word`):**
-   - Tornar focáveis (`tabindex="0"`, `role="button"`, `aria-expanded`, `aria-controls="gloss-popover"`) e acionáveis via `Enter`/`Space`, mantendo clique/toque.
-   - Ao abrir o popover, permitir fechar com `Escape` e devolver foco ao termo que o abriu.
-3. **Gerenciamento de foco em diálogos (`#data-modal`, `#share-modal`):**
-   - Garantir `role="dialog"`, `aria-modal="true"` e `aria-labelledby` apontando para o título do modal.
-   - Salvar `document.activeElement` antes de abrir; mover foco para o botão de fechar ou primeiro elemento interativo ao abrir.
-   - Prender `Tab` e `Shift+Tab` dentro do modal ativo (*focus trap*) usando lista dinâmica de elementos focáveis visíveis.
-   - Fechar com `Escape` e restaurar foco ao gatilho original (com fallback seguro caso o gatilho tenha saído do DOM).
-   - Aplicar `aria-hidden="true"` (ou `inert`) no fundo enquanto o modal estiver aberto, evitando navegação acidental em leitores de tela.
-4. **Navegação por teclado em abas (`tablist`):**
-   - Em `.nav-tabs` (*Poemas*, *Autores*, *Salvos*): implementar *roving tabindex* (`tabindex="0"` na aba ativa, `-1` nas demais) e suporte a `ArrowLeft`, `ArrowRight`, `Home` e `End`.
-   - Estender o mesmo padrão às subabas de *Salvos* (*Poemas* / *Versos grifados*) e associar `aria-controls` / `role="tabpanel"` onde aplicável.
-5. **Foco visível e preferência de movimento:**
-   - Definir `:focus-visible` com contraste `>= 3:1` em todos os controles (botões, abas, chips de trilha, itens de lista, versos, termos do glossário e campos de texto).
-   - Adicionar `@media (prefers-reduced-motion: reduce)` removendo/suavizando transições e `behavior: 'smooth'` no scroll.
-   - Adicionar *skip link* ("Ir para o poema" / "Ir para a lista") visível no foco para usuários de teclado.
+### 1.1 Achado `P08` (`tests/e2e/07-acessibilidade.spec.js` na `v0.5.0`)
+- Versos (`.verse-line`) e glossário (`.gloss-word`) não eram focáveis por `Tab` nem operáveis por teclado.
+- Modais (`#data-modal`, `#share-modal`) não moviam foco ao abrir, não prendiam `Tab`/`Shift+Tab`, não fechavam com `Escape` e não restauravam o foco.
+- Abas (`.nav-tabs` e `.saved-subtabs`) não respondiam a setas horizontais, `Home` ou `End`, nem usavam *roving tabindex*.
+- Ausência de *skip links* e suporte a `prefers-reduced-motion`.
 
-### 2.2 Contraste WCAG AA nos três temas (`N13`)
-Ajustar o token `--text-muted` (e eventuais cores literais em placeholders/badges/avisos) em `sepia`, `claro` e `escuro` preservando o caráter editorial de cada paleta:
-
-| Tema | Token | Cor atual | Direção de ajuste (meta `>= 4.5:1` contra os 3 fundos) |
-|---|---|---|---|
-| `sepia` | `--text-muted` | `#8C7B67` | Escurecer levemente na mesma família marrom-acinzentada (ex.: faixa `#6E5F4D`–`#695A49`, conferindo razão `>= 4.5:1` contra `#F6F1E5`, `#EDE4D3` e `#FAF7F0`). |
-| `claro` | `--text-muted` | `#827C72` | Escurecer levemente na mesma família cinza-quente (ex.: faixa `#635E56`–`#5F5A52`). |
-| `escuro` | `--text-muted` | `#7F7668` | Clarear na mesma família bege-cinza (ex.: faixa `#9B9283`–`#A39989`, conferindo `>= 4.5:1` contra `--bg-page`, `--bg-surface` e `--bg-elevated`). |
-
-- Verificar também placeholders de `<input>`/`<textarea>`, textos de rodapé, badges `.tab-badge`, `.poem-item-sub`, mensagens `.msg-ok`/`.msg-warn`/`.msg-err`, banner `#storage-alert` e `#update-banner`, além dos cartões de citação em *Salvos*.
-- *Nota:* os valores hexadecimais exatos deverão ser fechados e confirmados por `catalog-audit.mjs` + `axe-core` nos 3 temas durante a implementação autorizada da `1D`.
+### 1.2 Achado `N13` (`catalog-audit.mjs` + `axe-core` nos 3 temas na `v0.5.0`)
+- **Hash de `poemas.json` (referência imutável):** `FDCD284E67C08B130B6AC15E8C522E108E77E38A13A2FB07691B22513F6A166B` (`330` obras, `18` autores, `3` obras com duas edições).
+- **Baseline `axe-core` (`tests/output/axe-baseline-050.json`, 3 temas):** `1` regra violada (`color-contrast`, impacto `serious`) com **`17` ocorrências** em cada tema (`sepia`, `claro`, `escuro`) + `1` item inconclusivo.
+- **Fundos reais da `v0.5.0` (corrigindo exemplo anterior do plano):**
+  - `sepia`: `--bg-page: #F6F1E5`, `--bg-surface: #EFE7D6`, `--bg-elevated: #FAF6EC`, `--bg-hover: #E7DCC6`, `--bg-active: #E2D4BA`.
+  - `claro`: `--bg-page: #FAF9F6`, `--bg-surface: #F3F1EC`, `--bg-elevated: #FFFFFF`, `--bg-hover: #EAE7DF`, `--bg-active: #E4DFD4`.
+  - `escuro`: `--bg-page: #171513`, `--bg-surface: #201D1A`, `--bg-elevated: #282420`, `--bg-hover: #302B26`, `--bg-active: #3A332C`.
 
 ---
 
-## 3. Exclusões Obrigatórias
+## 2. Revisão do Plano Técnico (Correções Incorporadas)
 
-- Não redesenhar o layout estrutural das colunas nem a identidade visual geral do Pasárgada.
-- Não antecipar o seletor de edições (`B047`, Onda 04) nem comparação lado a lado (`B063`, Onda 06).
-- Não ampliar o acervo nem alterar textos editoriais em `poemas.json`.
-- Não alterar a estratégia de hospedagem, `BACKUP_SCHEMA_VERSION` ou o isolamento de cache (`P06`/`1C-R`).
-- Não migrar tecnologia de armazenamento nem modularizar amplamente `index.html` (reservado à Onda 02).
+### 2.1 Leitura contínua e grifos acessíveis sem aninhamento interativo (`P08`)
+> **Por que abandonamos "cada verso como botão":** `renderReader()` insere termos do glossário dentro de cada `.verse-line`. Transformar cada verso em botão criaria **controles interativos aninhados** (`nested-interactive`) e **211 paradas de Tab** em *Epistola a Marilia*.
+
+- **Versos como texto neutro:** `.verse-line` permanece `<span>` selecionável, copiável e legível continuamente, preservando estrofes, fonte, quebras e recuos. O gesto de clique/toque continua alternando o grifo, exceto quando há seleção de texto ativa ou clique em termo do glossário.
+- **Painel compacto sob demanda — *Grifar versos*:**
+  - Botão discreto `#btn-highlight-tool` (**Grifar versos**, `aria-expanded`, `aria-controls="verse-highlight-panel"`) na barra do leitor.
+  - Painel `#verse-highlight-panel` (oculto até ser solicitado) com:
+    - seletor nativo `<select id="verse-select">` rotulado **Verso** (opções `Verso N — <texto>`);
+    - prévia integral `#verse-highlight-preview` (quebra de linha segura em telas estreitas);
+    - botão `<button id="btn-toggle-verse-highlight" aria-pressed="true|false">` com nome acessível estável (**Grifar verso**);
+    - botão **Fechar** (`#btn-close-highlight-panel`).
+  - Mudar a opção no `<select>` apenas evidencia o verso no poema (`.verse-preview-active`) e atualiza `aria-pressed`, **sem** modificar grifos. `Enter`/`Espaço` no botão alterna o grifo **uma única vez**, reutilizando `toggleVerseHighlight(idx)` (mesma escrita em duas fases, rollback e modelo de dados por edição).
+  - O número de paradas de `Tab` no leitor permanece **constante**, independente da quantidade de versos (inclusive em 211 linhas).
+  - Sair por `Escape` (quando nenhum `<select>` nativo está sendo fechado pelo navegador) ou pelo botão **Fechar** devolve o foco ao acionador `#btn-highlight-tool`.
+- **Glossário:** `<button type="button" class="gloss-word">` embutido dentro do verso neutro apenas quando `state.glossaryOn === true` (com reset tipográfico preservando o sublinhado pontilhado). Com glossário desligado, renderiza texto comum sem botões na tabulação. Cada ocorrência recebe `data-gloss-uid` para devolver o foco exatamente à palavra acionada ao fechar `#gloss-popover` (camada não modal com `role="region"` e anúncio via `#sr-live-region`).
+- **Acesso direto às notas:** link discreto `#link-jump-notes` (*"Ir para anotações"*) no cabeçalho do leitor para saltar diretamente sobre poemas longos até `#poem-note-textarea`.
+
+### 2.2 Navegação por teclado, diálogos e recuperação de foco
+- **Skip links:** `#skip-to-list` e `#skip-to-reader` visíveis no foco, permitindo chegar ao leitor sem percorrer 330 obras.
+- **Mobile:** ao abrir poema, direciona foco a `#poem-heading`; ao voltar (`#btn-mobile-back`), restaura posição de scroll e foco na obra de origem (ou destino lógico se saiu da lista).
+- **Abas e subabas (`tablist`):** `.nav-tabs` e `.saved-subtabs` com *roving tabindex*, `ArrowLeft`/`ArrowRight`, `Home`/`End`, `aria-selected`, `aria-controls` e `aria-labelledby`.
+- **Recuperação de foco em re-renderizações:** ao re-renderizar `#list-container`, preserva o foco no item equivalente (ou vizinho / painel de subaba / aba ativa se o último item salvo for removido).
+- **Modais (`#data-modal` e `#share-modal`):** foco inicial interno, *focus trap* dinâmico, `inert` + `aria-hidden="true"` exclusivamente nos irmãos de fundo do `<body>` (nunca em ancestral do modal), pilha de `Escape` (glossário → modal → painel de grifos → Modo Livro) e restauração de foco com fallback quando o acionador original é recriado ou removido (ex.: `#btn-open-note-conflict` → `#poem-note-textarea`).
+- **Digitação e movimento reduzido:** preserva atalhos nativos, cursor e IME em `#search-input` e `#poem-note-textarea`; respeita `prefers-reduced-motion` no CSS e em `safeScrollToTop()`.
+
+### 2.3 Paleta de contraste validada sem arredondamento (`>= 4.5:1` nos 5 fundos)
+
+| Tema | Token | Anterior (`v0.5.0`) | Nova cor (`v0.5.1`) | Página | Superfície | Elevado | Hover | Ativo |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| `sepia` | `--text-secondary` | `#685948` | `#574A3B` | `7.611` | `6.974` | `7.949` | `6.312` | `5.866` |
+| `sepia` | `--text-muted` | `#8C7B67` | `#685948` | `5.989` | `5.487` | `6.254` | `4.966` | `4.616` |
+| `claro` | `--text-secondary` | `#5C574F` | `#524D45` | `7.958` | `7.423` | `8.379` | `6.781` | `6.306` |
+| `claro` | `--text-muted` | `#827C72` | `#686259` | `5.732` | `5.346` | `6.035` | `4.884` | `4.542` |
+| `escuro` | `--text-secondary` | `#ADA392` | `#BEB4A3` | `8.886` | `8.184` | `7.515` | `6.835` | `6.064` |
+| `escuro` | `--text-muted` | `#7F7668` | `#A59B8B` | `6.644` | `6.119` | `5.619` | `5.110` | `4.534` |
+
+- Mantém hierarquia visual clara entre `--text-primary`, `--text-secondary` e `--text-muted`, e garante `:focus-visible` com contraste `>= 5.17:1` (`--accent` nos fundos claros/escuros e `--text-primary` sobre botões sólidos `--accent`).
 
 ---
 
-## 4. Riscos e Mitigações
+## 3. Riscos e Mitigações
 
 | Risco | Mitigação |
 |---|---|
-| Alteração na aparência ou espaçamento dos versos ao torná-los interativos por teclado | Preferir manter marcação limpa (`tabindex="0"` + `role="button"`) ou reset CSS completo; comparar capturas de tela antes/depois no leitor. |
-| Regressão na responsividade móvel aceita (`1C-M` / `B045`) | Executar obrigatoriamente `tests/e2e/22-mobile-catalogo-responsividade.spec.js` (9 viewports + fluxos a `360px`). |
-| Quebra de foco/teclado durante leitura de digitação no `#poem-note-textarea` ou na busca | Garantir que handlers globais de atalho/Escape não interfiram em digitação nem descartem anotações não salvas. |
-| Mudança de contraste descaracterizar a hierarquia visual entre `--text-primary`, `--text-secondary` e `--text-muted` | Ajustar `--text-muted` no mínimo necessário para atingir `>= 4.5:1` nos 3 fundos e ajustar `--text-secondary` suavemente apenas se necessário para manter separação perceptível. |
-| Esquecer de incrementar `CACHE_VERSION` ao alterar `index.html` | Seguir o guia [PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md): `CACHE_VERSION` (`0.5.x-y`), `npm run sync-release` e `release-integrity --require-published-baseline`. |
+| Reset CSS do botão `.gloss-word` quebrar espaçamento ou altura de linha | `display: inline; font: inherit; padding: 0; margin: 0; border: 0; background: none;` + capturas comparativas antes/depois. |
+| Painel **Grifar versos** introduzir overflow horizontal em `320px`/`360px` | Layout flexível com `flex-wrap: wrap; min-width: 0;`, `overflow-wrap: anywhere` na prévia e validação em `22-mobile-catalogo-responsividade.spec.js`. |
+| Evento `click` disparado ao encerrar seleção de texto no verso | Guardar `window.getSelection().toString().trim()` antes de alternar o grifo. |
+| `Escape` fechar modal enquanto o usuário fecha `<select>` nativo ou glossário | Pilha ordenada (glossário primeiro; `e.defaultPrevented` e `e.isComposing` respeitados). |
 
 ---
 
-## 5. Plano de Testes e Critérios de Aceite
+## 4. Critérios de Aceite
 
-1. **Inversão de `@achado-P08` → `@aceite-P08` (`tests/e2e/07-acessibilidade.spec.js`, conforme `D008`/`D013`):**
-   - `Tab` alcança versos e palavras do glossário; `Enter`/`Space` alterna grifo (e `aria-pressed`) e abre popover do glossário (`aria-expanded`).
-   - `Escape` fecha `#gloss-popover`, `#data-modal` e `#share-modal` e restaura foco ao elemento gatilho.
-   - *Focus trap* impede que `Tab` e `Shift+Tab` escapem de `#data-modal` e `#share-modal`.
-   - `ArrowLeft`, `ArrowRight`, `Home` e `End` navegam entre as abas da `tablist` e atualizam `aria-selected`.
-   - Verificação de `:focus-visible` e `@media (prefers-reduced-motion: reduce)`.
-2. **Testes `axe-core` nos três temas (`sepia`, `claro`, `escuro`) — `N13`:**
-   - Executar `axe-core` (`wcag2a`, `wcag2aa`, `wcag21aa`) **em cada um dos três temas** (incluindo tela inicial, leitor com poema aberto e `#data-modal` aberto).
-   - **Critério de aceite:** **`0` violações de `color-contrast`** nos 3 temas e todas as combinações de `catalog-audit.mjs` (`--text-primary`, `--text-secondary`, `--text-muted`, `--accent` vs. `--bg-page`, `--bg-surface`, `--bg-elevated`) atingindo `AA = true` (`>= 4.5:1`).
-3. **Regressão completa:**
-   - Executar `npm run audit`, `release-integrity` e suíte Playwright completa (todos os testes existentes + novos da `1D`, 2 rodadas consecutivas).
-   - Confirmar `poemas.json` inalterado (`330` obras, `18` autores, mesmos IDs).
-4. **Validação manual / leitor de tela (etapa posterior, separada da automatizada):**
-   - Navegação completa por teclado no desktop + NVDA (ou leitor equivalente) em 1 sessão.
-   - Validação física em Android com TalkBack ativado (foco em poema, grifo, abas e modal de dados) e conferência visual de legibilidade dos três temas sob luz natural e ambiente escuro.
-
----
-
-## 6. Dependências e Próximo Passo
-
-- Nenhuma dependência técnica pendente após a publicação da `v0.5.0`.
-- A execução da Subcampanha `1D` depende de **autorização explícita de Luis** em branch dedicada (`onda-01d/acessibilidade-contraste`) a partir de `main`.
+1. `@aceite-P08` em `tests/e2e/07-acessibilidade.spec.js`: percurso 100% teclado desde o carregamento; *Epistola a Marilia* (211 versos) sem aumento de paradas de `Tab`, grifo e desfaça no verso 211 persistidos após reload; glossário ligado/desligado com retorno à ocorrência exata; seleção de texto não grifa; roving tabindex + setas em abas e subabas; modais com focus trap, irmãos inertes, `Escape` em camada superior e recuperação de foco; navegação mobile com foco; digitação intacta; `prefers-reduced-motion`.
+2. `@aceite-N13`: `catalog-audit.mjs` valida os 3 temas × 5 fundos (`>= 4.5` sem arredondamento) e `axe-core` retorna **`0` violações de `color-contrast` e `nested-interactive`** nos 3 temas e em catálogo, leitor com glossário, painel de grifos, Salvos e ambos os modais.
+3. `22-mobile-catalogo-responsividade.spec.js` passando nas 9 larguras + fluxos a `360px`, com capturas comparativas antes/depois.
+4. `poemas.json` idêntico byte a byte (`FDCD284E67C08B130B6AC15E8C522E108E77E38A13A2FB07691B22513F6A166B`), `CATALOG_SCHEMA_VERSION = 2`, `BACKUP_SCHEMA_VERSION = 3`, atualização local `0.5.0 → 0.5.1` offline, `release-integrity --require-published-baseline` e 2 rodadas consecutivas da suíte Playwright completa.
+5. Roteiro manual (Android físico + TalkBack e desktop + NVDA) explicitamente registrado como pendente para revisão de Luis.
