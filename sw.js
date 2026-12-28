@@ -27,8 +27,8 @@ const CORE_ASSETS = [
 
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
 const CORE_ASSET_HASHES = {
-  './': '9c1ecf7a44481beaa22edbf1378c7904a76a1356191830ccc97fbd857fef7721',
-  './index.html': '9c1ecf7a44481beaa22edbf1378c7904a76a1356191830ccc97fbd857fef7721',
+  './': '75b43cb40d760ec738bef7b00940c530bd0468f7d98aab1489af11022f9dc437',
+  './index.html': '75b43cb40d760ec738bef7b00940c530bd0468f7d98aab1489af11022f9dc437',
   './poemas.json': 'ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',

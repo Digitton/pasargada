@@ -1,11 +1,11 @@
 # Pasárgada — Relatório Final da Subcampanha `1D` (`B016` — `P08` e `N13`)
 
-> **Status:** **Candidata local `v0.5.1` concluída e pronta para revisão independente** (sem merge em `main`, sem `git push`, sem PR e sem publicação).
+> **Status:** **Candidata local `v0.5.1` concluída com revisão complementar (`REVISAO-1D.md`) e pronta para revisão independente** (sem merge em `main`, sem `git push`, sem PR e sem publicação).
 > **Branch:** `onda-01d/acessibilidade-contraste`
 > **Base documental/local:** `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03` (`6f2c2ab`, `main` / `origin/main` após encerramento documental da `1B`)
 > **Versão atualmente publicada em produção (`origin/main`):** `v0.5.0` — merge `51f96fb026f8607ff8df5f1aad630bca7c93324b` (`51f96fb`), workflow [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224), cache `pasargada-app-0.5.0-1`
 > **Candidata local:** `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-1'` (`pasargada-app-0.5.1-1`), mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3`
-> **Integridade do catálogo (`poemas.json`):** `git diff main -- poemas.json` vazio (`0` bytes), SHA-256 `FDCD284E67C08B130B6AC15E8C522E108E77E38A13A2FB07691B22513F6A166B` (`330` obras, `18` autores, `3` obras com múltiplas edições)
+> **Integridade do catálogo (`poemas.json`):** `git diff main -- poemas.json` vazio (`0` bytes); SHA-256 `fdcd284e67c08b130b6ac15e8c522e108e77e38a13a2fb07691b22513f6a166b` (checkout Windows `CRLF`) / `ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b` (blob Git `LF` e `sw.js`) — `330` obras, `18` autores, `3` obras com múltiplas edições
 
 ---
 
@@ -26,7 +26,7 @@ As correções propostas na revisão do plano ([PLANO-1D.md](PLANO-1D.md)) foram
   - Acionador `#btn-highlight-tool` (`aria-expanded`, `aria-controls="verse-highlight-panel"`) na barra do leitor.
   - Painel `#verse-highlight-panel` com `<select id="verse-select">` nativo, prévia integral `#verse-highlight-preview` (com quebra segura em `320px`/`360px`), botão `#btn-toggle-verse-highlight` (`aria-pressed` dinâmico e nome acessível estável) e botão `#btn-close-highlight-panel`.
   - Trocar a opção apenas evidencia o verso no poema (`.verse-preview-active`) e atualiza `aria-pressed`; o grifo só é alternado ao acionar explicitamente o botão (reutilizando `toggleVerseHighlight(idx)` com escrita em duas fases e rollback).
-  - Em *Epistola a Marilia* (211 versos), o corpo do poema mantém `0` paradas de `Tab` quando o glossário está desligado.
+  - Em *Epistola a Marilia* (211 versos, `0` termos do glossário), o corpo do poema mantém `0` paradas de `Tab`. Quando o glossário está ligado em obras com termos reconhecidos, cada ocorrência adiciona uma parada em `.poem-body` (ex.: `2` em *Canção do Exílio*; `7` em *À morte de Leandro e Hero*, `15` focáveis em `#poem-sheet` vs `8` com glossário desligado). O link `#link-jump-notes` precede `.poem-body` e permite saltar diretamente às notas.
 - **Glossário acessível:** `<button type="button" class="gloss-word">` embutido apenas quando `state.glossaryOn === true` (reset CSS tipográfico preservando o sublinhado pontilhado). Cada ocorrência recebe `data-gloss-uid` para devolver o foco exatamente à palavra acionada ao fechar `#gloss-popover` (`role="region"` não modal).
 - **Salto direto e *skip links*:** `#skip-to-list`, `#skip-to-reader` e `#link-jump-notes` (`href="#notes-section"`), além de anúncio discreto via `#sr-live-region`.
 - **Abas e subabas (`tablist`):** `.nav-tabs` e `.saved-subtabs` com *roving tabindex*, `ArrowLeft`/`ArrowRight`, `Home`/`End`, `aria-selected`, `aria-controls` e `aria-labelledby`.
@@ -55,7 +55,7 @@ As correções propostas na revisão do plano ([PLANO-1D.md](PLANO-1D.md)) foram
   - `sepia`: `#F6F1E5`, `#EFE7D6`, `#FAF6EC`, `#E7DCC6`, `#E2D4BA`.
   - `claro`: `#FAF9F6`, `#F3F1EC`, `#FFFFFF`, `#EAE7DF`, `#E4DFD4`.
   - `escuro`: `#171513`, `#201D1A`, `#282420`, `#302B26`, `#3A332C`.
-- `:focus-visible` configurado com contorno em `--accent` (contraste `>= 5.172:1` em todos os fundos), `--text-primary` sobre botões sólidos de destaque e `outline-offset: -2px` em listas roláveis.
+- `:focus-visible` revisado conforme [W3C WCAG 2.2 SC 1.4.11 (`>= 3:1`)](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html): a revisão complementar ([REVISAO-1D.md](REVISAO-1D.md)) identificou e corrigiu falhas reais em `.trail-chip.active` (`1.795–1.991:1 → 12.413–14.896:1`) e `.update-btn` (`1.000:1 → 13.548–15.970:1`). Entre todos os controles medidos nos 3 temas pós-correção, o menor contraste observado foi `6.235:1` (`.potd-card` no tema sépia), sem cortes em desktop nem em `360px`.
 - `tests/audit/catalog-audit.mjs` passou a exigir `rawRatio >= 4.5` (sem arredondamento) em toda a matriz `3 × 5`, encerrando com código `1` em qualquer regressão de contraste.
 
 ### 2.3 Versionamento, Service Worker e Testes
@@ -80,17 +80,18 @@ As correções propostas na revisão do plano ([PLANO-1D.md](PLANO-1D.md)) foram
 | Integridade de `poemas.json` | **Aprovado** | `git diff main -- poemas.json` vazio (`0` bytes); SHA-256 `FDCD284E67C08B130B6AC15E8C522E108E77E38A13A2FB07691B22513F6A166B` |
 | `axe-core` antes (`tests/output/axe-baseline-050.json`) | Baseline registrada | `3` temas: `1` regra violada (`color-contrast`, `serious`), `17` ocorrências por tema + `1` inconclusivo |
 | `axe-core` depois (`tests/output/axe-1d-3-temas.json`) | **Aprovado (`15/15` varreduras)** | `3` temas × `5` estados (`catalogo-e-leitor-glossario`, `painel-grifar-versos`, `salvos`, `modal-dados`, `modal-compartilhar`): **`0` violações de `color-contrast`, `0` de `nested-interactive` e `0` outras violações** |
-| `07-acessibilidade.spec.js` | **6/6 aprovados** | Percurso teclado, *Epistola a Marilia* (211 linhas), glossário, abas/modais/mobile/`reduced-motion`, `axe-core` 3×5, transição `v0.5.0 → v0.5.1` offline |
+| `07-acessibilidade.spec.js` | **8/8 aprovados** | Percurso teclado, *Epistola a Marilia* (211 linhas), *Canção do Exílio*, *À morte de Leandro e Hero* (7 ocorrências + `Escape` em camadas), contraste real `:focus-visible`, `axe-core` 3×5, transição `v0.5.0 → v0.5.1` offline |
 | `22-mobile-catalogo-responsividade.spec.js` | **10/10 aprovados** | 9 viewports (`320px` a `1280px`) + fluxos móveis a `360px` |
-| Suíte Playwright completa — **Rodada 1** | **92/92 aprovados (`2.0m`)** | `0` falhas, `0` pulados (`npm test`) |
-| Suíte Playwright completa — **Rodada 2 consecutiva** | **92/92 aprovados (`2.0m`)** | `0` falhas, `0` pulados (`npm test`) |
+| Suíte Playwright (pré-revisão, histórico preservado) | **92/92 aprovados (`2.0m` × 2)** | `0` falhas, `0` pulados antes das correções de foco |
+| Suíte Playwright final — **Rodada 1** | **94/94 aprovados (`2.3m`)** | `0` falhas, `0` pulados (`npm test`) |
+| Suíte Playwright final — **Rodada 2 consecutiva** | **94/94 aprovados (`2.3m`)** | `0` falhas, `0` pulados (`npm test`) |
 | `git diff --check` | **Aprovado** | Sem erros de espaço em branco ou marcadores de conflito |
 
-### 3.1 Esclarecimento dos itens `incomplete` do `axe-core`
-Nenhuma violação foi detectada nas 15 varreduras. Permanecem apenas itens `incomplete` inerentes a fundos com gradiente/composição visual que o `axe-core` não consegue calcular estaticamente:
-- `catalogo-e-leitor-glossario` e `painel-grifar-versos`: `color-contrast` inconclusivo em `982` nós (subárvore do cartão `.potd-*`, cujo fundo usa gradiente linear).
-- `salvos`: `color-contrast` inconclusivo em `1` nó (`.ornament-divider`).
-- `modal-dados` e `modal-compartilhar`: `0` itens `incomplete`.
+### 3.1 Esclarecimento corrigido dos itens `incomplete` do `axe-core`
+Nenhuma violação foi detectada nas 15 varreduras. A revisão detalhada (`tests/output/axe-1d-revisao-detalhado.json`, [REVISAO-1D.md](REVISAO-1D.md)) reconciliou exatamente os **`982` nós distintos** (`5.895` ocorrências somadas nas 15 varreduras, todos os `982` repetidos entre estados/temas):
+- `catalogo-e-leitor-glossario` e `painel-grifar-versos` (cada tema): `potd-card (bgGradient)`: **`4` nós** (pior contraste efetivo `>= 5.619:1` nos 101 pontos lineares); `poem-item (elmPartiallyObscured)`: **`977` nós** em itens fora/na borda inferior da dobra rolável de `#list-container` (`1280×720`); `ornament-divider (nonBmp)`: **`1` nó** (`❦`, `aria-hidden="true"`).
+- `salvos` (cada tema): `ornament-divider (nonBmp)`: **`1` nó** (`aria-hidden="true"`).
+- `modal-dados` e `modal-compartilhar`: **`0` itens `incomplete`**.
 
 ---
 
@@ -103,6 +104,7 @@ Arquivos versionados em `docs/campanhas/ONDA-01D/evidencias/`:
 - `antes-mobile-catalogo-360.png` / `depois-mobile-catalogo-360.png`
 - `antes-mobile-leitor-360.png` / `depois-mobile-leitor-360.png`
 - `depois-mobile-painel-grifos-360.png`
+- Capturas de foco pós-correção ([REVISAO-1D.md](REVISAO-1D.md)): `foco-trail-active-sepia.png`, `foco-trail-active-claro.png`, `foco-trail-active-escuro.png`, `foco-update-btn-sepia.png`, `foco-update-btn-claro.png`, `foco-update-btn-escuro.png`, `foco-mobile-360-trail-active.png`
 
 ---
 
@@ -118,7 +120,7 @@ Arquivos versionados em `docs/campanhas/ONDA-01D/evidencias/`:
 2. **Grifar verso 211:** abrir **Grifar versos**, selecionar o verso 211, confirmar prévia integral sem corte horizontal em `360px`, acionar **Grifar verso**, recarregar e conferir persistência em **Salvos → Grifos**; depois desfazer pelo mesmo painel.
 3. **Glossário:** com glossário ligado, acionar uma palavra sublinhada (`cismar` em *Canção do Exílio*), conferir anúncio e leitura do `#gloss-popover`, fechar e verificar retorno do foco à mesma ocorrência; repetir com glossário desligado (texto simples).
 4. **Abas e salto às notas:** navegar entre `Poemas`, `Autores` e `Salvos` (e subabas) com setas/`Home`/`End` ou gestos de leitor de tela; no leitor, usar **Ir para anotações** e editar/salvar uma nota com teclado virtual/IME.
-5. **Diálogos e contraste:** abrir e fechar os modais **Dados e Backup** e **Compartilhar cartão**, verificando retenção de foco dentro do diálogo, bloqueio do fundo e retorno do foco ao fechar. Conferir legibilidade dos três temas (`Sépia`, `Claro`, `Escuro`) sob luz ambiente real.
+5. **Diálogos, `<select>` nativo e contraste:** abrir e fechar os modais **Dados e Backup** e **Compartilhar cartão**, verificando retenção de foco dentro do diálogo, bloqueio do fundo e retorno do foco ao fechar. No painel **Grifar versos**, abrir a lista suspensa nativa do `<select>` e pressionar `Escape` para confirmar que apenas a lista fecha sem encerrar o painel prematuramente (limitação de automação no Chromium headless). Conferir legibilidade dos três temas (`Sépia`, `Claro`, `Escuro`) sob luz ambiente real.
 
 ---
 

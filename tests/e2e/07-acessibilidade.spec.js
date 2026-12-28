@@ -19,6 +19,27 @@ const axePath = require.resolve('axe-core');
 
 const SHORT_GLOSS_POEM = 'goncalves-dias-cancao-do-exilio'; // contém "cismar" 2x
 const LONG_POEM_211 = 'bocage-epistola-a-marilia'; // 211 linhas não vazias
+const LEANDRO_GLOSS_POEM = 'bocage-a-morte-de-leandro-e-hero'; // 202 linhas, 7 ocorrências de glossário
+
+function parseRgbCss(str) {
+  const m = String(str || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+}
+
+function relLuminanceRgb([r, g, b]) {
+  const toLin = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+}
+
+function contrastRatioRawRgb(rgb1, rgb2) {
+  const l1 = relLuminanceRgb(rgb1);
+  const l2 = relLuminanceRgb(rgb2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
 
 async function runAxe(page, theme, stateLabel) {
   const res = await page.evaluate(async () => {
@@ -39,11 +60,39 @@ async function runAxe(page, theme, stateLabel) {
       nodesCount: v.nodes.length,
       sampleTargets: v.nodes.slice(0, 6).map((n) => n.target)
     }));
-    const incomplete = wcag.incomplete.map((inc) => ({
-      id: inc.id,
-      nodesCount: inc.nodes.length,
-      sampleTargets: inc.nodes.slice(0, 4).map((n) => n.target)
-    }));
+    const incomplete = wcag.incomplete.map((inc) => {
+      const groups = {};
+      const samplesByGroup = {};
+      const uniqueTargets = new Set();
+      for (const n of inc.nodes) {
+        const sel = n.target[0];
+        uniqueTargets.add(sel);
+        const el = typeof sel === 'string' ? document.querySelector(sel) : null;
+        let component = 'other';
+        if (el) {
+          if (el.closest('.potd-card')) component = 'potd-card';
+          else if (el.closest('.poem-item')) component = 'poem-item';
+          else if (el.classList.contains('ornament-divider')) component = 'ornament-divider';
+          else if (el.closest('#poem-sheet')) component = 'poem-sheet';
+          else if (el.closest('.sidebar')) component = 'sidebar-other';
+        }
+        const messageKey = n.any && n.any[0] && n.any[0].data && n.any[0].data.messageKey ? n.any[0].data.messageKey : 'unknown';
+        const reason = (n.any && n.any[0] && n.any[0].message) || '';
+        const key = `${component} (${messageKey})`;
+        groups[key] = (groups[key] || 0) + 1;
+        if (!samplesByGroup[key]) samplesByGroup[key] = [];
+        if (samplesByGroup[key].length < 3) {
+          samplesByGroup[key].push({ target: n.target, reason });
+        }
+      }
+      return {
+        id: inc.id,
+        nodesCount: inc.nodes.length,
+        uniqueTargetsCount: uniqueTargets.size,
+        groups,
+        samplesByGroup
+      };
+    });
     return {
       rulesViolated: violations.length,
       occurrencesTotal: violations.reduce((acc, v) => acc + v.nodesCount, 0),
@@ -365,6 +414,13 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
       });
 
       // Estado 1: catálogo + leitor com glossário
+      await page.evaluate(() => {
+        const t = document.getElementById('toast');
+        if (t) {
+          t.style.transition = 'none';
+          if (parseFloat(getComputedStyle(t).opacity) < 1) t.classList.remove('show');
+        }
+      });
       report.push(await runAxe(page, theme, 'catalogo-e-leitor-glossario'));
 
       // Estado 2: painel "Grifar versos" aberto
@@ -389,6 +445,11 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
       // Estado 5: #share-modal aberto
       await page.locator('#btn-share-card').click();
       await page.waitForTimeout(100);
+      await page.evaluate(() => {
+        const t = document.getElementById('toast');
+        if (t && !t.classList.contains('show')) t.style.transition = 'none';
+        else if (t && parseFloat(getComputedStyle(t).opacity) < 1) t.style.opacity = '0';
+      });
       report.push(await runAxe(page, theme, 'modal-compartilhar'));
       await page.keyboard.press('Escape');
     }
@@ -459,5 +520,186 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
     expect(JSON.parse(st.pasargada_custom_poems_v1)[0].id).toBe('pessoal-teste-050-051');
 
     await ctx.close();
+  });
+
+  test('@aceite-P08 glossário em "À morte de Leandro e Hero" (7 ocorrências), salto às notas e Escape em camadas coexistentes', async ({ page }) => {
+    await page.goto('./');
+    await waitForCatalog(page, '330');
+    await page.locator(`.poem-item[data-poem-id="${LEANDRO_GLOSS_POEM}"]`).click();
+
+    // Com glossário ligado: 7 ocorrências reconhecidas (incluindo repetição de "pélago") e 15 focáveis em #poem-sheet
+    const glossOn = await page.evaluate(() => {
+      const sheet = document.getElementById('poem-sheet');
+      const focusables = Array.from(sheet.querySelectorAll('a[href], button:not([disabled]), select, textarea, input, [tabindex]:not([tabindex="-1"])'));
+      const gloss = Array.from(document.querySelectorAll('.poem-body button.gloss-word'));
+      return {
+        total: focusables.length,
+        jumpIdx: focusables.findIndex((el) => el.id === 'link-jump-notes'),
+        firstGlossIdx: focusables.findIndex((el) => el.classList.contains('gloss-word')),
+        glossWords: gloss.map((g) => g.dataset.gloss)
+      };
+    });
+    expect(glossOn.glossWords).toEqual(['pelago', 'procela', 'pelago', 'escarceus', 'ledo', 'almo', 'derradeiro']);
+    expect(glossOn.total).toBe(15);
+    expect(glossOn.jumpIdx).toBeGreaterThanOrEqual(0);
+    expect(glossOn.jumpIdx).toBeLessThan(glossOn.firstGlossIdx);
+
+    // Salto direto às notas sem percorrer as 7 palavras do glossário
+    await page.locator('#link-jump-notes').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#poem-note-textarea')).toBeFocused();
+
+    // Camada coexistente (a): #verse-highlight-panel aberto + #gloss-popover na 2ª ocorrência de "pélago"
+    await page.locator('#btn-highlight-tool').click();
+    await expect(page.locator('#verse-highlight-panel')).toBeVisible();
+    await page.locator('#verse-select').selectOption('0');
+    await page.locator('#btn-toggle-verse-highlight').click();
+    await expect(page.locator('.verse-line[data-verse-idx="0"]')).toHaveClass(/highlighted/);
+
+    const pelagoBtns = page.locator('.poem-body button.gloss-word[data-gloss="pelago"]');
+    await expect(pelagoBtns).toHaveCount(2);
+    const secondPelagoUid = await pelagoBtns.nth(1).getAttribute('data-gloss-uid');
+    await pelagoBtns.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#gloss-popover')).toHaveClass(/open/);
+    await expect(pelagoBtns.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(pelagoBtns.nth(0)).toHaveAttribute('aria-expanded', 'false');
+
+    // 1º Escape fecha apenas o glossário e devolve foco à 2ª ocorrência de "pélago", mantendo painel e grifo
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#gloss-popover')).not.toHaveClass(/open/);
+    await expect(page.locator('#verse-highlight-panel')).toBeVisible();
+    await expect(page.locator(`.gloss-word[data-gloss-uid="${secondPelagoUid}"]`)).toBeFocused();
+    await expect(page.locator('.verse-line[data-verse-idx="0"]')).toHaveClass(/highlighted/);
+
+    // Foco dentro do painel de grifos -> Escape fecha o painel e devolve foco a #btn-highlight-tool
+    await page.locator('#verse-select').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#verse-highlight-panel')).toBeHidden();
+    await expect(page.locator('#btn-highlight-tool')).toBeFocused();
+
+    // Camada coexistente (b): Modo Livro + #gloss-popover
+    await page.locator('#btn-focus-mode').click();
+    await expect(page.locator('body')).toHaveClass(/focus-mode/);
+    await pelagoBtns.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#gloss-popover')).toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#gloss-popover')).not.toHaveClass(/open/);
+    await expect(page.locator('body')).toHaveClass(/focus-mode/);
+    await expect(page.locator(`.gloss-word[data-gloss-uid="${secondPelagoUid}"]`)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('body')).not.toHaveClass(/focus-mode/);
+    await expect(page.locator('#btn-focus-mode')).toBeFocused();
+
+    // Desligar glossário: 0 botões em .poem-body e 8 focáveis em #poem-sheet
+    await page.locator('#btn-glossary').click();
+    const glossOff = await page.evaluate(() => {
+      const sheet = document.getElementById('poem-sheet');
+      return {
+        total: sheet.querySelectorAll('a[href], button:not([disabled]), select, textarea, input, [tabindex]:not([tabindex="-1"])').length,
+        glossCount: document.querySelectorAll('.poem-body button.gloss-word').length
+      };
+    });
+    expect(glossOff.glossCount).toBe(0);
+    expect(glossOff.total).toBe(8);
+  });
+
+  test('@aceite-N13 contraste real do contorno :focus-visible (>= 3:1 sem arredondamento) nos três temas e sem corte em desktop e 360px', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'pt-BR', serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await waitForCatalog(page, '330');
+    await page.locator(`.poem-item[data-poem-id="${SHORT_GLOSS_POEM}"]`).click();
+    await page.evaluate(() => document.getElementById('update-banner').classList.add('visible'));
+
+    const targets = [
+      { label: 'skip-link', sel: '#skip-to-list' },
+      { label: 'trail-chip.active', sel: '.trail-chip.active' },
+      { label: 'trail-chip (inactive)', sel: '.trail-chip:not(.active)' },
+      { label: 'nav-tab.active', sel: '#tab-poemas' },
+      { label: 'potd-card', sel: '.potd-card' },
+      { label: 'poem-item.active', sel: '.poem-item.active' },
+      { label: 'btn-highlight-tool', sel: '#btn-highlight-tool' },
+      { label: 'update-btn', sel: '#btn-apply-update' }
+    ];
+
+    const measureFocus = async (p, sel) => {
+      const loc = p.locator(sel).first();
+      await p.keyboard.press('Shift');
+      await loc.focus();
+      await p.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 40)));
+      const raw = await loc.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const findOpaqueBg = (node) => {
+          let cur = node;
+          while (cur && cur !== document.documentElement) {
+            const bg = getComputedStyle(cur).backgroundColor;
+            const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+            if (m && (m[4] === undefined || Number(m[4]) > 0.05)) return bg;
+            cur = cur.parentElement;
+          }
+          return getComputedStyle(document.body).backgroundColor;
+        };
+        const r = el.getBoundingClientRect();
+        const outOff = parseFloat(cs.outlineOffset) || 0;
+        const outW = parseFloat(cs.outlineWidth) || 0;
+        const expand = Math.max(0, outOff + outW);
+        const clips = [];
+        let anc = el.parentElement;
+        while (anc && anc !== document.documentElement) {
+          const acs = getComputedStyle(anc);
+          if (acs.overflow !== 'visible' || acs.overflowX !== 'visible' || acs.overflowY !== 'visible') {
+            const ar = anc.getBoundingClientRect();
+            const clipped = {
+              anc: anc.className || anc.tagName,
+              top: r.top - expand < ar.top - 0.5,
+              bottom: r.bottom + expand > ar.bottom + 0.5,
+              left: r.left - expand < ar.left - 0.5,
+              right: r.right + expand > ar.right + 0.5
+            };
+            if (clipped.top || clipped.bottom || clipped.left || clipped.right) clips.push(clipped);
+          }
+          anc = anc.parentElement;
+        }
+        return {
+          fv: el.matches(':focus-visible'),
+          outlineStyle: cs.outlineStyle,
+          outlineWidth: cs.outlineWidth,
+          outlineOffset: cs.outlineOffset,
+          outlineColor: cs.outlineColor,
+          selfBg: findOpaqueBg(el),
+          parentBg: findOpaqueBg(el.parentElement),
+          clips
+        };
+      });
+      const outRgb = parseRgbCss(raw.outlineColor);
+      const refBg = (parseFloat(raw.outlineOffset) || 0) < 0 ? raw.selfBg : raw.parentBg;
+      const ratio = contrastRatioRawRgb(outRgb, parseRgbCss(refBg));
+      return { ...raw, refBg, ratio };
+    };
+
+    for (const theme of ['sepia', 'claro', 'escuro']) {
+      await page.locator(`[data-theme-btn="${theme}"]`).click();
+      await page.waitForTimeout(60);
+      for (const t of targets) {
+        const res = await measureFocus(page, t.sel);
+        expect(res.fv, `${theme} ${t.label} :focus-visible`).toBe(true);
+        expect(res.ratio, `${theme} ${t.label} (${res.outlineColor} vs ${res.refBg})`).toBeGreaterThanOrEqual(3.0);
+        expect(res.clips, `${theme} ${t.label} desktop clip`).toEqual([]);
+      }
+    }
+
+    // Mobile 360x800: conferir ausência de recorte no contorno de foco
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.evaluate(() => document.body.classList.remove('mobile-reading'));
+    for (const sel of ['.trail-chip.active', '.trail-chip:not(.active)', '#tab-poemas', '.potd-card', '.poem-item.active', '#btn-apply-update']) {
+      const res = await measureFocus(page, sel);
+      expect(res.ratio, `mobile-360 ${sel}`).toBeGreaterThanOrEqual(3.0);
+      expect(res.clips, `mobile-360 ${sel} clip`).toEqual([]);
+    }
+
+    await context.close();
   });
 });
