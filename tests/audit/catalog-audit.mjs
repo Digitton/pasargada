@@ -43,12 +43,16 @@ function relLuminance([r, g, b]) {
   return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
 }
 
-function contrastRatio(hex1, hex2) {
+function contrastRatioRaw(hex1, hex2) {
   const l1 = relLuminance(hexToRgb(hex1));
   const l2 = relLuminance(hexToRgb(hex2));
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
-  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function contrastRatio(hex1, hex2) {
+  return Number(contrastRatioRaw(hex1, hex2).toFixed(2));
 }
 
 function parseThemesCss(html) {
@@ -180,19 +184,25 @@ for (let day = 1; day <= 31; day++) {
 
 const themesCss = parseThemesCss(htmlRaw);
 const contrastReport = {};
+const contrastFailures = [];
 for (const [themeName, vars] of Object.entries(themesCss)) {
-  const bgs = ['--bg-page', '--bg-surface', '--bg-elevated'];
+  const bgs = ['--bg-page', '--bg-surface', '--bg-elevated', '--bg-hover', '--bg-active'];
   const fgs = ['--text-primary', '--text-secondary', '--text-muted', '--accent'];
   contrastReport[themeName] = {};
   for (const fg of fgs) {
     contrastReport[themeName][fg] = { color: vars[fg] };
     for (const bg of bgs) {
+      const rawRatio = contrastRatioRaw(vars[fg], vars[bg]);
+      const passAA = rawRatio >= 4.5;
       contrastReport[themeName][fg][bg] = {
         bgColor: vars[bg],
-        ratio: contrastRatio(vars[fg], vars[bg]),
-        passAA_normal: contrastRatio(vars[fg], vars[bg]) >= 4.5,
-        passAA_large: contrastRatio(vars[fg], vars[bg]) >= 3.0
+        ratio: Number(rawRatio.toFixed(3)),
+        passAA_normal: passAA,
+        passAA_large: rawRatio >= 3.0
       };
+      if (!passAA) {
+        contrastFailures.push(`${themeName}: ${fg} (${vars[fg]}) vs ${bg} (${vars[bg]}) = ${rawRatio.toFixed(3)}:1`);
+      }
     }
   }
 }
@@ -301,11 +311,13 @@ for (const p of potdDec2026.slice(0, 10)) {
   md.push(`- ${p.date}: índice ${p.index} → \`${p.id}\` (${p.autorId})`);
 }
 md.push('');
-md.push('## Contraste WCAG');
+md.push('## Contraste WCAG (3 temas × 5 fundos, sem arredondamento)');
 for (const [themeName, tokens] of Object.entries(contrastReport)) {
   md.push(`### Tema ${themeName}`);
   for (const [fg, info] of Object.entries(tokens)) {
-    md.push(`- \`${fg}\` (${info.color}): vs \`--bg-page\`=${info['--bg-page'].ratio}:1 (AA=${info['--bg-page'].passAA_normal}), vs \`--bg-surface\`=${info['--bg-surface'].ratio}:1 (AA=${info['--bg-surface'].passAA_normal}), vs \`--bg-elevated\`=${info['--bg-elevated'].ratio}:1 (AA=${info['--bg-elevated'].passAA_normal})`);
+    const parts = ['--bg-page', '--bg-surface', '--bg-elevated', '--bg-hover', '--bg-active']
+      .map((bg) => `vs \`${bg}\`=${info[bg].ratio}:1 (AA=${info[bg].passAA_normal})`);
+    md.push(`- \`${fg}\` (${info.color}): ${parts.join(', ')}`);
   }
 }
 
@@ -322,6 +334,7 @@ if (missingRequiredFields.length > 0) errors.push(`Campos obrigatórios ausentes
 if (multiEditionWorks.length !== 3 || invalidMultiEdition.length > 0) errors.push(`Obras multiedição inválidas: count=${multiEditionWorks.length}, invalid=${invalidMultiEdition.length}`);
 if (!camoesBothPresent) errors.push('Variantes de Camões (E-06) não preservadas');
 if (bioInconsistencies.length > 0) errors.push(`Inconsistências de biografia: ${bioInconsistencies.map((b) => b.autor).join(', ')}`);
+if (contrastFailures.length > 0) errors.push(`Falhas de contraste WCAG AA (<4.5:1): ${contrastFailures.join('; ')}`);
 
 console.log('Auditoria concluida:', JSON.stringify({
   builtinPoems: report.counts.builtinPoems,
@@ -333,7 +346,8 @@ console.log('Auditoria concluida:', JSON.stringify({
   multiEditionWorks: multiEditionWorks.length,
   camoesBothPresent,
   bioInconsistencies: bioInconsistencies.length,
-  missingRequiredFields: missingRequiredFields.length
+  missingRequiredFields: missingRequiredFields.length,
+  contrastFailures: contrastFailures.length
 }));
 
 if (errors.length > 0) {

@@ -225,7 +225,7 @@ test.describe('26 — Revisão de Fechamento da 1B: Backup v3, Reversão v0.4.1,
     await resetServer(request);
     await p.reload();
     await waitForCatalog(p, '332'); // 330 oficiais + 1 pessoal legado + 1 colisão isolada
-    expect(await p.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.0');
+    expect(await p.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.1');
 
     await importFixtureFile(p, FIXTURE_POEMA);
     await waitForCatalog(p, '333');
@@ -270,7 +270,7 @@ test.describe('26 — Revisão de Fechamento da 1B: Backup v3, Reversão v0.4.1,
     await resetServer(request);
     await p.reload();
     await waitForCatalog(p, '333');
-    expect(await p.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.0');
+    expect(await p.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.1');
 
     const finalState = await getAllStorage(p);
     const customList = JSON.parse(finalState.pasargada_custom_poems_v1);
@@ -355,8 +355,8 @@ test.describe('26 — Revisão de Fechamento da 1B: Backup v3, Reversão v0.4.1,
       await new Promise((r) => setTimeout(r, 800));
       return { caches: await caches.keys(), hasWaiting: Boolean(reg.waiting) };
     });
-    expect(swAttempt.caches).toContain('pasargada-app-0.5.0-1');
-    expect(swAttempt.caches).not.toContain('pasargada-app-0.5.0-2');
+    expect(swAttempt.caches).toContain('pasargada-app-0.5.1-1');
+    expect(swAttempt.caches).not.toContain('pasargada-app-0.5.1-2');
     expect(swAttempt.hasWaiting).toBe(false);
     await swCtx.close();
   });

@@ -6,7 +6,7 @@
   <title>Pasárgada — Antologia de Poesia Clássica</title>
   <meta name="description" content="Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), 100% offline." />
   <meta name="theme-color" content="#8B3A2B" />
-  <meta name="pasargada-app-version" content="0.5.0" />
+  <meta name="pasargada-app-version" content="0.5.1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Pasárgada" />
@@ -102,8 +102,8 @@
       --bg-hover: #E7DCC6;
       --bg-active: #E2D4BA;
       --text-primary: #2C241B;
-      --text-secondary: #685948;
-      --text-muted: #8C7B67;
+      --text-secondary: #574A3B;
+      --text-muted: #685948;
       --accent: #8B3A2B;
       --accent-soft: rgba(139, 58, 43, 0.11);
       --border: #DED2BC;
@@ -121,8 +121,8 @@
       --bg-hover: #EAE7DF;
       --bg-active: #E4DFD4;
       --text-primary: #1F1D1A;
-      --text-secondary: #5C574F;
-      --text-muted: #827C72;
+      --text-secondary: #524D45;
+      --text-muted: #686259;
       --accent: #7A2E22;
       --accent-soft: rgba(122, 46, 34, 0.10);
       --border: #E5E1D8;
@@ -140,8 +140,8 @@
       --bg-hover: #302B26;
       --bg-active: #3A332C;
       --text-primary: #EAE2D0;
-      --text-secondary: #ADA392;
-      --text-muted: #7F7668;
+      --text-secondary: #BEB4A3;
+      --text-muted: #A59B8B;
       --accent: #D69B66;
       --accent-soft: rgba(214, 155, 102, 0.14);
       --border: #332E28;
@@ -370,10 +370,9 @@
       font-family: 'Inter', system-ui, sans-serif;
       font-size: 13px;
       color: var(--text-primary);
-      outline: none;
     }
 
-    .search-input::placeholder { color: var(--text-muted); }
+    .search-input::placeholder { color: var(--text-muted); opacity: 1; }
     .search-input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
@@ -873,7 +872,21 @@
       font-family: 'Inter', system-ui, sans-serif;
       font-size: 11.5px;
       color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
     }
+
+    .reader-jump-link {
+      color: var(--accent);
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .reader-jump-link:hover { text-decoration-thickness: 2px; }
 
     .ornament-divider {
       display: flex;
@@ -920,8 +933,25 @@
       box-shadow: inset 3px 0 0 var(--verse-mark-border);
     }
 
-    /* Glossary Word */
+    .verse-line.verse-preview-active {
+      background-color: var(--accent-soft);
+      outline: 2px dashed var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* Glossary Word (semantic button inside neutral verse text) */
     .gloss-word {
+      font: inherit;
+      color: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+      display: inline;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: none;
+      text-align: inherit;
+      vertical-align: baseline;
       border-bottom: 1.5px dotted var(--accent);
       cursor: help;
       border-radius: 2px;
@@ -932,9 +962,50 @@
       background-color: var(--accent-soft);
     }
 
-    body.glossary-off .gloss-word {
-      border-bottom: none;
-      cursor: pointer;
+    /* Accessible Highlight Panel (on-demand) */
+    .highlight-panel {
+      padding: 10px 24px 12px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .highlight-panel-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .highlight-panel-label {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .highlight-verse-select {
+      flex: 1 1 220px;
+      min-width: 0;
+      max-width: 100%;
+      margin-bottom: 0;
+    }
+
+    .highlight-verse-preview {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 10px;
+      overflow-wrap: anywhere;
     }
 
     /* Glossary Popover */
@@ -1070,9 +1141,9 @@
       line-height: 1.55;
       color: var(--text-primary);
       resize: vertical;
-      outline: none;
     }
 
+    .notes-textarea::placeholder { color: var(--text-muted); opacity: 1; }
     .notes-textarea:focus { border-color: var(--accent); }
     .notes-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
     .notes-recovery-banner {
@@ -1425,7 +1496,109 @@
 
     .is-hidden { display: none !important; }
 
+    /* Accessibility: Skip links, screen-reader live region, focus-visible & reduced motion */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-links {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 100;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .skip-link {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .skip-link:focus,
+    .skip-link:focus-visible {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip: auto;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background-color: var(--accent);
+      color: #FAF6EC;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: var(--shadow);
+      outline: 2.5px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+
+    [data-theme="escuro"] .skip-link:focus,
+    [data-theme="escuro"] .skip-link:focus-visible {
+      color: #171513;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .search-input:focus-visible,
+    .notes-textarea:focus-visible,
+    .form-select:focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 0;
+    }
+
+    .nav-tab:focus-visible,
+    .trail-chip:focus-visible,
+    .poem-item:focus-visible,
+    .author-item:focus-visible,
+    .quote-item:focus-visible,
+    .potd-card:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .trail-chip.active:focus-visible,
+    .update-btn:focus-visible,
+    .icon-btn.primary-action:hover:focus-visible {
+      outline-color: var(--text-primary);
+    }
+
+    .poem-title,
+    .verse-line,
+    .notes-card,
+    .poem-item {
+      scroll-margin-top: 120px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
     @media (max-width: 880px) {
+      .highlight-panel { padding: 10px 14px 12px; }
       .topbar { padding: 10px 14px; }
       .brand-sub { display: none; }
       .btn-label-desktop { display: none; }
@@ -1447,6 +1620,11 @@
   </style>
 </head>
 <body>
+  <nav class="skip-links" aria-label="Atalhos de navegação">
+    <a href="#list-container" id="skip-to-list" class="skip-link">Ir para a lista de poemas</a>
+    <a href="#poem-heading" id="skip-to-reader" class="skip-link">Ir para o poema</a>
+  </nav>
+  <div id="sr-live-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <button type="button" id="btn-exit-focus" class="focus-exit-btn">✕ Sair do Modo Livro</button>
 
   <header class="topbar">
@@ -1459,7 +1637,7 @@
     </div>
 
     <div class="topbar-actions">
-      <button type="button" id="btn-random" class="icon-btn primary-action" title="Sortear um poema aleatório">
+      <button type="button" id="btn-random" class="icon-btn primary-action" title="Sortear um poema aleatório" aria-label="Poema Aleatório">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="16 3 21 3 21 8"></polyline>
           <line x1="4" y1="20" x2="21" y2="3"></line>
@@ -1470,7 +1648,7 @@
         <span class="btn-label-desktop">Poema Aleatório</span>
       </button>
 
-      <button type="button" id="btn-data-modal" class="icon-btn" title="Acervo JSON e backup local">
+      <button type="button" id="btn-data-modal" class="icon-btn" title="Acervo JSON e backup local" aria-label="Acervo e dados pessoais">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
@@ -1497,13 +1675,13 @@
       </div>
 
       <nav class="nav-tabs" role="tablist" aria-label="Seções">
-        <button type="button" class="nav-tab active" data-tab="poemas" role="tab" aria-selected="true">
+        <button type="button" id="tab-poemas" class="nav-tab active" data-tab="poemas" role="tab" aria-selected="true" aria-controls="list-container" tabindex="0">
           Poemas <span class="tab-badge" id="count-poemas">0</span>
         </button>
-        <button type="button" class="nav-tab" data-tab="autores" role="tab" aria-selected="false">
+        <button type="button" id="tab-autores" class="nav-tab" data-tab="autores" role="tab" aria-selected="false" aria-controls="list-container" tabindex="-1">
           Autores <span class="tab-badge" id="count-autores">0</span>
         </button>
-        <button type="button" class="nav-tab" data-tab="favoritos" role="tab" aria-selected="false">
+        <button type="button" id="tab-favoritos" class="nav-tab" data-tab="favoritos" role="tab" aria-selected="false" aria-controls="list-container" tabindex="-1">
           Salvos <span class="tab-badge" id="count-favoritos">0</span>
         </button>
       </nav>
@@ -1526,7 +1704,7 @@
         <button type="button" id="filter-clear" class="filter-clear-btn">Ver todos</button>
       </div>
 
-      <div class="list-scroll" id="list-container"></div>
+      <div class="list-scroll" id="list-container" role="tabpanel" aria-labelledby="tab-poemas" tabindex="-1"></div>
     </aside>
 
     <!-- Reader Pane -->
@@ -1539,9 +1717,9 @@
           </button>
 
           <div class="segmented" role="group" aria-label="Tema de leitura">
-            <button type="button" class="seg-btn" data-theme-btn="claro">Claro</button>
-            <button type="button" class="seg-btn active" data-theme-btn="sepia">Sépia</button>
-            <button type="button" class="seg-btn" data-theme-btn="escuro">Escuro</button>
+            <button type="button" class="seg-btn" data-theme-btn="claro" aria-pressed="false">Claro</button>
+            <button type="button" class="seg-btn active" data-theme-btn="sepia" aria-pressed="true">Sépia</button>
+            <button type="button" class="seg-btn" data-theme-btn="escuro" aria-pressed="false">Escuro</button>
           </div>
 
           <div class="segmented" role="group" aria-label="Tamanho da fonte">
@@ -1556,7 +1734,7 @@
         </div>
 
         <div class="reader-toolbar-right">
-          <button type="button" id="btn-speak" class="icon-btn" title="Ouvir declamação do poema">
+          <button type="button" id="btn-speak" class="icon-btn" title="Ouvir declamação do poema" aria-label="Ouvir declamação">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -1564,12 +1742,20 @@
             <span id="speak-label" class="btn-label-desktop">Ouvir</span>
           </button>
 
-          <button type="button" id="btn-glossary" class="icon-btn active-toggle" title="Ativar/desativar notas de vocabulário clássico">
+          <button type="button" id="btn-highlight-tool" class="icon-btn" aria-expanded="false" aria-controls="verse-highlight-panel" aria-label="Grifar versos" title="Grifar versos pelo teclado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span class="btn-label-desktop">Grifar versos</span>
+          </button>
+
+          <button type="button" id="btn-glossary" class="icon-btn active-toggle" aria-pressed="true" aria-label="Glossário poético" title="Ativar/desativar notas de vocabulário clássico">
             <span class="btn-label-desktop">Glossário</span>
             <span aria-hidden="true">Aa</span>
           </button>
 
-          <button type="button" id="btn-share-card" class="icon-btn" title="Gerar cartão de versos para compartilhar">
+          <button type="button" id="btn-share-card" class="icon-btn" aria-label="Gerar cartão de versos" title="Gerar cartão de versos para compartilhar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
               <circle cx="8.5" cy="8.5" r="1.5"></circle>
@@ -1578,7 +1764,7 @@
             <span class="btn-label-desktop">Cartão</span>
           </button>
 
-          <button type="button" id="btn-focus-mode" class="icon-btn" title="Modo Livro (tela cheia)">
+          <button type="button" id="btn-focus-mode" class="icon-btn" aria-label="Modo Livro (tela cheia)" title="Modo Livro (tela cheia)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 3 21 3 21 9"></polyline>
               <polyline points="9 21 3 21 3 15"></polyline>
@@ -1587,14 +1773,14 @@
             </svg>
           </button>
 
-          <button type="button" id="btn-favorite" class="icon-btn fav-btn" aria-pressed="false">
+          <button type="button" id="btn-favorite" class="icon-btn fav-btn" aria-pressed="false" aria-label="Favoritar poema">
             <svg id="fav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
             <span id="fav-label" class="btn-label-desktop">Favoritar</span>
           </button>
 
-          <button type="button" id="btn-copy" class="icon-btn" title="Copiar poema">
+          <button type="button" id="btn-copy" class="icon-btn" aria-label="Copiar poema" title="Copiar poema">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -1603,14 +1789,24 @@
         </div>
       </div>
 
+      <section id="verse-highlight-panel" class="highlight-panel is-hidden" aria-label="Grifar versos">
+        <div class="highlight-panel-row">
+          <label for="verse-select" class="highlight-panel-label">Verso</label>
+          <select id="verse-select" class="form-select highlight-verse-select"></select>
+          <button type="button" id="btn-toggle-verse-highlight" class="icon-btn primary-action" aria-pressed="false">Grifar verso</button>
+          <button type="button" id="btn-close-highlight-panel" class="icon-btn">Fechar</button>
+        </div>
+        <div id="verse-highlight-preview" class="highlight-verse-preview"></div>
+      </section>
+
       <div class="reader-scroll" id="reader-scroll">
         <article class="poem-sheet" id="poem-sheet"></article>
       </div>
     </section>
   </main>
 
-  <!-- Glossary Popover -->
-  <div id="gloss-popover" class="gloss-popover" role="dialog" aria-label="Nota de vocabulário">
+  <!-- Glossary Popover (non-modal layer) -->
+  <div id="gloss-popover" class="gloss-popover" role="region" aria-labelledby="gloss-pop-term" tabindex="-1">
     <div class="gloss-pop-head">
       <span id="gloss-pop-term" class="gloss-pop-term"></span>
       <button type="button" id="gloss-pop-close" class="text-btn" aria-label="Fechar nota">✕</button>
@@ -1696,7 +1892,7 @@
         <h3>Restaurar backup</h3>
         <p>Aceita backups completos (v3 e v2) e legados (v1). Nada é alterado antes da validação integral e da confirmação na prévia.</p>
         <div class="modal-row" style="margin-bottom:8px;">
-          <input type="file" id="restore-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
+          <input type="file" id="restore-file-input" tabindex="-1" aria-hidden="true" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
           <button type="button" id="btn-restore-file" class="icon-btn">Escolher arquivo de backup</button>
         </div>
         <textarea id="restore-paste-input" class="notes-textarea" style="min-height:70px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;" placeholder="Ou cole aqui o JSON de um backup..."></textarea>
@@ -1732,7 +1928,7 @@
         <h3>Importar poemas (JSON)</h3>
         <p>Adiciona novos poemas à sua coleção pessoal neste dispositivo. Para restaurar favoritos, grifos e notas, use <strong>Restaurar backup</strong> acima.</p>
         <div class="modal-row" style="margin-bottom:8px;">
-          <input type="file" id="json-file-input" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
+          <input type="file" id="json-file-input" tabindex="-1" aria-hidden="true" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" />
           <button type="button" id="btn-import-json" class="icon-btn">Importar arquivo .json</button>
         </div>
         <textarea id="json-paste-input" class="notes-textarea" style="min-height:70px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;" placeholder="Ou cole aqui o JSON de poemas..."></textarea>
@@ -1763,7 +1959,7 @@
         </div>
       </div>
 
-      <p id="app-version-footer" style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.5.0 • PWA Offline</p>
+      <p id="app-version-footer" style="font-family:'Inter',sans-serif;font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">Pasárgada v0.5.1 • PWA Offline</p>
     </div>
   </div>
 
@@ -1781,7 +1977,7 @@
 
   <script>
     (function () {
-      const APP_VERSION = '0.5.0';
+      const APP_VERSION = '0.5.1';
       const CATALOG_SCHEMA_VERSION = 2;
       const BACKUP_SCHEMA_VERSION = 3;
       const STORAGE_KEYS = {
@@ -3135,6 +3331,12 @@
         spacingLabel: document.getElementById('spacing-label'),
         btnSpeak: document.getElementById('btn-speak'),
         speakLabel: document.getElementById('speak-label'),
+        btnHighlightTool: document.getElementById('btn-highlight-tool'),
+        verseHighlightPanel: document.getElementById('verse-highlight-panel'),
+        verseSelect: document.getElementById('verse-select'),
+        verseHighlightPreview: document.getElementById('verse-highlight-preview'),
+        btnToggleVerseHighlight: document.getElementById('btn-toggle-verse-highlight'),
+        btnCloseHighlightPanel: document.getElementById('btn-close-highlight-panel'),
         btnGlossary: document.getElementById('btn-glossary'),
         btnShareCard: document.getElementById('btn-share-card'),
         btnFocusMode: document.getElementById('btn-focus-mode'),
@@ -3202,8 +3404,207 @@
         storageAlert: document.getElementById('storage-alert'),
         storageAlertText: document.getElementById('storage-alert-text'),
         btnStorageAlertDetails: document.getElementById('btn-storage-alert-details'),
+        skipToList: document.getElementById('skip-to-list'),
+        skipToReader: document.getElementById('skip-to-reader'),
+        srLiveRegion: document.getElementById('sr-live-region'),
+        readerScroll: document.getElementById('reader-scroll'),
         toast: document.getElementById('toast')
       };
+
+      // Accessibility state & helpers (1D — P08)
+      let activeGlossaryTriggerUid = null;
+      let activeModalEl = null;
+      let activeModalReturnFocus = null;
+      let activeModalFallbackSelector = null;
+      let lastListPoemId = null;
+      let lastListScrollTop = 0;
+      let selectedVersePanelIdx = 0;
+      let glossLineUidCounter = 0;
+
+      function announceSR(text) {
+        if (!els.srLiveRegion) return;
+        els.srLiveRegion.textContent = '';
+        setTimeout(() => {
+          if (els.srLiveRegion) els.srLiveRegion.textContent = text;
+        }, 16);
+      }
+
+      function prefersReducedMotion() {
+        return typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      function safeScrollToTop() {
+        const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+        try {
+          window.scrollTo({ top: 0, behavior });
+        } catch (err) {
+          window.scrollTo(0, 0);
+        }
+      }
+
+      function isMobileViewport() {
+        return window.innerWidth <= 880;
+      }
+
+      function getFocusableIn(container) {
+        if (!container) return [];
+        const selector = [
+          'a[href]',
+          'button:not([disabled])',
+          'input:not([disabled]):not([type="hidden"])',
+          'select:not([disabled])',
+          'textarea:not([disabled])',
+          '[tabindex]:not([tabindex="-1"])'
+        ].join(',');
+        return Array.from(container.querySelectorAll(selector)).filter((el) => {
+          if (el.getAttribute('aria-hidden') === 'true') return false;
+          if (el.closest('.is-hidden')) return false;
+          if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return false;
+          const style = getComputedStyle(el);
+          return style.visibility !== 'hidden' && style.display !== 'none';
+        });
+      }
+
+      function setBackgroundInert(modalEl, makeInert) {
+        // Apply inert/aria-hidden strictly to direct siblings of the modal in <body>
+        Array.from(document.body.children).forEach((child) => {
+          if (child === modalEl || child.id === 'sr-live-region' || child.id === 'toast') return;
+          if (child.tagName === 'SCRIPT' || child.tagName === 'STYLE') return;
+          if (makeInert) {
+            if (!child.hasAttribute('data-prev-aria-hidden')) {
+              child.setAttribute('data-prev-aria-hidden', child.getAttribute('aria-hidden') || '');
+            }
+            child.inert = true;
+            child.setAttribute('aria-hidden', 'true');
+          } else {
+            if (child.hasAttribute('data-prev-aria-hidden')) {
+              const prev = child.getAttribute('data-prev-aria-hidden');
+              child.removeAttribute('data-prev-aria-hidden');
+              if (prev) child.setAttribute('aria-hidden', prev);
+              else child.removeAttribute('aria-hidden');
+            } else {
+              child.removeAttribute('aria-hidden');
+            }
+            child.inert = false;
+          }
+        });
+      }
+
+      function openModalDialog(modalEl, initialFocusSelector, fallbackSelector) {
+        if (!modalEl) return;
+        closeGlossaryPopover(false);
+        if (activeModalEl && activeModalEl !== modalEl) {
+          closeModalDialog(activeModalEl, false);
+        }
+        activeModalEl = modalEl;
+        activeModalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        activeModalFallbackSelector = fallbackSelector || null;
+        modalEl.classList.add('open');
+        setBackgroundInert(modalEl, true);
+        const preferred = initialFocusSelector ? modalEl.querySelector(initialFocusSelector) : null;
+        const focusTarget = preferred || getFocusableIn(modalEl)[0] || modalEl;
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+          focusTarget.focus();
+        }
+      }
+
+      function closeModalDialog(modalEl, restoreFocus = true) {
+        if (!modalEl) return;
+        modalEl.classList.remove('open');
+        if (activeModalEl === modalEl) {
+          setBackgroundInert(modalEl, false);
+          const returnEl = activeModalReturnFocus;
+          const fallbackSel = activeModalFallbackSelector;
+          activeModalEl = null;
+          activeModalReturnFocus = null;
+          activeModalFallbackSelector = null;
+          if (restoreFocus) {
+            if (returnEl && document.body.contains(returnEl) && !returnEl.closest('.is-hidden') && !returnEl.disabled) {
+              returnEl.focus();
+            } else if (fallbackSel) {
+              const fb = document.querySelector(fallbackSel);
+              if (fb && typeof fb.focus === 'function') fb.focus();
+            }
+          }
+        }
+      }
+
+      function closeGlossaryPopover(restoreFocus = false) {
+        if (!els.glossPopover) return;
+        const wasOpen = els.glossPopover.classList.contains('open');
+        els.glossPopover.classList.remove('open');
+        const prevUid = activeGlossaryTriggerUid;
+        activeGlossaryTriggerUid = null;
+        document.querySelectorAll('.gloss-word[aria-expanded="true"]').forEach((btn) => {
+          btn.setAttribute('aria-expanded', 'false');
+        });
+        if (wasOpen && restoreFocus && prevUid) {
+          const trigger = els.poemSheet.querySelector(`.gloss-word[data-gloss-uid="${CSS.escape(prevUid)}"]`);
+          if (trigger && typeof trigger.focus === 'function') trigger.focus();
+        }
+      }
+
+      function syncHighlightPanel() {
+        if (!els.verseHighlightPanel || els.verseHighlightPanel.classList.contains('is-hidden')) return;
+        const poem = getPoemById(state.selectedPoemId);
+        if (!poem) return;
+        const lines = getPoemLines(poem);
+        const activeSet = getActiveHighlightIndicesForPoem(poem);
+        if (selectedVersePanelIdx < 0 || selectedVersePanelIdx >= lines.length) {
+          selectedVersePanelIdx = 0;
+        }
+        const prevFocused = document.activeElement === els.verseSelect;
+        els.verseSelect.innerHTML = lines.map((line, i) => {
+          const mark = activeSet.has(i) ? ' [grifado]' : '';
+          const snippet = line.length > 72 ? `${line.slice(0, 72)}…` : line;
+          return `<option value="${i}">Verso ${i + 1}${mark} — ${escapeHtml(snippet)}</option>`;
+        }).join('');
+        els.verseSelect.value = String(selectedVersePanelIdx);
+        const curText = lines[selectedVersePanelIdx] || '';
+        const isHL = activeSet.has(selectedVersePanelIdx);
+        els.verseHighlightPreview.textContent = `Verso ${selectedVersePanelIdx + 1}: ${curText}`;
+        els.btnToggleVerseHighlight.setAttribute('aria-pressed', isHL ? 'true' : 'false');
+        els.btnToggleVerseHighlight.classList.toggle('active-toggle', isHL);
+        els.poemSheet.querySelectorAll('.verse-line.verse-preview-active').forEach((el) => {
+          el.classList.remove('verse-preview-active');
+        });
+        const targetVerseEl = els.poemSheet.querySelector(`.verse-line[data-verse-idx="${selectedVersePanelIdx}"]`);
+        if (targetVerseEl) {
+          targetVerseEl.classList.add('verse-preview-active');
+        }
+        if (prevFocused) els.verseSelect.focus();
+      }
+
+      function openHighlightPanel() {
+        if (!els.verseHighlightPanel) return;
+        closeGlossaryPopover(false);
+        els.verseHighlightPanel.classList.remove('is-hidden');
+        els.btnHighlightTool.setAttribute('aria-expanded', 'true');
+        els.btnHighlightTool.classList.add('active-toggle');
+        const poem = getPoemById(state.selectedPoemId);
+        if (poem) {
+          const lines = getPoemLines(poem);
+          if (selectedVersePanelIdx >= lines.length) selectedVersePanelIdx = 0;
+        }
+        syncHighlightPanel();
+        const targetEl = els.poemSheet.querySelector(`.verse-line[data-verse-idx="${selectedVersePanelIdx}"]`);
+        if (targetEl) targetEl.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        els.verseSelect.focus();
+      }
+
+      function closeHighlightPanel(restoreFocus = false) {
+        if (!els.verseHighlightPanel) return;
+        els.verseHighlightPanel.classList.add('is-hidden');
+        els.btnHighlightTool.setAttribute('aria-expanded', 'false');
+        els.btnHighlightTool.classList.remove('active-toggle');
+        els.poemSheet.querySelectorAll('.verse-line.verse-preview-active').forEach((el) => {
+          el.classList.remove('verse-preview-active');
+        });
+        if (restoreFocus && els.btnHighlightTool) {
+          els.btnHighlightTool.focus();
+        }
+      }
 
       let toastTimer = null;
       function showToast(msg, kind) {
@@ -3812,7 +4213,9 @@
       function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.theme);
         document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.themeBtn === state.theme);
+          const active = btn.dataset.themeBtn === state.theme;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
       }
 
@@ -3833,6 +4236,7 @@
       function applyGlossaryToggle() {
         document.body.classList.toggle('glossary-off', !state.glossaryOn);
         els.btnGlossary.classList.toggle('active-toggle', state.glossaryOn);
+        els.btnGlossary.setAttribute('aria-pressed', state.glossaryOn ? 'true' : 'false');
       }
 
       function persistPreference(key, value) {
@@ -3853,17 +4257,72 @@
         els.countFavoritos.textContent = String(savedSet.size);
       }
 
+      function captureListFocusDescriptor() {
+        const ae = document.activeElement;
+        if (!ae || !els.listContainer.contains(ae)) return null;
+        if (ae.dataset.poemId) {
+          const all = Array.from(els.listContainer.querySelectorAll('[data-poem-id]'));
+          return { kind: 'poem', id: ae.dataset.poemId, index: all.indexOf(ae) };
+        }
+        if (ae.dataset.authorSelect) {
+          const all = Array.from(els.listContainer.querySelectorAll('[data-author-select]'));
+          return { kind: 'author', id: ae.dataset.authorSelect, index: all.indexOf(ae) };
+        }
+        if (ae.dataset.savedSub) {
+          return { kind: 'saved-sub', id: ae.dataset.savedSub };
+        }
+        if (ae.id === 'btn-retry-catalog') {
+          return { kind: 'retry' };
+        }
+        return { kind: 'container' };
+      }
+
+      function restoreListFocusDescriptor(desc) {
+        if (!desc) return;
+        if (desc.kind === 'poem') {
+          const exact = els.listContainer.querySelector(`[data-poem-id="${CSS.escape(desc.id)}"]`);
+          if (exact) { exact.focus(); return; }
+          const all = Array.from(els.listContainer.querySelectorAll('[data-poem-id]'));
+          if (all.length > 0) {
+            all[Math.min(Math.max(0, desc.index), all.length - 1)].focus();
+            return;
+          }
+          const subpanel = document.getElementById('saved-subpanel');
+          if (subpanel) { subpanel.focus(); return; }
+        } else if (desc.kind === 'author') {
+          const exact = els.listContainer.querySelector(`[data-author-select="${CSS.escape(desc.id)}"]`);
+          if (exact) { exact.focus(); return; }
+          const all = Array.from(els.listContainer.querySelectorAll('[data-author-select]'));
+          if (all.length > 0) {
+            all[Math.min(Math.max(0, desc.index), all.length - 1)].focus();
+            return;
+          }
+        } else if (desc.kind === 'saved-sub') {
+          const exact = els.listContainer.querySelector(`[data-saved-sub="${CSS.escape(desc.id)}"]`);
+          if (exact) { exact.focus(); return; }
+        } else if (desc.kind === 'retry') {
+          const btn = document.getElementById('btn-retry-catalog');
+          if (btn) { btn.focus(); return; }
+        }
+        els.listContainer.focus();
+      }
+
       function renderList() {
+        const focusDesc = captureListFocusDescriptor();
         updateCounts();
         document.querySelectorAll('.nav-tab').forEach((btn) => {
           const active = btn.dataset.tab === state.activeTab;
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.setAttribute('tabindex', active ? '0' : '-1');
         });
+        els.listContainer.setAttribute('aria-labelledby', `tab-${state.activeTab}`);
 
         els.trailsBar.style.display = state.activeTab === 'poemas' ? 'flex' : 'none';
         document.querySelectorAll('.trail-chip').forEach((chip) => {
-          chip.classList.toggle('active', chip.dataset.trail === state.activeTrail);
+          const active = chip.dataset.trail === state.activeTrail;
+          chip.classList.toggle('active', active);
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
 
         if (state.selectedAuthorId && state.activeTab !== 'autores') {
@@ -3878,11 +4337,13 @@
 
         if (state.activeTab === 'autores') {
           renderAuthorsList(q);
+          restoreListFocusDescriptor(focusDesc);
           return;
         }
 
         if (state.activeTab === 'favoritos') {
           renderSavedTab(q);
+          restoreListFocusDescriptor(focusDesc);
           return;
         }
 
@@ -3912,9 +4373,11 @@
               : 'Não foi possível carregar o catálogo';
             const errDetail = state.catalogLoadError ? ` (${escapeHtml(state.catalogLoadError)})` : '';
             els.listContainer.innerHTML = html + `<div id="catalog-error-banner" class="empty-state" role="alert"><strong>${errTitle}</strong>Seus dados pessoais foram preservados${errDetail}.<div style="margin-top:12px;"><button type="button" id="btn-retry-catalog" class="pill-btn" style="display:inline-flex;align-items:center;gap:6px;">Tentar recarregar catálogo</button></div></div>`;
+            restoreListFocusDescriptor(focusDesc);
             return;
           }
           els.listContainer.innerHTML = html + '<div class="empty-state"><strong>Nenhum poema encontrado</strong>Tente outro filtro, trilha temática ou termo de busca.</div>';
+          restoreListFocusDescriptor(focusDesc);
           return;
         }
 
@@ -3922,6 +4385,7 @@
         html += `<div class="list-meta"><span>${label}</span><span>Domínio público</span></div>`;
         html += renderPoemItemsHtml(filtered, q);
         els.listContainer.innerHTML = html;
+        restoreListFocusDescriptor(focusDesc);
       }
 
       function renderPoemItemsHtml(list, normQuery) {
@@ -3960,15 +4424,16 @@
         const savedPoems = getFilteredPoems();
 
         let html = `
-          <div class="saved-subtabs">
-            <button type="button" class="trail-chip ${state.savedSubtab === 'poemas' ? 'active' : ''}" data-saved-sub="poemas">Poemas (${savedPoems.length})</button>
-            <button type="button" class="trail-chip ${state.savedSubtab === 'grifos' ? 'active' : ''}" data-saved-sub="grifos">Versos Grifados (${quotes.length})</button>
+          <div class="saved-subtabs" role="tablist" aria-label="Tipo de item salvo">
+            <button type="button" id="subtab-saved-poemas" class="trail-chip ${state.savedSubtab === 'poemas' ? 'active' : ''}" data-saved-sub="poemas" role="tab" aria-selected="${state.savedSubtab === 'poemas' ? 'true' : 'false'}" aria-controls="saved-subpanel" tabindex="${state.savedSubtab === 'poemas' ? '0' : '-1'}">Poemas (${savedPoems.length})</button>
+            <button type="button" id="subtab-saved-grifos" class="trail-chip ${state.savedSubtab === 'grifos' ? 'active' : ''}" data-saved-sub="grifos" role="tab" aria-selected="${state.savedSubtab === 'grifos' ? 'true' : 'false'}" aria-controls="saved-subpanel" tabindex="${state.savedSubtab === 'grifos' ? '0' : '-1'}">Versos Grifados (${quotes.length})</button>
           </div>
+          <div id="saved-subpanel" role="tabpanel" aria-labelledby="subtab-saved-${state.savedSubtab}" tabindex="-1">
         `;
 
         if (state.savedSubtab === 'grifos') {
           if (quotes.length === 0) {
-            html += '<div class="empty-state"><strong>Nenhum verso grifado ainda</strong>Toque em qualquer verso durante a leitura para guardá-lo no seu caderno de citações.</div>';
+            html += '<div class="empty-state"><strong>Nenhum verso grifado ainda</strong>Toque em qualquer verso ou use “Grifar versos” durante a leitura para guardá-lo no seu caderno de citações.</div>';
           } else {
             const stateLabels = {
               reancorado: 'Reancorado',
@@ -3995,6 +4460,7 @@
             html += renderPoemItemsHtml(savedPoems, normQuery);
           }
         }
+        html += '</div>';
         els.listContainer.innerHTML = html;
       }
 
@@ -4036,14 +4502,20 @@
         els.listContainer.innerHTML = html;
       }
 
-      // Annotate glossary words safely inside a single verse line
-      function formatVerseWithGlossary(lineText) {
+      // Annotate glossary words safely inside a single neutral verse line (no nested controls)
+      function formatVerseWithGlossary(lineText, verseIdx) {
+        if (!state.glossaryOn) {
+          return escapeHtml(lineText);
+        }
         const tokens = lineText.split(/([A-Za-zÀ-ÖØ-öø-ÿ]+)/);
         return tokens.map((tok) => {
           if (/^[A-Za-zÀ-ÖØ-öø-ÿ]+$/.test(tok)) {
             const norm = normalizeStr(tok);
             if (GLOSSARY_NORM[norm]) {
-              return `<span class="gloss-word" data-gloss="${escapeHtml(norm)}">${escapeHtml(tok)}</span>`;
+              glossLineUidCounter += 1;
+              const uid = `g-${verseIdx}-${glossLineUidCounter}`;
+              const expanded = activeGlossaryTriggerUid === uid ? 'true' : 'false';
+              return `<button type="button" class="gloss-word" data-gloss="${escapeHtml(norm)}" data-gloss-uid="${uid}" aria-expanded="${expanded}" aria-controls="gloss-popover">${escapeHtml(tok)}</button>`;
             }
           }
           return escapeHtml(tok);
@@ -4053,6 +4525,7 @@
       function renderReader() {
         const poem = getPoemById(state.selectedPoemId);
         if (!poem) return;
+        glossLineUidCounter = 0;
         const author = getAuthorById(poem.autorId);
         const isFav = state.favorites.has(poem.id);
         const noteText = state.notes[poem.id] || '';
@@ -4063,7 +4536,7 @@
         els.favIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
         els.favLabel.textContent = isFav ? 'Favorito' : 'Favoritar';
 
-        // Build clickable verses preserving stanzas
+        // Build neutral selectable/copyable verses preserving stanzas & indentation
         let globalLineIdx = 0;
         const stanzasHtml = poem.texto
           .trim()
@@ -4074,7 +4547,7 @@
               if (!clean) return '';
               const idx = globalLineIdx++;
               const isHL = poemHL.has(idx);
-              return `<span class="verse-line ${isHL ? 'highlighted' : ''}" data-verse-idx="${idx}">${formatVerseWithGlossary(clean)}</span>`;
+              return `<span class="verse-line ${isHL ? 'highlighted' : ''}" data-verse-idx="${idx}">${formatVerseWithGlossary(clean, idx)}</span>`;
             }).join('');
             return `<div class="poem-stanza">${linesHtml}</div>`;
           })
@@ -4093,7 +4566,7 @@
             <span>${escapeHtml(author.pais || 'Língua Portuguesa')}</span>
           </div>
 
-          <h1 class="poem-title">${escapeHtml(poem.titulo)}</h1>
+          <h1 id="poem-heading" class="poem-title" tabindex="-1">${escapeHtml(poem.titulo)}</h1>
 
           <div class="poem-byline">
             <span>por</span>
@@ -4102,7 +4575,10 @@
             <span><em>${escapeHtml(poem.livro)}</em>${poem.ano ? `, ${escapeHtml(poem.ano)}` : ''}</span>
           </div>
 
-          <div class="reader-hint">Toque em um verso para grifar • Palavras pontilhadas abrem o glossário</div>
+          <div class="reader-hint">
+            <span>Toque em um verso ou use “Grifar versos” • Palavras pontilhadas abrem o glossário</span>
+            <a href="#notes-section" id="link-jump-notes" class="reader-jump-link">Ir para anotações</a>
+          </div>
 
           <div class="ornament-divider" aria-hidden="true">❦</div>
 
@@ -4121,7 +4597,7 @@
             <p class="author-card-bio">${escapeHtml(author.biografia || 'Poeta clássico de língua portuguesa.')}</p>
           </section>
 
-          <section class="notes-card" aria-label="Anotações pessoais">
+          <section id="notes-section" class="notes-card" aria-label="Anotações pessoais">
             <div class="notes-header">
               <label for="poem-note-textarea" class="notes-title">Anotações pessoais</label>
               <span id="notes-status" class="notes-status ${state.unsavedNotes.has(poem.id) ? 'is-error' : ''}">${state.unsavedNotes.has(poem.id) ? 'Não salvo no dispositivo (em memória)' : (noteText.trim() ? 'Salvo no dispositivo' : 'Nenhuma nota')}</span>
@@ -4258,9 +4734,20 @@
 
         if (conflictHintBtn) {
           conflictHintBtn.addEventListener('click', () => {
-            if (typeof openDataModal === 'function') openDataModal();
+            if (typeof openDataModal === 'function') openDataModal('#poem-note-textarea');
           });
         }
+
+        const jumpNotesLink = document.getElementById('link-jump-notes');
+        if (jumpNotesLink && textarea) {
+          jumpNotesLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            textarea.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            textarea.focus();
+          });
+        }
+
+        syncHighlightPanel();
       }
 
       // Share Card Canvas Renderer
@@ -4379,8 +4866,15 @@
         const opts = buildCardOptions();
         els.cardExcerptSelect.innerHTML = opts.map((o) => `<option value="${escapeHtml(o.text)}">${escapeHtml(o.label)}</option>`).join('');
         state.cardTheme = state.theme;
-        document.querySelectorAll('[data-card-theme]').forEach((b) => b.classList.toggle('active', b.dataset.cardTheme === state.cardTheme));
-        els.shareModal.classList.add('open');
+        document.querySelectorAll('[data-card-theme]').forEach((b) => {
+          const active = b.dataset.cardTheme === state.cardTheme;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('[data-card-ratio]').forEach((b) => {
+          b.setAttribute('aria-pressed', b.classList.contains('active') ? 'true' : 'false');
+        });
+        openModalDialog(els.shareModal, '#btn-close-share', '#btn-share-card');
         drawShareCard();
         if (document.fonts && typeof document.fonts.load === 'function') {
           const needFontLoad = CARD_FONT_SPECS.some((spec) => !document.fonts.check(spec));
@@ -4392,15 +4886,31 @@
         }
       }
 
+      function closeShareModal(restoreFocus = true) {
+        closeModalDialog(els.shareModal, restoreFocus);
+      }
+
       function selectPoem(poemId, openMobileReader) {
         stopSpeech();
-        els.glossPopover.classList.remove('open');
+        closeGlossaryPopover(false);
+        const switchedPoem = state.selectedPoemId !== poemId;
+        if (openMobileReader && isMobileViewport() && !document.body.classList.contains('mobile-reading')) {
+          lastListPoemId = poemId;
+          lastListScrollTop = els.listContainer ? els.listContainer.scrollTop : 0;
+        }
         state.selectedPoemId = poemId;
         state.userSelectedPoem = true;
+        if (switchedPoem) {
+          selectedVersePanelIdx = 0;
+        }
         if (openMobileReader) document.body.classList.add('mobile-reading');
         renderList();
         renderReader();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        safeScrollToTop();
+        if (openMobileReader && isMobileViewport()) {
+          const heading = document.getElementById('poem-heading');
+          if (heading) heading.focus();
+        }
       }
 
       function pickRandomPoem() {
@@ -4504,107 +5014,136 @@
         }
       });
 
+      // Helper compartilhado para alternar grifo por toque/clique ou painel acessível
+      function toggleVerseHighlight(idx) {
+        const poemId = state.selectedPoemId;
+        const poem = getPoemById(poemId);
+        if (!poem || !Number.isInteger(idx) || idx < 0) return { ok: false };
+        const activeEd = getDefaultEdition(poem);
+        const lines = getPoemLines(activeEd.texto);
+        if (idx >= lines.length) return { ok: false };
+
+        const prevRecords = state.highlightRecords.slice();
+        const prevHlArr = Array.isArray(state.highlights[poemId]) ? state.highlights[poemId].slice() : null;
+        const prevHlRawExists = Object.prototype.hasOwnProperty.call(state.highlights, poemId);
+
+        const activeSet = getActiveHighlightIndicesForPoem(poem);
+        const wasHighlighted = activeSet.has(idx);
+
+        let nextRecords;
+        if (wasHighlighted) {
+          nextRecords = prevRecords.filter((r) => !(
+            r.obra_id === poemId &&
+            r.edicao_id === activeEd.edicao_id &&
+            (r.indice_atual === idx || (r.estado === 'ancorado' && r.indice_original === idx))
+          ));
+        } else {
+          const newRec = {
+            chave: makeHighlightRecordKey(poemId, activeEd.edicao_id, idx),
+            obra_id: poemId,
+            edicao_id: activeEd.edicao_id,
+            versao_texto: activeEd.versao_texto,
+            indice_original: idx,
+            texto_original: lines[idx] !== undefined ? lines[idx] : null,
+            contexto_anterior: idx > 0 ? lines[idx - 1] : null,
+            contexto_posterior: idx + 1 < lines.length ? lines[idx + 1] : null,
+            indice_atual: idx,
+            estado: 'ancorado',
+            motivo: null,
+            criado_em: new Date().toISOString()
+          };
+          nextRecords = prevRecords.filter((r) => r.chave !== newRec.chave);
+          nextRecords.push(newRec);
+        }
+
+        const curIdxSet = new Set(prevHlArr || []);
+        if (wasHighlighted) curIdxSet.delete(idx);
+        else curIdxSet.add(idx);
+        if (curIdxSet.size > 0) {
+          state.highlights[poemId] = Array.from(curIdxSet).sort((a, b) => a - b);
+        } else {
+          delete state.highlights[poemId];
+        }
+        state.highlightRecords = nextRecords;
+
+        // Etapa 1: gravar registros estruturados
+        const recRes = writeKey(AUX_KEYS.highlightRecords, state.highlightRecords);
+        if (!recRes.ok) {
+          state.highlightRecords = prevRecords;
+          if (prevHlRawExists && prevHlArr) state.highlights[poemId] = prevHlArr;
+          else delete state.highlights[poemId];
+          showToast(`Não foi possível salvar o grifo: ${describeStorageError(recRes)}`, 'error');
+          updateStorageAlert();
+          return { ok: false };
+        }
+
+        // Etapa 2: gravar chave legada compatível; reverter Etapa 1 em caso de falha
+        const hlRes = writeKey(STORAGE_KEYS.highlights, state.highlights);
+        if (!hlRes.ok) {
+          const rbRec = writeKey(AUX_KEYS.highlightRecords, prevRecords);
+          state.highlightRecords = prevRecords;
+          if (prevHlRawExists && prevHlArr) state.highlights[poemId] = prevHlArr;
+          else delete state.highlights[poemId];
+          const rbNote = rbRec.ok ? '' : ' (aviso: não foi possível reverter o registro estruturado)';
+          showToast(`Não foi possível salvar o grifo: ${describeStorageError(hlRes)}${rbNote}`, 'error');
+          updateStorageAlert();
+          return { ok: false };
+        }
+
+        const verseEl = els.poemSheet.querySelector(`.verse-line[data-verse-idx="${idx}"]`);
+        if (verseEl) verseEl.classList.toggle('highlighted', !wasHighlighted);
+        const feedback = wasHighlighted ? `Grifo removido do verso ${idx + 1}` : `Verso ${idx + 1} salvo no caderno de citações`;
+        showToast(wasHighlighted ? 'Grifo removido' : 'Verso salvo no caderno de citações');
+        announceSR(feedback);
+        updateStorageAlert();
+        renderList();
+        syncHighlightPanel();
+        return { ok: true, highlighted: !wasHighlighted };
+      }
+
+      function openGlossaryForButton(glossEl, moveFocusToClose) {
+        if (!glossEl || !state.glossaryOn) return;
+        const entry = GLOSSARY_NORM[glossEl.dataset.gloss];
+        if (!entry) return;
+        document.querySelectorAll('.gloss-word[aria-expanded="true"]').forEach((btn) => {
+          btn.setAttribute('aria-expanded', 'false');
+        });
+        activeGlossaryTriggerUid = glossEl.dataset.glossUid || null;
+        glossEl.setAttribute('aria-expanded', 'true');
+        els.glossPopTerm.textContent = entry.term;
+        els.glossPopDef.textContent = entry.def;
+        const rect = glossEl.getBoundingClientRect();
+        const pop = els.glossPopover;
+        pop.classList.add('open');
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - 324);
+        const top = rect.bottom + 8 + 120 > window.innerHeight ? Math.max(12, rect.top - 110) : rect.bottom + 8;
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+        announceSR(`${entry.term}: ${entry.def}`);
+        if (moveFocusToClose && els.glossPopClose) {
+          els.glossPopClose.focus();
+        }
+      }
+
       els.poemSheet.addEventListener('click', (e) => {
-        // 1. Glossary word click
+        // 1. Glossary word click/Enter/Space
         const glossEl = e.target.closest('.gloss-word');
         if (glossEl && state.glossaryOn) {
           e.stopPropagation();
-          const entry = GLOSSARY_NORM[glossEl.dataset.gloss];
-          if (entry) {
-            els.glossPopTerm.textContent = entry.term;
-            els.glossPopDef.textContent = entry.def;
-            const rect = glossEl.getBoundingClientRect();
-            const pop = els.glossPopover;
-            pop.classList.add('open');
-            const left = Math.min(Math.max(12, rect.left), window.innerWidth - 324);
-            const top = rect.bottom + 8 + 120 > window.innerHeight ? Math.max(12, rect.top - 110) : rect.bottom + 8;
-            pop.style.left = `${left}px`;
-            pop.style.top = `${top}px`;
-          }
+          openGlossaryForButton(glossEl, e.detail === 0);
           return;
         }
 
-        // 2. Verse highlight toggle (gravação estruturada recuperável por edição e verso)
+        // 2. Verse highlight toggle (skip when user selected text for copying)
         const verseEl = e.target.closest('.verse-line');
         if (verseEl) {
-          els.glossPopover.classList.remove('open');
+          const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
+          if (sel && sel.toString().trim().length > 0) {
+            return;
+          }
+          closeGlossaryPopover(false);
           const idx = Number(verseEl.dataset.verseIdx);
-          const poemId = state.selectedPoemId;
-          const poem = getPoemById(poemId);
-          if (!poem) return;
-          const activeEd = getDefaultEdition(poem);
-          const lines = getPoemLines(activeEd.texto);
-          const prevRecords = state.highlightRecords.slice();
-          const prevHlArr = Array.isArray(state.highlights[poemId]) ? state.highlights[poemId].slice() : null;
-          const prevHlRawExists = Object.prototype.hasOwnProperty.call(state.highlights, poemId);
-
-          const activeSet = getActiveHighlightIndicesForPoem(poem);
-          const wasHighlighted = activeSet.has(idx);
-
-          let nextRecords;
-          if (wasHighlighted) {
-            nextRecords = prevRecords.filter((r) => !(
-              r.obra_id === poemId &&
-              r.edicao_id === activeEd.edicao_id &&
-              (r.indice_atual === idx || (r.estado === 'ancorado' && r.indice_original === idx))
-            ));
-          } else {
-            const newRec = {
-              chave: makeHighlightRecordKey(poemId, activeEd.edicao_id, idx),
-              obra_id: poemId,
-              edicao_id: activeEd.edicao_id,
-              versao_texto: activeEd.versao_texto,
-              indice_original: idx,
-              texto_original: lines[idx] !== undefined ? lines[idx] : null,
-              contexto_anterior: idx > 0 ? lines[idx - 1] : null,
-              contexto_posterior: idx + 1 < lines.length ? lines[idx + 1] : null,
-              indice_atual: idx,
-              estado: 'ancorado',
-              motivo: null,
-              criado_em: new Date().toISOString()
-            };
-            nextRecords = prevRecords.filter((r) => r.chave !== newRec.chave);
-            nextRecords.push(newRec);
-          }
-
-          const curIdxSet = new Set(prevHlArr || []);
-          if (wasHighlighted) curIdxSet.delete(idx);
-          else curIdxSet.add(idx);
-          if (curIdxSet.size > 0) {
-            state.highlights[poemId] = Array.from(curIdxSet).sort((a, b) => a - b);
-          } else {
-            delete state.highlights[poemId];
-          }
-          state.highlightRecords = nextRecords;
-
-          // Etapa 1: gravar registros estruturados
-          const recRes = writeKey(AUX_KEYS.highlightRecords, state.highlightRecords);
-          if (!recRes.ok) {
-            state.highlightRecords = prevRecords;
-            if (prevHlRawExists && prevHlArr) state.highlights[poemId] = prevHlArr;
-            else delete state.highlights[poemId];
-            showToast(`Não foi possível salvar o grifo: ${describeStorageError(recRes)}`, 'error');
-            updateStorageAlert();
-            return;
-          }
-
-          // Etapa 2: gravar chave legada compatível; reverter Etapa 1 em caso de falha
-          const hlRes = writeKey(STORAGE_KEYS.highlights, state.highlights);
-          if (!hlRes.ok) {
-            const rbRec = writeKey(AUX_KEYS.highlightRecords, prevRecords);
-            state.highlightRecords = prevRecords;
-            if (prevHlRawExists && prevHlArr) state.highlights[poemId] = prevHlArr;
-            else delete state.highlights[poemId];
-            const rbNote = rbRec.ok ? '' : ' (aviso: não foi possível reverter o registro estruturado)';
-            showToast(`Não foi possível salvar o grifo: ${describeStorageError(hlRes)}${rbNote}`, 'error');
-            updateStorageAlert();
-            return;
-          }
-
-          verseEl.classList.toggle('highlighted', !wasHighlighted);
-          showToast(wasHighlighted ? 'Grifo removido' : 'Verso salvo no caderno de citações');
-          updateStorageAlert();
-          renderList();
+          toggleVerseHighlight(idx);
           return;
         }
 
@@ -4627,10 +5166,10 @@
         }
       });
 
-      els.glossPopClose.addEventListener('click', () => els.glossPopover.classList.remove('open'));
+      els.glossPopClose.addEventListener('click', () => closeGlossaryPopover(true));
       document.addEventListener('click', (e) => {
         if (!e.target.closest('#gloss-popover') && !e.target.closest('.gloss-word')) {
-          els.glossPopover.classList.remove('open');
+          closeGlossaryPopover(false);
         }
       });
 
@@ -4667,21 +5206,54 @@
 
       els.btnSpeak.addEventListener('click', toggleSpeech);
 
+      if (els.btnHighlightTool) {
+        els.btnHighlightTool.addEventListener('click', () => {
+          if (els.verseHighlightPanel.classList.contains('is-hidden')) {
+            openHighlightPanel();
+          } else {
+            closeHighlightPanel(true);
+          }
+        });
+      }
+
+      if (els.btnCloseHighlightPanel) {
+        els.btnCloseHighlightPanel.addEventListener('click', () => closeHighlightPanel(true));
+      }
+
+      if (els.verseSelect) {
+        els.verseSelect.addEventListener('change', () => {
+          selectedVersePanelIdx = Number(els.verseSelect.value) || 0;
+          syncHighlightPanel();
+          const targetEl = els.poemSheet.querySelector(`.verse-line[data-verse-idx="${selectedVersePanelIdx}"]`);
+          if (targetEl) targetEl.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        });
+      }
+
+      if (els.btnToggleVerseHighlight) {
+        els.btnToggleVerseHighlight.addEventListener('click', () => {
+          toggleVerseHighlight(selectedVersePanelIdx);
+        });
+      }
+
       els.btnGlossary.addEventListener('click', () => {
         state.glossaryOn = !state.glossaryOn;
         applyGlossaryToggle();
-        els.glossPopover.classList.remove('open');
+        closeGlossaryPopover(false);
+        renderReader();
+        els.btnGlossary.focus();
         const res = persistPreference(STORAGE_KEYS.glossaryOn, state.glossaryOn);
         if (res.ok) showToast(state.glossaryOn ? 'Glossário poético ativado' : 'Glossário poético oculto');
       });
 
       els.btnFocusMode.addEventListener('click', () => {
         document.body.classList.add('focus-mode');
+        els.btnExitFocus.focus();
         showToast('Modo Livro ativado');
       });
 
       els.btnExitFocus.addEventListener('click', () => {
         document.body.classList.remove('focus-mode');
+        els.btnFocusMode.focus();
       });
 
       els.btnFavorite.addEventListener('click', () => {
@@ -4715,19 +5287,41 @@
       els.btnRandom.addEventListener('click', pickRandomPoem);
       els.btnMobileBack.addEventListener('click', () => {
         stopSpeech();
+        closeGlossaryPopover(false);
         document.body.classList.remove('mobile-reading');
+        if (els.listContainer) {
+          els.listContainer.scrollTop = lastListScrollTop;
+          const targetId = lastListPoemId || state.selectedPoemId;
+          const originBtn = targetId
+            ? els.listContainer.querySelector(`.poem-item[data-poem-id="${CSS.escape(targetId)}"], .quote-item[data-poem-id="${CSS.escape(targetId)}"]`)
+            : null;
+          if (originBtn) {
+            originBtn.focus();
+          } else {
+            const firstItem = els.listContainer.querySelector('.poem-item, .quote-item, .author-item');
+            if (firstItem) firstItem.focus();
+            else {
+              const activeTabBtn = document.querySelector('.nav-tab.active');
+              if (activeTabBtn) activeTabBtn.focus();
+            }
+          }
+        }
       });
 
       // Share Card Modal
       els.btnShareCard.addEventListener('click', openShareModal);
-      els.btnCloseShare.addEventListener('click', () => els.shareModal.classList.remove('open'));
-      els.shareModal.addEventListener('click', (e) => { if (e.target === els.shareModal) els.shareModal.classList.remove('open'); });
+      els.btnCloseShare.addEventListener('click', () => closeShareModal(true));
+      els.shareModal.addEventListener('click', (e) => { if (e.target === els.shareModal) closeShareModal(true); });
       els.cardExcerptSelect.addEventListener('change', drawShareCard);
 
       document.querySelectorAll('[data-card-ratio]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.cardRatio = btn.dataset.cardRatio;
-          document.querySelectorAll('[data-card-ratio]').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('[data-card-ratio]').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
           drawShareCard();
         });
       });
@@ -4735,7 +5329,11 @@
       document.querySelectorAll('[data-card-theme]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.cardTheme = btn.dataset.cardTheme;
-          document.querySelectorAll('[data-card-theme]').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('[data-card-theme]').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
           drawShareCard();
         });
       });
@@ -6154,15 +6752,19 @@
         }
       }
 
-      function openDataModal() {
+      function openDataModal(fallbackSelector) {
         renderDataModal();
-        els.dataModal.classList.add('open');
+        openModalDialog(els.dataModal, '#btn-close-modal', fallbackSelector || '#btn-data-modal');
+      }
+
+      function closeDataModal(restoreFocus = true) {
+        closeModalDialog(els.dataModal, restoreFocus);
       }
 
       // Data Modal events
-      els.btnDataModal.addEventListener('click', openDataModal);
-      els.btnCloseModal.addEventListener('click', () => els.dataModal.classList.remove('open'));
-      els.dataModal.addEventListener('click', (e) => { if (e.target === els.dataModal) els.dataModal.classList.remove('open'); });
+      els.btnDataModal.addEventListener('click', () => openDataModal('#btn-data-modal'));
+      els.btnCloseModal.addEventListener('click', () => closeDataModal(true));
+      els.dataModal.addEventListener('click', (e) => { if (e.target === els.dataModal) closeDataModal(true); });
 
       els.btnDownloadRecovery.addEventListener('click', () => {
         const journal = state.pendingRecoveryJournal || state.ambiguousJournal;
@@ -6526,7 +7128,7 @@
             renderList();
             renderReader();
             renderDataModal();
-            els.dataModal.classList.remove('open');
+            closeDataModal(true);
             showToast(`${res.added} poema(s) importado(s)`);
           } else if (res.ok) {
             showToast('Nenhum poema novo encontrado');
@@ -6543,7 +7145,7 @@
           renderReader();
           renderDataModal();
           els.jsonPasteInput.value = '';
-          els.dataModal.classList.remove('open');
+          closeDataModal(true);
           showToast(`${res.added} poema(s) importado(s)`);
         } else if (res.ok) {
           showToast('Nenhum poema novo encontrado');
@@ -7005,10 +7607,139 @@
       }
       if (els.btnStorageAlertDetails) {
         els.btnStorageAlertDetails.addEventListener('click', () => {
-          if (typeof openDataModal === 'function') openDataModal();
-          else els.dataModal.classList.add('open');
+          openDataModal('#btn-data-modal');
         });
       }
+
+      // Skip links
+      if (els.skipToList) {
+        els.skipToList.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (isMobileViewport() && document.body.classList.contains('mobile-reading')) {
+            document.body.classList.remove('mobile-reading');
+          }
+          const firstItem = els.listContainer.querySelector('.poem-item, .author-item, .quote-item, .potd-card');
+          if (firstItem) firstItem.focus();
+          else els.listContainer.focus();
+        });
+      }
+
+      if (els.skipToReader) {
+        els.skipToReader.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (isMobileViewport() && !document.body.classList.contains('mobile-reading')) {
+            lastListPoemId = state.selectedPoemId;
+            lastListScrollTop = els.listContainer ? els.listContainer.scrollTop : 0;
+            document.body.classList.add('mobile-reading');
+          }
+          safeScrollToTop();
+          const heading = document.getElementById('poem-heading');
+          if (heading) heading.focus();
+        });
+      }
+
+      // Roving tabindex + Arrow/Home/End for main nav-tabs
+      const mainNavTabs = Array.from(document.querySelectorAll('.nav-tab'));
+      const mainTablist = document.querySelector('.nav-tabs');
+      if (mainTablist) {
+        mainTablist.addEventListener('keydown', (e) => {
+          const curIdx = mainNavTabs.indexOf(document.activeElement);
+          if (curIdx === -1) return;
+          let nextIdx = -1;
+          if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % mainNavTabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + mainNavTabs.length) % mainNavTabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = mainNavTabs.length - 1;
+          if (nextIdx === -1) return;
+          e.preventDefault();
+          const targetTab = mainNavTabs[nextIdx];
+          state.activeTab = targetTab.dataset.tab;
+          if (state.activeTab === 'autores') state.selectedAuthorId = null;
+          renderList();
+          targetTab.focus();
+        });
+      }
+
+      // Roving tabindex + Arrow/Home/End for Saved subtabs
+      els.listContainer.addEventListener('keydown', (e) => {
+        const subTab = e.target.closest('.saved-subtabs [role="tab"]');
+        if (!subTab) return;
+        const allSubTabs = Array.from(els.listContainer.querySelectorAll('.saved-subtabs [role="tab"]'));
+        const curIdx = allSubTabs.indexOf(subTab);
+        if (curIdx === -1) return;
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % allSubTabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + allSubTabs.length) % allSubTabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = allSubTabs.length - 1;
+        if (nextIdx === -1) return;
+        e.preventDefault();
+        const nextId = allSubTabs[nextIdx].dataset.savedSub;
+        state.savedSubtab = nextId;
+        renderList();
+        const refreshed = els.listContainer.querySelector(`.saved-subtabs [data-saved-sub="${CSS.escape(nextId)}"]`);
+        if (refreshed) refreshed.focus();
+      });
+
+      // Global keyboard handling: Modal focus trap & layered Escape stack
+      document.addEventListener('keydown', (e) => {
+        if (e.isComposing) return;
+
+        // Focus trap inside active modal dialog
+        if (e.key === 'Tab' && activeModalEl && activeModalEl.classList.contains('open')) {
+          const focusables = getFocusableIn(activeModalEl);
+          if (focusables.length === 0) {
+            e.preventDefault();
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+          if (!activeModalEl.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          } else if (e.shiftKey && active === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          // Do not intercept native Escape while closing a <select> dropdown unless already closed
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (els.glossPopover && els.glossPopover.classList.contains('open')) {
+            e.preventDefault();
+            closeGlossaryPopover(true);
+            return;
+          }
+          if (els.dataModal && els.dataModal.classList.contains('open')) {
+            if (tag === 'SELECT') return;
+            e.preventDefault();
+            closeDataModal(true);
+            return;
+          }
+          if (els.shareModal && els.shareModal.classList.contains('open')) {
+            if (tag === 'SELECT') return;
+            e.preventDefault();
+            closeShareModal(true);
+            return;
+          }
+          if (els.verseHighlightPanel && !els.verseHighlightPanel.classList.contains('is-hidden') && els.verseHighlightPanel.contains(document.activeElement)) {
+            e.preventDefault();
+            closeHighlightPanel(true);
+            return;
+          }
+          if (document.body.classList.contains('focus-mode')) {
+            e.preventDefault();
+            document.body.classList.remove('focus-mode');
+            els.btnFocusMode.focus();
+          }
+        }
+      });
 
       window.addEventListener('beforeunload', (e) => {
         if (state.unsavedNotes.size > 0) {

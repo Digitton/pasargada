@@ -74,7 +74,7 @@ test.describe('02 — Catálogo, Mesclagem e Proveniência', () => {
 
     await page.locator('.poem-item[data-poem-id="luis-de-camoes-a-chaga-que-senhora-me-fizestes"]').click();
     const sheet = page.locator('#poem-sheet');
-    await expect(sheet.locator('a[href]')).toHaveCount(0);
+    await expect(sheet.locator('a[href]:not([href^="#"])')).toHaveCount(0);
     await expect(sheet).not.toContainText(/wikisource/i);
     await expect(sheet.locator('.poem-source-note')).toContainText('Obra em domínio público');
   });
