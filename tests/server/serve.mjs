@@ -16,6 +16,8 @@ let v041IndexCache = null;
 let v041CatalogCache = null;
 let v050IndexCache = null;
 let v050SwCache = null;
+let v051IndexCache = null;
+let v051SwCache = null;
 
 function getLegacyIndexBuffer() {
   if (!legacyIndexCache) {
@@ -77,6 +79,26 @@ function getV050SwBuffer() {
   return v050SwCache;
 }
 
+function getV051IndexBuffer() {
+  if (!v051IndexCache) {
+    v051IndexCache = execSync('git show d9ed3db:index.html', {
+      cwd: REPO_ROOT,
+      maxBuffer: 10 * 1024 * 1024
+    });
+  }
+  return v051IndexCache;
+}
+
+function getV051SwBuffer() {
+  if (!v051SwCache) {
+    v051SwCache = execSync('git show d9ed3db:sw.js', {
+      cwd: REPO_ROOT,
+      maxBuffer: 2 * 1024 * 1024
+    });
+  }
+  return v051SwCache;
+}
+
 function sha256TextLF(buf) {
   const normalized = buf.toString('utf8').replace(/\r\n/g, '\n');
   return crypto.createHash('sha256').update(Buffer.from(normalized, 'utf8')).digest('hex');
@@ -112,6 +134,10 @@ function applyVariants(relPath, buf) {
 
   if (relPath === 'sw.js' && state.variants.has('v050-sw')) {
     return getV050SwBuffer();
+  }
+
+  if (relPath === 'sw.js' && state.variants.has('v051-sw')) {
+    return getV051SwBuffer();
   }
 
   if (relPath === 'sw.js' && (state.variants.has('sw-bump') || state.variants.has('sw-reuse-cache'))) {
@@ -162,6 +188,10 @@ function applyVariants(relPath, buf) {
 
   if (relPath === 'index.html' && state.variants.has('v050-index')) {
     return getV050IndexBuffer();
+  }
+
+  if (relPath === 'index.html' && state.variants.has('v051-index')) {
+    return getV051IndexBuffer();
   }
 
   if (relPath === 'poemas.json' && state.variants.has('v041-catalog')) {

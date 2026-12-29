@@ -1,7 +1,7 @@
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.5.2';
 const CATALOG_SCHEMA_VERSION = 2;
 const CACHE_NAMESPACE = 'pasargada-app-';
-const CACHE_VERSION = '0.5.1-2';
+const CACHE_VERSION = '0.5.2-1';
 const CACHE_NAME = `${CACHE_NAMESPACE}${CACHE_VERSION}`;
 const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4'];
 const CORE_ASSETS = [
@@ -25,10 +25,17 @@ const CORE_ASSETS = [
   './assets/fonts/lora-italic-latin-ext.woff2'
 ];
 
+const TEXT_ASSET_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json']);
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
+function isTextAsset(assetPath) {
+  if (TEXT_ASSETS.has(assetPath)) return true;
+  const clean = assetPath.split('?')[0].split('#')[0].toLowerCase();
+  const dot = clean.lastIndexOf('.');
+  return dot >= 0 && TEXT_ASSET_EXTS.has(clean.slice(dot));
+}
 const CORE_ASSET_HASHES = {
-  './': '08b8095487619c296f2cc62a91d7c100d10ec4d7809e53acfe3cb1a78811289d',
-  './index.html': '08b8095487619c296f2cc62a91d7c100d10ec4d7809e53acfe3cb1a78811289d',
+  './': '6c32f07b30a2e3f3d1b7533908d5585cdaaac3733993266a0eff917197e89391',
+  './index.html': '6c32f07b30a2e3f3d1b7533908d5585cdaaac3733993266a0eff917197e89391',
   './poemas.json': 'ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',
@@ -107,7 +114,7 @@ async function computeSha256Hex(bytes) {
 
 async function computeBufferIntegrityHash(assetPath, rawBuffer) {
   if (!self.crypto || !self.crypto.subtle) return null;
-  const isText = TEXT_ASSETS.has(assetPath);
+  const isText = isTextAsset(assetPath);
   const hashBytes = isText
     ? new TextEncoder().encode(new TextDecoder('utf-8').decode(rawBuffer).replace(/\r\n/g, '\n'))
     : rawBuffer;
@@ -129,7 +136,7 @@ async function validateAndStageAsset(assetPath, assetUrl, response) {
     throw new Error(`Falha ao obter recurso essencial: ${assetPath}`);
   }
   const rawBuffer = await response.arrayBuffer();
-  const isText = TEXT_ASSETS.has(assetPath);
+  const isText = isTextAsset(assetPath);
 
   if (isText) {
     const textContent = new TextDecoder('utf-8').decode(rawBuffer);

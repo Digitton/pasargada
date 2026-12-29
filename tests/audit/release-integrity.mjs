@@ -5,9 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, '../..');
+const DEFAULT_REPO_ROOT = path.resolve(__dirname, '../..');
 const DEFAULT_PUBLISHED_SW_URL = 'https://digitton.github.io/pasargada/sw.js';
 
+const TEXT_ASSET_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json']);
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
 const LICENSE_FILES = [
   'assets/fonts/licenses/OFL-EB-Garamond.txt',
@@ -37,9 +38,16 @@ const PUBLISH_ALLOWLIST = [
   ...LICENSE_FILES
 ];
 
+function isTextAsset(assetPath) {
+  if (TEXT_ASSETS.has(assetPath)) return true;
+  const clean = assetPath.split('?')[0].split('#')[0].toLowerCase();
+  const ext = path.extname(clean);
+  return TEXT_ASSET_EXTS.has(ext);
+}
+
 function sha256Asset(assetPath, absPath) {
   let buf = fs.readFileSync(absPath);
-  if (TEXT_ASSETS.has(assetPath)) {
+  if (isTextAsset(assetPath)) {
     const normalized = buf.toString('utf8').replace(/\r\n/g, '\n');
     buf = Buffer.from(normalized, 'utf8');
   }
@@ -49,6 +57,11 @@ function sha256Asset(assetPath, absPath) {
 function assetToRelPath(assetPath) {
   if (assetPath === './') return 'index.html';
   return assetPath.replace(/^\.\//, '');
+}
+
+function toDotRel(relPath) {
+  const norm = relPath.replace(/\\/g, '/').replace(/^\.\//, '');
+  return `./${norm}`;
 }
 
 function parseCoreAssets(swText) {
@@ -86,11 +99,172 @@ function parseSwMetadata(swText) {
   };
 }
 
-function computeAllHashes(coreAssets) {
+function resolveRelativeDep(fromRel, rawRef) {
+  if (!rawRef) return null;
+  const ref = rawRef.trim();
+  if (!ref || /^(?:https?:|data:|blob:|mailto:|#|\/\/)/i.test(ref)) return null;
+  const clean = ref.split('?')[0].split('#')[0];
+  if (!clean) return null;
+  const fromDir = path.posix.dirname(fromRel.replace(/\\/g, '/'));
+  const resolved = path.posix.normalize(path.posix.join(fromDir === '.' ? '' : fromDir, clean));
+  if (resolved.startsWith('..') || path.posix.isAbsolute(resolved)) return null;
+  return resolved;
+}
+
+function discoverRuntimeGraph(repoRoot, manifest) {
+  const deps = new Set(['index.html', 'poemas.json', 'manifest.json']);
+  const missingOnDisk = [];
+  const jsGraph = new Map();
+  const visitedCss = new Set();
+  const visitedJs = new Set();
+
+  const indexPath = path.join(repoRoot, 'index.html');
+  const html = fs.readFileSync(indexPath, 'utf8');
+
+  // Manifest icons
+  if (Array.isArray(manifest.icons)) {
+    for (const icon of manifest.icons) {
+      const rel = resolveRelativeDep('manifest.json', icon.src);
+      if (rel) deps.add(rel);
+    }
+  }
+
+  // HTML references: <link href>, <script src>
+  const cssQueue = [];
+  const jsQueue = [];
+  for (const m of html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)) {
+    const tag = m[0];
+    const rel = resolveRelativeDep('index.html', m[1]);
+    if (!rel) continue;
+    deps.add(rel);
+    if (/rel=["']stylesheet["']/i.test(tag) || rel.endsWith('.css')) {
+      cssQueue.push(rel);
+    }
+  }
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+    const rel = resolveRelativeDep('index.html', m[1]);
+    if (!rel) continue;
+    deps.add(rel);
+    if (/\.(?:js|mjs)$/i.test(rel)) jsQueue.push(rel);
+  }
+
+  // Inline <style> url(...)
+  for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    const css = m[1].replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const um of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+      const rel = resolveRelativeDep('index.html', um[1]);
+      if (rel) deps.add(rel);
+    }
+  }
+
+  // Traverse CSS url(...) and @import
+  while (cssQueue.length > 0) {
+    const cssRel = cssQueue.shift();
+    if (visitedCss.has(cssRel)) continue;
+    visitedCss.add(cssRel);
+    const abs = path.join(repoRoot, cssRel);
+    if (!fs.existsSync(abs)) {
+      missingOnDisk.push(cssRel);
+      continue;
+    }
+    const css = fs.readFileSync(abs, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const um of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+      const rel = resolveRelativeDep(cssRel, um[1]);
+      if (rel) deps.add(rel);
+    }
+    for (const im of css.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/gi)) {
+      const rel = resolveRelativeDep(cssRel, im[1]);
+      if (rel) {
+        deps.add(rel);
+        cssQueue.push(rel);
+      }
+    }
+  }
+
+  // Traverse ES modules import/export ... from './...'
+  const importRe = /(?:^|[\n;])\s*(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
+  const dynImportRe = /import\(\s*["']([^"']+)["']\s*\)/g;
+  while (jsQueue.length > 0) {
+    const jsRel = jsQueue.shift();
+    if (visitedJs.has(jsRel)) continue;
+    visitedJs.add(jsRel);
+    const abs = path.join(repoRoot, jsRel);
+    if (!fs.existsSync(abs)) {
+      missingOnDisk.push(jsRel);
+      continue;
+    }
+    const code = fs.readFileSync(abs, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    const imports = [];
+    for (const m of code.matchAll(importRe)) {
+      const rel = resolveRelativeDep(jsRel, m[1]);
+      if (rel) {
+        imports.push(rel);
+        deps.add(rel);
+        if (/\.(?:js|mjs)$/i.test(rel)) jsQueue.push(rel);
+      }
+    }
+    for (const m of code.matchAll(dynImportRe)) {
+      const rel = resolveRelativeDep(jsRel, m[1]);
+      if (rel) {
+        imports.push(rel);
+        deps.add(rel);
+        if (/\.(?:js|mjs)$/i.test(rel)) jsQueue.push(rel);
+      }
+    }
+    jsGraph.set(jsRel, [...new Set(imports)]);
+  }
+
+  // Detect circular ES module dependencies
+  const cycles = [];
+  const stateMap = new Map(); // 0/undef=unvisited, 1=visiting, 2=done
+  const stack = [];
+  function dfs(node) {
+    stateMap.set(node, 1);
+    stack.push(node);
+    for (const next of (jsGraph.get(node) || [])) {
+      if (!jsGraph.has(next)) continue;
+      const st = stateMap.get(next) || 0;
+      if (st === 1) {
+        const idx = stack.indexOf(next);
+        cycles.push(stack.slice(idx).concat(next).join(' -> '));
+      } else if (st === 0) {
+        dfs(next);
+      }
+    }
+    stack.pop();
+    stateMap.set(node, 2);
+  }
+  for (const node of jsGraph.keys()) {
+    if (!stateMap.get(node)) dfs(node);
+  }
+
+  return {
+    deps: [...deps].sort(),
+    missingOnDisk: [...new Set(missingOnDisk)].sort(),
+    jsModules: [...jsGraph.keys()].sort(),
+    cycles
+  };
+}
+
+function findJsAppVersion(repoRoot, indexHtml) {
+  const inline = (indexHtml.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/) || [])[1];
+  if (inline) return { value: inline, source: 'index.html' };
+  const configPath = path.join(repoRoot, 'src/js/config.js');
+  if (fs.existsSync(configPath)) {
+    const txt = fs.readFileSync(configPath, 'utf8');
+    const m = txt.match(/(?:export\s+)?const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+    if (m) return { value: m[1], source: 'src/js/config.js' };
+  }
+  return { value: undefined, source: null };
+}
+
+function computeAllHashes(repoRoot, coreAssets) {
   const hashes = {};
   for (const asset of coreAssets) {
     const rel = assetToRelPath(asset);
-    const abs = path.join(REPO_ROOT, rel);
+    const abs = path.join(repoRoot, rel);
     if (!fs.existsSync(abs)) {
       throw new Error(`Recurso de CORE_ASSETS ausente no disco: ${rel}`);
     }
@@ -104,11 +278,11 @@ function formatHashesBlock(coreAssets, hashes) {
   return `const CORE_ASSET_HASHES = {\n${lines.join(',\n')}\n};`;
 }
 
-function syncHashes() {
-  const swPath = path.join(REPO_ROOT, 'sw.js');
+function syncHashes(repoRoot) {
+  const swPath = path.join(repoRoot, 'sw.js');
   const swText = fs.readFileSync(swPath, 'utf8');
   const coreAssets = parseCoreAssets(swText);
-  const hashes = computeAllHashes(coreAssets);
+  const hashes = computeAllHashes(repoRoot, coreAssets);
   const block = formatHashesBlock(coreAssets, hashes);
   const updated = swText.replace(/const\s+CORE_ASSET_HASHES\s*=\s*\{[\s\S]*?\};/, block);
   if (updated === swText && !swText.includes(block)) {
@@ -120,6 +294,7 @@ function syncHashes() {
 
 function parseCliArgs(rawArgs) {
   const opts = {
+    root: DEFAULT_REPO_ROOT,
     sync: false,
     stageDir: null,
     baselineSw: process.env.PASARGADA_PUBLISHED_SW || null,
@@ -130,7 +305,9 @@ function parseCliArgs(rawArgs) {
 
   for (let i = 0; i < rawArgs.length; i += 1) {
     const arg = rawArgs[i];
-    if (arg === '--sync') {
+    if (arg === '--root') {
+      opts.root = path.resolve(process.cwd(), rawArgs[++i] || '');
+    } else if (arg === '--sync') {
       opts.sync = true;
     } else if (arg === '--stage') {
       opts.stageDir = rawArgs[++i] || null;
@@ -183,7 +360,7 @@ async function loadPublishedBaselineSw(opts) {
 
   if (opts.baselineGitRef) {
     const text = execFileSync('git', ['show', `${opts.baselineGitRef}:sw.js`], {
-      cwd: REPO_ROOT,
+      cwd: opts.root,
       encoding: 'utf8',
       maxBuffer: 2 * 1024 * 1024
     });
@@ -281,15 +458,17 @@ function compareWithPublishedBaseline(currentMeta, publishedMeta, label) {
 }
 
 async function verifyRelease(opts) {
+  const repoRoot = opts.root;
   const errors = [];
-  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
-  const swText = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
-  const readmeText = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
-  const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifest.json'), 'utf8'));
+  const indexHtml = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
+  const swText = fs.readFileSync(path.join(repoRoot, 'sw.js'), 'utf8');
+  const readmeText = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'manifest.json'), 'utf8'));
 
-  // 1. Coerência de APP_VERSION
+  // 1. Coerência de APP_VERSION (suporta inline ou src/js/config.js)
   const metaVer = (indexHtml.match(/<meta\s+name=["']pasargada-app-version["']\s+content=["']([^"']+)["']/i) || [])[1];
-  const jsVer = (indexHtml.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/) || [])[1];
+  const jsVerInfo = findJsAppVersion(repoRoot, indexHtml);
+  const jsVer = jsVerInfo.value;
   const footerVer = (indexHtml.match(/id=["']app-version-footer["'][^>]*>Pasárgada\s+v([0-9]+\.[0-9]+\.[0-9]+)/i) || [])[1];
   const swVer = parseAppVersion(swText);
   const swCacheVer = parseCacheVersion(swText);
@@ -304,12 +483,13 @@ async function verifyRelease(opts) {
     errors.push('CACHE_VERSION ausente ou inválido em sw.js');
   }
 
-  // 2. Recursos do manifest.json
+  // 2. Recursos do manifest.json + grafo real de dependências runtime
   const coreAssets = parseCoreAssets(swText);
+  const allowSet = new Set(PUBLISH_ALLOWLIST);
   if (Array.isArray(manifest.icons)) {
     for (const icon of manifest.icons) {
       const rel = String(icon.src || '').replace(/^\.\//, '');
-      if (!rel || !fs.existsSync(path.join(REPO_ROOT, rel))) {
+      if (!rel || !fs.existsSync(path.join(repoRoot, rel))) {
         errors.push(`Ícone do manifest.json ausente: ${icon.src}`);
       }
       if (!coreAssets.includes(icon.src)) {
@@ -320,14 +500,45 @@ async function verifyRelease(opts) {
     errors.push('manifest.json sem array icons válido');
   }
 
-  // 3. Existência e hashes SHA-256 de todos os CORE_ASSETS (somente leitura)
+  const graph = discoverRuntimeGraph(repoRoot, manifest);
+  for (const miss of graph.missingOnDisk) {
+    errors.push(`Dependência de runtime ausente no disco: ${miss}`);
+  }
+  for (const cyc of graph.cycles) {
+    errors.push(`Ciclo de importação detectado em módulos ES: ${cyc}`);
+  }
+  for (const dep of graph.deps) {
+    const abs = path.join(repoRoot, dep);
+    if (!fs.existsSync(abs)) {
+      errors.push(`Dependência de runtime ausente no disco: ${dep}`);
+    }
+    const dotDep = toDotRel(dep);
+    if (!coreAssets.includes(dotDep) && !(dep === 'index.html' && coreAssets.includes('./'))) {
+      errors.push(`Dependência de runtime ausente em CORE_ASSETS (sw.js): ${dotDep}`);
+    }
+    if (!allowSet.has(dep)) {
+      errors.push(`Dependência de runtime ausente em PUBLISH_ALLOWLIST: ${dep}`);
+    }
+  }
+
+  // 3. Garantir tratamento coerente de arquivos texto em sw.js (CRLF/LF)
+  const swHasTextHelper = /TEXT_ASSET_EXTS|function\s+isTextAsset\b/.test(swText);
+  if (!swHasTextHelper) {
+    for (const asset of coreAssets) {
+      if (isTextAsset(asset) && !swText.includes(`'${asset}'`)) {
+        errors.push(`Arquivo texto em CORE_ASSETS não coberto por normalização LF em sw.js: ${asset}`);
+      }
+    }
+  }
+
+  // 4. Existência e hashes SHA-256 de todos os CORE_ASSETS (somente leitura)
   const declaredHashes = parseCoreHashes(swText);
   if (!declaredHashes) {
     errors.push('CORE_ASSET_HASHES não encontrado em sw.js');
   }
   let actualHashes = {};
   try {
-    actualHashes = computeAllHashes(coreAssets);
+    actualHashes = computeAllHashes(repoRoot, coreAssets);
   } catch (err) {
     errors.push(err.message);
   }
@@ -346,22 +557,22 @@ async function verifyRelease(opts) {
     }
   }
 
-  // 4. Licenças obrigatórias das fontes
+  // 5. Licenças obrigatórias das fontes
   for (const lic of LICENSE_FILES) {
-    const abs = path.join(REPO_ROOT, lic);
+    const abs = path.join(repoRoot, lic);
     if (!fs.existsSync(abs) || fs.statSync(abs).size === 0) {
       errors.push(`Arquivo de licença ausente ou vazio: ${lic}`);
     }
   }
 
-  // 5. Garantir allowlist completa no disco
+  // 6. Garantir allowlist completa no disco
   for (const rel of PUBLISH_ALLOWLIST) {
-    if (!fs.existsSync(path.join(REPO_ROOT, rel))) {
+    if (!fs.existsSync(path.join(repoRoot, rel))) {
       errors.push(`Arquivo da lista de publicação ausente: ${rel}`);
     }
   }
 
-  // 6. Comparação somente leitura com a última versão publicada com sucesso
+  // 7. Comparação somente leitura com a última versão publicada com sucesso
   let baselineNote = null;
   if (errors.length === 0) {
     try {
@@ -398,7 +609,8 @@ async function verifyRelease(opts) {
   }
 
   console.log(
-    `Integridade de release OK: v${swVer} (cache ${swCacheVer}) | ${coreAssets.length} CORE_ASSETS com SHA-256 | ${LICENSE_FILES.length} licenças OFL | ${PUBLISH_ALLOWLIST.length} arquivos na allowlist.`
+    `Integridade de release OK: v${swVer} (cache ${swCacheVer}) | ${coreAssets.length} CORE_ASSETS com SHA-256 | ` +
+    `${graph.deps.length} deps runtime (${graph.jsModules.length} módulos ES, 0 ciclos) | ${LICENSE_FILES.length} licenças OFL | ${PUBLISH_ALLOWLIST.length} arquivos na allowlist.`
   );
   if (baselineNote) console.log(baselineNote);
 }
@@ -406,13 +618,13 @@ async function verifyRelease(opts) {
 async function stagePublishDir(opts) {
   await verifyRelease(opts);
   const targetDir = path.resolve(process.cwd(), opts.stageDir);
-  if (targetDir === REPO_ROOT || !targetDir) {
+  if (targetDir === opts.root || !targetDir) {
     throw new Error('Diretório de staging inválido');
   }
   fs.rmSync(targetDir, { recursive: true, force: true });
   fs.mkdirSync(targetDir, { recursive: true });
   for (const rel of PUBLISH_ALLOWLIST) {
-    const src = path.join(REPO_ROOT, rel);
+    const src = path.join(opts.root, rel);
     const dst = path.join(targetDir, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(src, dst);
@@ -424,7 +636,7 @@ async function stagePublishDir(opts) {
 async function main() {
   const opts = parseCliArgs(process.argv.slice(2));
   if (opts.sync) {
-    syncHashes();
+    syncHashes(opts.root);
   } else if (opts.stageDir) {
     await stagePublishDir(opts);
   } else {

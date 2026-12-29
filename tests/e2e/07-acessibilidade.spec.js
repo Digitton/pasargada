@@ -470,7 +470,7 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
     expect(output.nestedInteractiveViolations, `nested-interactive violations: ${JSON.stringify(output.nestedInteractiveViolations)}`).toHaveLength(0);
   });
 
-  test('@aceite-P06 @aceite-P08 atualização local da v0.5.0 para v0.5.1 preserva dados sintéticos e funciona offline', async ({ browser, request }) => {
+  test('@aceite-P06 @aceite-P08 atualização local da v0.5.0 para v0.5.2 preserva dados sintéticos e funciona offline', async ({ browser, request }) => {
     const ctx = await browser.newContext({ locale: 'pt-BR' });
     const page = await ctx.newPage();
 
@@ -494,7 +494,7 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
       }]));
     });
 
-    // Atualiza para candidata local v0.5.1
+    // Atualiza para candidata local v0.5.2
     await resetServer(request);
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -506,8 +506,8 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
       page.locator('#btn-apply-update').click()
     ]);
     await waitForCatalog(page, '331');
-    expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.1');
-    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-2');
+    expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.2');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.2-1');
 
     // Reabertura 100% offline com dados sintéticos intactos
     await setServerState(request, { offline: true });

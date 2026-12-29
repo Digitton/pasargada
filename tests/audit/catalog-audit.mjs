@@ -3,8 +3,25 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, '../..');
-const OUT_DIR = path.resolve(__dirname, '../output');
+const DEFAULT_REPO_ROOT = path.resolve(__dirname, '../..');
+const DEFAULT_OUT_DIR = path.resolve(__dirname, '../output');
+
+function parseCliArgs(args) {
+  let root = DEFAULT_REPO_ROOT;
+  let outDir = DEFAULT_OUT_DIR;
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--root') {
+      root = path.resolve(process.cwd(), args[++i] || '');
+    } else if (args[i] === '--out-dir') {
+      outDir = path.resolve(process.cwd(), args[++i] || '');
+    } else {
+      throw new Error(`Opção desconhecida: ${args[i]}`);
+    }
+  }
+  return { root, outDir };
+}
+
+const { root: REPO_ROOT, outDir: OUT_DIR } = parseCliArgs(process.argv.slice(2));
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 function normalizeStr(str) {
@@ -17,6 +34,12 @@ function slugify(str) {
 
 function getPoemLines(texto) {
   return String(texto || '').trim().split('\n').map((l) => l.trim()).filter(Boolean);
+}
+
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function isValidHexColor(hex) {
+  return typeof hex === 'string' && HEX_COLOR_RE.test(hex.trim());
 }
 
 function hexToRgb(hex) {
@@ -51,28 +74,100 @@ function contrastRatioRaw(hex1, hex2) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function contrastRatio(hex1, hex2) {
-  return Number(contrastRatioRaw(hex1, hex2).toFixed(2));
+function stripCssComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-function parseThemesCss(html) {
-  const themes = {};
-  const blocks = [
-    { name: 'sepia', re: /\[data-theme="sepia"\]\s*\{([^}]+)\}/ },
-    { name: 'claro', re: /\[data-theme="claro"\]\s*\{([^}]+)\}/ },
-    { name: 'escuro', re: /\[data-theme="escuro"\]\s*\{([^}]+)\}/ }
-  ];
-  for (const b of blocks) {
-    const m = html.match(b.re);
-    if (!m) continue;
-    const vars = {};
-    for (const line of m[1].split('\n')) {
-      const vm = line.match(/(--[a-z0-9-]+)\s*:\s*([^;]+);/i);
-      if (vm) vars[vm[1]] = vm[2].trim();
+function collectStyles(html, repoRoot) {
+  const styleSources = [];
+  const missingStyles = [];
+  const chunks = [];
+
+  // Lê <link rel="stylesheet" href="..."> e <style>...</style> na ordem exata do HTML
+  const tokenRe = /<link\b[^>]*rel=["']stylesheet["'][^>]*>|<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+  for (const m of html.matchAll(tokenRe)) {
+    const full = m[0];
+    if (/^<style\b/i.test(full)) {
+      styleSources.push('index.html:<style>');
+      chunks.push(stripCssComments(m[1] || ''));
+      continue;
     }
-    themes[b.name] = vars;
+    const hrefMatch = full.match(/\bhref=["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const href = hrefMatch[1].trim();
+    if (/^https?:\/\//i.test(href) || href.startsWith('//')) {
+      continue;
+    }
+    const cleanRel = href.split('?')[0].split('#')[0].replace(/^\.\//, '');
+    const absPath = path.resolve(repoRoot, cleanRel);
+    if (!absPath.startsWith(repoRoot + path.sep) || !fs.existsSync(absPath)) {
+      missingStyles.push(href);
+      continue;
+    }
+    styleSources.push(cleanRel.replace(/\\/g, '/'));
+    chunks.push(stripCssComments(fs.readFileSync(absPath, 'utf8')));
+  }
+
+  return { combinedCss: chunks.join('\n'), styleSources, missingStyles };
+}
+
+function parseThemesCss(css) {
+  const themes = {};
+  const requiredThemes = ['sepia', 'claro', 'escuro'];
+  for (const name of requiredThemes) {
+    const re = new RegExp(`\\[data-theme=["']${name}["']\\]\\s*\\{([^}]+)\\}`, 'g');
+    const vars = {};
+    let matched = false;
+    for (const m of css.matchAll(re)) {
+      matched = true;
+      for (const line of m[1].split('\n')) {
+        const vm = line.match(/(--[a-z0-9-]+)\s*:\s*([^;]+);/i);
+        if (vm) vars[vm[1]] = vm[2].trim();
+      }
+    }
+    if (matched) themes[name] = vars;
   }
   return themes;
+}
+
+function listJsFilesRecursively(dirAbs) {
+  if (!fs.existsSync(dirAbs)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dirAbs, { withFileTypes: true })) {
+    const full = path.join(dirAbs, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listJsFilesRecursively(full));
+    } else if (entry.isFile() && /\.(?:js|mjs)$/i.test(entry.name)) {
+      results.push(full);
+    }
+  }
+  return results.sort();
+}
+
+function extractGlossaryMap(htmlRaw, jsFiles) {
+  const sources = [{ label: 'index.html', text: htmlRaw }];
+  for (const abs of jsFiles) {
+    sources.push({
+      label: path.relative(REPO_ROOT, abs).replace(/\\/g, '/'),
+      text: fs.readFileSync(abs, 'utf8')
+    });
+  }
+  for (const src of sources) {
+    const m = src.text.match(/(?:export\s+)?const\s+GLOSSARY_MAP\s*=\s*(\{[\s\S]*?\})\s*;/);
+    if (m) {
+      return { source: src.label, map: JSON.parse(m[1]) };
+    }
+  }
+  throw new Error('Could not locate GLOSSARY_MAP in index.html or src/js/');
+}
+
+function detectBuiltinPoems(htmlRaw, jsFiles) {
+  const re = /^\s*(?:export\s+)?const\s+BUILTIN_POEMS\s*=/m;
+  if (re.test(htmlRaw)) return true;
+  for (const abs of jsFiles) {
+    if (re.test(fs.readFileSync(abs, 'utf8'))) return true;
+  }
+  return false;
 }
 
 const indexPath = path.join(REPO_ROOT, 'index.html');
@@ -82,15 +177,12 @@ const refPath = path.join(REPO_ROOT, 'docs/campanhas/ONDA-01B/referencia-v0.4.1.
 const htmlRaw = fs.readFileSync(indexPath, 'utf8');
 const catalogRaw = fs.readFileSync(catalogPath, 'utf8');
 const refData = JSON.parse(fs.readFileSync(refPath, 'utf8'));
+const jsFiles = listJsFilesRecursively(path.join(REPO_ROOT, 'src/js'));
 
 const htmlLines = htmlRaw.split(/\r?\n/);
-const hasBuiltinPoems = /^\s*const BUILTIN_POEMS\s*=/m.test(htmlRaw);
-const glossaryLine = htmlLines.find((l) => l.trim().startsWith('const GLOSSARY_MAP ='));
-if (!glossaryLine) {
-  throw new Error('Could not locate GLOSSARY_MAP in index.html');
-}
-
-const glossary = JSON.parse(glossaryLine.trim().replace(/^const GLOSSARY_MAP = /, '').replace(/;$/, ''));
+const hasBuiltinPoems = detectBuiltinPoems(htmlRaw, jsFiles);
+const glossaryInfo = extractGlossaryMap(htmlRaw, jsFiles);
+const glossary = glossaryInfo.map;
 const catalog = JSON.parse(catalogRaw);
 
 const catalogIds = catalog.map((r) => r.id);
@@ -182,29 +274,60 @@ for (let day = 1; day <= 31; day++) {
   });
 }
 
-const themesCss = parseThemesCss(htmlRaw);
+// Contraste estrito sobre fontes reais de estilos (inline + <link rel="stylesheet">)
+const { combinedCss, styleSources, missingStyles } = collectStyles(htmlRaw, REPO_ROOT);
+const themesCss = parseThemesCss(combinedCss);
+const requiredThemes = ['sepia', 'claro', 'escuro'];
+const requiredBgs = ['--bg-page', '--bg-surface', '--bg-elevated', '--bg-hover', '--bg-active'];
+const requiredFgs = ['--text-primary', '--text-secondary', '--text-muted', '--accent'];
+
 const contrastReport = {};
 const contrastFailures = [];
-for (const [themeName, vars] of Object.entries(themesCss)) {
-  const bgs = ['--bg-page', '--bg-surface', '--bg-elevated', '--bg-hover', '--bg-active'];
-  const fgs = ['--text-primary', '--text-secondary', '--text-muted', '--accent'];
+const contrastSchemaErrors = [];
+const seenPairKeys = new Set();
+
+for (const href of missingStyles) {
+  contrastSchemaErrors.push(`Arquivo CSS referenciado ausente no disco: ${href}`);
+}
+for (const themeName of requiredThemes) {
+  const vars = themesCss[themeName];
+  if (!vars) {
+    contrastSchemaErrors.push(`Tema obrigatório ausente nos estilos: ${themeName}`);
+    continue;
+  }
   contrastReport[themeName] = {};
-  for (const fg of fgs) {
-    contrastReport[themeName][fg] = { color: vars[fg] };
-    for (const bg of bgs) {
-      const rawRatio = contrastRatioRaw(vars[fg], vars[bg]);
+  for (const fg of requiredFgs) {
+    const fgColor = vars[fg];
+    if (!isValidHexColor(fgColor)) {
+      contrastSchemaErrors.push(`Cor de texto ausente ou inválida em ${themeName}: ${fg}='${fgColor ?? ''}'`);
+      continue;
+    }
+    contrastReport[themeName][fg] = { color: fgColor };
+    for (const bg of requiredBgs) {
+      const bgColor = vars[bg];
+      if (!isValidHexColor(bgColor)) {
+        contrastSchemaErrors.push(`Cor de fundo ausente ou inválida em ${themeName}: ${bg}='${bgColor ?? ''}'`);
+        continue;
+      }
+      const pairKey = `${themeName}|${fg}|${bg}`;
+      seenPairKeys.add(pairKey);
+      const rawRatio = contrastRatioRaw(fgColor, bgColor);
       const passAA = rawRatio >= 4.5;
       contrastReport[themeName][fg][bg] = {
-        bgColor: vars[bg],
+        bgColor,
         ratio: Number(rawRatio.toFixed(3)),
         passAA_normal: passAA,
         passAA_large: rawRatio >= 3.0
       };
       if (!passAA) {
-        contrastFailures.push(`${themeName}: ${fg} (${vars[fg]}) vs ${bg} (${vars[bg]}) = ${rawRatio.toFixed(3)}:1`);
+        contrastFailures.push(`${themeName}: ${fg} (${fgColor}) vs ${bg} (${bgColor}) = ${rawRatio.toFixed(3)}:1`);
       }
     }
   }
+}
+const evaluatedContrastPairs = seenPairKeys.size;
+if (evaluatedContrastPairs !== 60) {
+  contrastSchemaErrors.push(`Esperados exatamente 60 pares válidos e distintos de contraste; avaliados ${evaluatedContrastPairs}`);
 }
 
 const longLines = catalog.flatMap((r) =>
@@ -221,6 +344,8 @@ const sameTitleDifferentAuthor = catalog
 const report = {
   generatedAt: new Date().toISOString(),
   referenceBaseline: refData.referencia_versao || '0.4.1',
+  styleSources,
+  glossarySource: glossaryInfo.source,
   files: {
     indexHtmlBytesWorking: Buffer.byteLength(htmlRaw, 'utf8'),
     indexHtmlLines: htmlLines.length,
@@ -245,6 +370,9 @@ const report = {
     datasInconsistencies: datasInconsistencies.length,
     movInconsistencies: movInconsistencies.length,
     camoesBothPresent,
+    evaluatedContrastPairs,
+    contrastFailures: contrastFailures.length,
+    contrastSchemaErrors: contrastSchemaErrors.length,
     fonteUrlPresent: catalog.filter((r) => Boolean(r.fonte_url)).length,
     catalogMissingAno: catalog.filter((r) => !r.ano).length,
     anoTypes: [...new Set(catalog.map((r) => typeof r.ano))],
@@ -278,12 +406,14 @@ const report = {
 fs.writeFileSync(path.join(OUT_DIR, 'auditoria-catalogo.json'), JSON.stringify(report, null, 2), 'utf8');
 
 const md = [];
-md.push('# Auditoria Estática do Catálogo e Temas — Pasárgada (Fonte Única v0.5.0)');
+md.push('# Auditoria Estática do Catálogo e Temas — Pasárgada');
 md.push('');
 md.push(`Gerado em: ${report.generatedAt}`);
 md.push(`Referência de identidade: \`v${report.referenceBaseline}\` (${refIds.length} IDs)`);
+md.push(`Fontes de estilo: ${styleSources.join(', ') || '(nenhuma)'}`);
+md.push(`Fonte do glossário: \`${glossaryInfo.source}\``);
 md.push('');
-md.push('## Contagens e Invariantes (1B.3)');
+md.push('## Contagens e Invariantes');
 md.push(`- Poemas embutidos (\`BUILTIN_POEMS\`): **${report.counts.builtinPoems}** (fonte única em \`poemas.json\`)`);
 md.push(`- Termos no glossário (\`GLOSSARY_MAP\`): **${report.counts.glossaryTerms}**`);
 md.push(`- Obras em \`poemas.json\`: **${report.counts.catalogPoems}** (${report.counts.catalogAuthors} autores, ${report.counts.authorRunsInCatalog} blocos contíguos)`);
@@ -292,30 +422,14 @@ md.push(`- Campos canônicos obrigatórios ausentes: **${missingRequiredFields.l
 md.push(`- Obras com múltiplas edições: **${report.counts.multiEditionWorks}** (${report.counts.multiEditionIds.join(', ')})`);
 md.push(`- Variantes de Camões preservadas (E-06): **${camoesBothPresent ? 'SIM (2/2)' : 'NÃO'}**`);
 md.push(`- Inconsistências internas de autor: bio=**${bioInconsistencies.length}**, datas=**${datasInconsistencies.length}**, movimento=**${movInconsistencies.length}**`);
-md.push(`- \`fonte_url\` presente no catálogo: **${report.counts.fonteUrlPresent}/${report.counts.catalogPoems}**`);
-md.push(`- Registros sem \`ano\`: **${report.counts.catalogMissingAno}** (tipos de \`ano\`: ${report.counts.anoTypes.join(', ')})`);
-md.push(`- Sem linha em branco entre estrofes: **${report.counts.catalogNoBlankLineStanza}**`);
-md.push(`- Linhas com recuo inicial: **${report.counts.catalogIndentedLines}**`);
-md.push(`- Fora de NFC: **${report.counts.nonNfcCatalog}** | CR no texto: **${report.counts.crInCatalogText}**`);
-md.push(`- Poemas com 14 versos: **${report.counts.lines14InCatalog}** | Títulos com "Soneto": **${report.counts.titlesWithSoneto}**`);
-md.push(`- Poemas com estrofe >12 linhas: **${report.counts.poemsWithStanzaOver12Lines}** | >6 estrofes: **${report.counts.poemsWithOver6Stanzas}**`);
-md.push(`- Maior linha no catálogo: **${report.counts.maxLineLength} caracteres**`);
-md.push('');
-md.push(`## Candidatos a "soneto danificado" (13 ou 15 versos): ${damagedSonnetCandidates.length}`);
-for (const c of damagedSonnetCandidates) {
-  md.push(`- \`${c.id}\` (${c.autor} — ${c.titulo}): **${c.versos} versos** (${c.fonte})`);
-}
-md.push('');
-md.push('## Poema do Dia (dezembro de 2026, 330 poemas)');
-for (const p of potdDec2026.slice(0, 10)) {
-  md.push(`- ${p.date}: índice ${p.index} → \`${p.id}\` (${p.autorId})`);
-}
+md.push(`- Pares de contraste avaliados: **${evaluatedContrastPairs}/60** (falhas AA=**${contrastFailures.length}**, erros de esquema=**${contrastSchemaErrors.length}**)`);
 md.push('');
 md.push('## Contraste WCAG (3 temas × 5 fundos, sem arredondamento)');
 for (const [themeName, tokens] of Object.entries(contrastReport)) {
   md.push(`### Tema ${themeName}`);
   for (const [fg, info] of Object.entries(tokens)) {
-    const parts = ['--bg-page', '--bg-surface', '--bg-elevated', '--bg-hover', '--bg-active']
+    const parts = requiredBgs
+      .filter((bg) => info[bg])
       .map((bg) => `vs \`${bg}\`=${info[bg].ratio}:1 (AA=${info[bg].passAA_normal})`);
     md.push(`- \`${fg}\` (${info.color}): ${parts.join(', ')}`);
   }
@@ -324,7 +438,7 @@ for (const [themeName, tokens] of Object.entries(contrastReport)) {
 fs.writeFileSync(path.join(OUT_DIR, 'auditoria-catalogo.md'), md.join('\n'), 'utf8');
 
 const errors = [];
-if (hasBuiltinPoems) errors.push('BUILTIN_POEMS ainda presente em index.html');
+if (hasBuiltinPoems) errors.push('BUILTIN_POEMS ainda presente em index.html ou src/js/');
 if (catalog.length !== 330) errors.push(`Esperadas 330 obras, obtidas ${catalog.length}`);
 if (Object.keys(catalogByAuthor).length !== 18) errors.push(`Esperados 18 autores, obtidos ${Object.keys(catalogByAuthor).length}`);
 if (dupCatalogIds.length > 0) errors.push(`IDs duplicados: ${dupCatalogIds.join(', ')}`);
@@ -334,6 +448,7 @@ if (missingRequiredFields.length > 0) errors.push(`Campos obrigatórios ausentes
 if (multiEditionWorks.length !== 3 || invalidMultiEdition.length > 0) errors.push(`Obras multiedição inválidas: count=${multiEditionWorks.length}, invalid=${invalidMultiEdition.length}`);
 if (!camoesBothPresent) errors.push('Variantes de Camões (E-06) não preservadas');
 if (bioInconsistencies.length > 0) errors.push(`Inconsistências de biografia: ${bioInconsistencies.map((b) => b.autor).join(', ')}`);
+if (contrastSchemaErrors.length > 0) errors.push(...contrastSchemaErrors);
 if (contrastFailures.length > 0) errors.push(`Falhas de contraste WCAG AA (<4.5:1): ${contrastFailures.join('; ')}`);
 
 console.log('Auditoria concluida:', JSON.stringify({
@@ -347,7 +462,11 @@ console.log('Auditoria concluida:', JSON.stringify({
   camoesBothPresent,
   bioInconsistencies: bioInconsistencies.length,
   missingRequiredFields: missingRequiredFields.length,
-  contrastFailures: contrastFailures.length
+  evaluatedContrastPairs,
+  contrastFailures: contrastFailures.length,
+  contrastSchemaErrors: contrastSchemaErrors.length,
+  styleSources,
+  glossarySource: glossaryInfo.source
 }));
 
 if (errors.length > 0) {

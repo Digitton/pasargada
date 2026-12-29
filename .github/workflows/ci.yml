@@ -1,0 +1,58 @@
+name: CI — Auditoria e Testes (Pasárgada)
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Auditoria estática, integridade e suíte Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar código com histórico completo (necessário para testes de transição)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+
+      - name: Instalar dependências de teste
+        working-directory: tests
+        run: npm ci
+
+      - name: Instalar navegador Chromium do Playwright
+        working-directory: tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Auditar catálogo, estilos e contraste (60 pares)
+        run: node tests/audit/catalog-audit.mjs
+
+      - name: Verificar integridade modular do pacote (check de PR, sem publicar)
+        run: node tests/audit/release-integrity.mjs --skip-published-check
+
+      - name: Executar suíte Playwright completa
+        working-directory: tests
+        run: npm test
+
+      - name: Publicar relatório em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/output/
+          retention-days: 7
