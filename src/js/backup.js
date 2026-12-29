@@ -60,7 +60,8 @@ import { getAuthorById, getDefaultEdition, getOfficialCollision, getPoemById, ge
 import { buildRecordFromLegacyIndex, migrateLegacyPersonalData, reconcileAllHighlights, syncHighlightsMapFromRecords } from './highlights.js';
 
 const backupHooks = {
-  onAfterApplyRestore: () => {}
+  onAfterApplyRestore: () => {},
+  onUpdateAlert: () => {}
 };
 
 export function setBackupHooks(hooks) {
@@ -1066,7 +1067,7 @@ export function applyRestore(plan) {
     } else {
       state.pendingRecoveryJournal = journal;
       journalState.ownJournalId = null;
-      updateStorageAlert();
+      backupHooks.onUpdateAlert();
       return {
         ok: false,
         stage: 'rollback-failed',
