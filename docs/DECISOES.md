@@ -219,3 +219,21 @@
   2. **Glossário dentro do verso neutro:** renderizar termos de glossário como `<button type="button" class="gloss-word">` apenas quando `state.glossaryOn === true` (texto simples quando desligado), com `data-gloss-uid` para devolver o foco exatamente à ocorrência acionada ao fechar `#gloss-popover` (`role="region"` não modal).
   3. **Paleta de contraste `3 × 5` sem arredondamento:** ajustar `--text-secondary` e `--text-muted` nos três temas (`sepia`: `#574A3B` / `#685948`; `claro`: `#524D45` / `#686259`; `escuro`: `#BEB4A3` / `#A59B8B`) para atingir `>= 4.5:1` sobre todos os cinco fundos reais (`--bg-page`, `--bg-surface`, `--bg-elevated`, `--bg-hover`, `--bg-active`), mantendo `--text-primary` e `--accent` intactos e adicionando gate automático em `tests/audit/catalog-audit.mjs`.
 - **Consequências (em revisão):** candidata local `v0.5.1` (`CACHE_VERSION = '0.5.1-1'`, `CATALOG_SCHEMA_VERSION = 2`, `BACKUP_SCHEMA_VERSION = 3`, `poemas.json` inalterado). Evidências automatizadas e roteiro manual pendente registrados em [RELATORIO-FINAL.md](campanhas/ONDA-01D/RELATORIO-FINAL.md). Sem merge, push, publicação ou início da Onda 02.
+
+## D028 — Publicação oficial da versão `0.5.1` (Subcampanha `1D` / `B016` / `D027`)
+- **Data:** 2026-12-29
+- **Contexto:** Após aprovação formal de `D027` e autorização expressa de Luis, a Subcampanha `1D` (`P08`, `N13`, correções de contraste de foco e ajuste do painel **Grifar versos**) foi integrada em `main` e publicada no GitHub Pages mantendo `CATALOG_SCHEMA_VERSION = 2`, `BACKUP_SCHEMA_VERSION = 3` e `poemas.json` intacto.
+- **SHAs separados da entrega:**
+  - **Base anterior (`main`/`origin/main`):** `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03` (produção anterior: `v0.5.0`, `51f96fb026f8607ff8df5f1aad630bca7c93324b`, cache `0.5.0-1`).
+  - **Implementação final da candidata (`1D`):** `120c1cbe1622a5eb4ba10c90906aaa0643caf058` (`120c1cb`, após `075a410`, `0830107` e `eb81d87`).
+  - **Consolidação documental pré-integração:** `7ee67e551080048813a308a8cdc85c328712e024` (`7ee67e5`).
+  - **Merge `--no-ff` de publicação em `main`:** `d9ed3db25f7fbc30d189cfbe4f1536028cfe8a51` (`d9ed3db`).
+  - **Workflow GitHub Actions:** [`52592707302`](https://github.com/Digitton/pasargada/actions/runs/52592707302) — `success` (`31s`).
+  - **URL oficial:** `https://digitton.github.io/pasargada/`.
+- **Evidências pós-publicação confirmadas:**
+  - `APP_VERSION = 0.5.1`, `CACHE_VERSION = '0.5.1-2'`, `CATALOG_SCHEMA_VERSION = 2`, `BACKUP_SCHEMA_VERSION = 3`.
+  - **18/18 `CORE_ASSETS`** com SHA-256 exato na URL oficial (`mismatches: []`; `index.html` LF = `08b80954...`, `poemas.json` LF = `ed5c50db...`).
+  - **Publicação seletiva:** 3 licenças OFL retornam `200 OK`; `tests/package.json`, `docs/DECISOES.md`, `README.md`, `_published-sw.js` e `.github/workflows/deploy-pages.yml` retornam `404`.
+  - **Perfil de teste limpo (desktop `1280×800` e mobile toque simulado `360×800`, sem tocar dados pessoais de Luis):** `pasargada-app-0.5.1-2` ativo com `18` entradas, `330` obras, `18` autores, fontes locais (`EB Garamond`, `Inter`, `Lora`) carregadas, `0` requisições ao Google Fonts, `0` erros de console/página; offline confirmados favorito, nota, cartão PNG, verso `211` de *Epistola a Marilia* (visível, atingido por `elementFromPoint`, confirmado, salvo em **Salvos → Grifos** e removido) e retorno exato de foco em `cismar` (2ª ocorrência) em *Canção do Exílio*.
+  - **Nota sobre transição:** a atualização `v0.5.0 → v0.5.1` foi validada por simulação local automatizada (`07-acessibilidade.spec.js`, `0.5.0-1 → 0.5.1-2`); no site oficial foi verificado perfil limpo (sem acesso a perfil pessoal de Luis).
+- **Pendências remanescentes:** validação física em Android (`TalkBack`), fechamento da lista nativa `<select>` com `Escape`, leitura em desktop com `NVDA` e revisão visual dos três temas sob luz ambiente (checklist atualizado em [PUBLICACAO-E-OPERACAO.md](PUBLICACAO-E-OPERACAO.md) §7). Onda 02 não iniciada.

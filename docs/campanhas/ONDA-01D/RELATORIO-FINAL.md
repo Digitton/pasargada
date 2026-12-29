@@ -1,10 +1,10 @@
 # Pasárgada — Relatório Final da Subcampanha `1D` (`B016` — `P08` e `N13`)
 
-> **Status:** **Candidata local `v0.5.1` concluída com revisão complementar (`REVISAO-1D.md`) e pronta para revisão independente** (sem merge em `main`, sem `git push`, sem PR e sem publicação).
-> **Branch:** `onda-01d/acessibilidade-contraste`
-> **Base documental/local:** `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03` (`6f2c2ab`, `main` / `origin/main` após encerramento documental da `1B`)
-> **Versão atualmente publicada em produção (`origin/main`):** `v0.5.0` — merge `51f96fb026f8607ff8df5f1aad630bca7c93324b` (`51f96fb`), workflow [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224), cache `pasargada-app-0.5.0-1`
-> **Candidata local:** `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-2'` (`pasargada-app-0.5.1-2`), mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3` *(ver [AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md))*
+> **Status:** **Publicado oficialmente na `v0.5.1`** (`d9ed3db`, workflow [`52592707302`](https://github.com/Digitton/pasargada/actions/runs/52592707302), `D027`/`D028`) — validações físicas em Android/TalkBack e desktop/NVDA permanecem pendentes.
+> **Branch integrada:** `onda-01d/acessibilidade-contraste` → `main` (`--no-ff`)
+> **Base documental anterior:** `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03` (`6f2c2ab`; produção anterior: `v0.5.0`, `51f96fb026f8607ff8df5f1aad630bca7c93324b`, workflow [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224), cache `pasargada-app-0.5.0-1`)
+> **SHAs separados da `v0.5.1`:** implementação final `120c1cbe1622a5eb4ba10c90906aaa0643caf058` (`120c1cb`) · consolidação pré-integração `7ee67e551080048813a308a8cdc85c328712e024` (`7ee67e5`) · merge de publicação `d9ed3db25f7fbc30d189cfbe4f1536028cfe8a51` (`d9ed3db`)
+> **Versão publicada:** `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-2'` (`pasargada-app-0.5.1-2`), mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3` *(ver [AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md))*
 > **Integridade do catálogo (`poemas.json`):** `git diff main -- poemas.json` vazio (`0` bytes); SHA-256 `fdcd284e67c08b130b6ac15e8c522e108e77e38a13a2fb07691b22513f6a166b` (checkout Windows `CRLF`) / `ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b` (blob Git `LF` e `sw.js`) — `330` obras, `18` autores, `3` obras com múltiplas edições
 
 ---
@@ -130,4 +130,4 @@ Arquivos versionados em `docs/campanhas/ONDA-01D/evidencias/`:
 - A validação real em dispositivos físicos (Android + TalkBack e desktop + NVDA) ainda não foi executada.
 - Os itens `incomplete` do `axe-core` sobre o gradiente de `.potd-*` e `.ornament-divider` foram mantidos sem alterar o visual do cartão editorial (escopo reservado à Onda 04 se desejado).
 - As demais frentes (`B020–B075`, incluindo `B047` seletor de edições, `B063` comparação e `B022` validador estrutural completo) permanecem fora do escopo desta subcampanha.
-- Decisão `D027` registrada em [DECISOES.md](../../DECISOES.md) como **aprovada por Luis em 2026-12-29**, com integração e publicação da `v0.5.1` autorizadas mediante aprovação das verificações pré-publicação (publicação ainda a confirmar pós-deploy).
+- Decisão `D027` **aprovada por Luis em 2026-12-29** e publicação oficial da `v0.5.1` registrada em `D028` ([DECISOES.md](../../DECISOES.md)) em `https://digitton.github.io/pasargada/` (merge `d9ed3db`, workflow [`52592707302`](https://github.com/Digitton/pasargada/actions/runs/52592707302)). Onda 01 encerrada para auditoria; Onda 02 não iniciada.

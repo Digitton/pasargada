@@ -2,7 +2,7 @@
 
 Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), publicada via **GitHub Pages** em `/pasargada/` e instalável como PWA 100% offline.
 
-- **Versão do aplicativo:** `0.5.1` *(candidata local da Subcampanha 1D em revisão; última publicada: `0.5.0`)*
+- **Versão do aplicativo:** `0.5.1` *(publicada em produção — merge `d9ed3db`, `D028`)*
 - **Esquema do catálogo:** `v2` (identidade explícita de obra e suporte a múltiplas edições)
 - **Esquema de backup:** `v3` (compatível na restauração com `v1`, `v2` e `v3`)
 - **Namespace / versão de cache do Service Worker:** `pasargada-app-0.5.1-2`

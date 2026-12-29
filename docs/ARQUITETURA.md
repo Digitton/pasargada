@@ -157,13 +157,13 @@ Cobertura integral das funcionalidades existentes listadas no Plano Diretor (§2
 | Exportação de backup parcial | `#btn-export-backup` ([L2588–L2606](../index.html#L2588-L2606)) | Lê `favorites`, `highlights`, `notes` em memória |
 | PWA offline e aviso de atualização | [sw.js](../sw.js) + registro e `#update-banner` ([L2621–L2661](../index.html#L2621-L2661)) | Cache Storage (`pasargada-v4`) |
 
-## 10. Versionamento Coerente *(publicado em `v0.5.0`; candidata local `v0.5.1` na branch `1D`)*
+## 10. Versionamento Coerente *(publicado em `v0.5.1` — merge `d9ed3db`, `D028`)*
 
-| Identificador | Publicado (`origin/main`, `51f96fb`) | Candidata local (`onda-01d/acessibilidade-contraste`) | Finalidade |
-|---|---|---|---|
-| `APP_VERSION` / `<meta name="pasargada-app-version">` / rodapé / `backup.app_versao` | `0.5.0` | `0.5.1` | Versão do aplicativo |
-| `CATALOG_SCHEMA_VERSION` | `2` | `2` | Versão do esquema do catálogo `poemas.json` (fonte única com IDs explícitos e suporte a múltiplas edições) |
-| `BACKUP_SCHEMA_VERSION` / `backup.versao_esquema` | `3` | `3` | Versão do formato de backup (leitura compatível com `v1`, `v2` e `v3`) |
-| `CACHE_NAMESPACE` + `CACHE_VERSION` (`sw.js`) | `pasargada-app-0.5.0-1` | `pasargada-app-0.5.1-2` | Identificador isolado do cache atômico do Service Worker |
+| Identificador | Publicado (`origin/main`, `d9ed3db`) | Finalidade |
+|---|---|---|
+| `APP_VERSION` / `<meta name="pasargada-app-version">` / rodapé / `backup.app_versao` | `0.5.1` | Versão do aplicativo |
+| `CATALOG_SCHEMA_VERSION` | `2` | Versão do esquema do catálogo `poemas.json` (fonte única com IDs explícitos e suporte a múltiplas edições) |
+| `BACKUP_SCHEMA_VERSION` / `backup.versao_esquema` | `3` | Versão do formato de backup (leitura compatível com `v1`, `v2` e `v3`) |
+| `CACHE_NAMESPACE` + `CACHE_VERSION` (`sw.js`) | `pasargada-app-0.5.1-2` | Identificador isolado do cache atômico do Service Worker |
 
-*(Notas históricas — snapshot da Onda 00: na Onda 00 havia divergência entre rodapé `v0.3.0`, commit `v0.2.0`, SW `pasargada-v4` e `README.md` `pasargada-v1`, unificada na `1C` em `0.4.0` / `CATALOG_SCHEMA_VERSION = 1` / `BACKUP_SCHEMA_VERSION = 2` / `pasargada-app-0.4.0-1`, atualizada na `1C-R` para `0.4.1` / `pasargada-app-0.4.1-1` e na `1B` para `0.5.0` / `CATALOG_SCHEMA_VERSION = 2` / `BACKUP_SCHEMA_VERSION = 3` / `pasargada-app-0.5.0-1`.)*
+*(Notas históricas — snapshot da Onda 00: na Onda 00 havia divergência entre rodapé `v0.3.0`, commit `v0.2.0`, SW `pasargada-v4` e `README.md` `pasargada-v1`, unificada na `1C` em `0.4.0` / `CATALOG_SCHEMA_VERSION = 1` / `BACKUP_SCHEMA_VERSION = 2` / `pasargada-app-0.4.0-1`, atualizada na `1C-R` para `0.4.1` / `pasargada-app-0.4.1-1`, na `1B` para `0.5.0` / `CATALOG_SCHEMA_VERSION = 2` / `BACKUP_SCHEMA_VERSION = 3` / `pasargada-app-0.5.0-1` e na `1D` para `0.5.1` / `pasargada-app-0.5.1-2`.)*

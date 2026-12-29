@@ -1,7 +1,7 @@
 # Pasárgada — Guia de Publicação, Operação e Reversão
 
 > Este documento define o procedimento oficial de publicação, verificação de integridade e reversão do Pasárgada no GitHub Pages.
-> **Situação atual:** versão publicada em produção é **`v0.5.0`** (merge `51f96fb026f8607ff8df5f1aad630bca7c93324b`, workflow [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224), `D026`), integrando a Subcampanha **`1B`** (`B012`/`B013` — fonte única `poemas.json` com `330` obras e `18` autores, identidade estável, múltiplas edições nas `3` obras sobrepostas, proteção de dados com backup `v3`, validação integral do catálogo em runtime e correção editorial de *Acrobata da Dor*). O aceite físico em Android restrito à responsividade da tela inicial/catálogo refere-se à `v0.4.1` (`D024`); a validação física em Android da `v0.5.0` e os demais itens do checklist seguem pendentes.
+> **Situação atual:** versão publicada em produção é **`v0.5.1`** (merge `d9ed3db25f7fbc30d189cfbe4f1536028cfe8a51`, workflow [`52592707302`](https://github.com/Digitton/pasargada/actions/runs/52592707302), cache `pasargada-app-0.5.1-2`, `D027`/`D028`), integrando a Subcampanha **`1D`** (`B016` — acessibilidade crítica `P08`, contraste `WCAG AA` `N13`, correção de foco `WCAG 2.2 SC 1.4.11` e painel **Grifar versos** sem rolagem indesejada), preservando integralmente a **`1B`** (`330` obras, `18` autores, `3` multi-edição, backup `v3`, esquema de catálogo `2`). O aceite físico em Android restrito à responsividade da tela inicial/catálogo refere-se à `v0.4.1` (`D024`); as validações físicas da `v0.5.1` (Android + TalkBack e desktop + NVDA) seguem pendentes.
 
 ## 1. Estratégia de Publicação no GitHub Pages
 
@@ -154,11 +154,16 @@ O aplicativo não possui acoplamento ao GitHub Pages:
 
 As verificações abaixo **não** são substituídas por emulação desktop/Playwright e devem ser executadas em um celular Android real após a publicação:
 
-- [x] **Catálogo móvel com zoom padrão (`1C-M` — aprovado na `v0.4.1`, `D024`; reconfirmar na `v0.5.0`):** ao abrir o catálogo sem reduzir zoom, confirmar que cabeçalho, ações, busca inteira, as 3 abas (*Poemas*, *Autores*, *Salvos* com contadores) e cartões cabem na tela; deslizar a faixa temática até **Portugal**, tocar no filtro e confirmar que a página não se desloca lateralmente.
+- [x] **Catálogo móvel com zoom padrão (`1C-M` — aceite histórico na `v0.4.1`, `D024`; reconfirmar na `v0.5.1`):** ao abrir o catálogo sem reduzir zoom, confirmar que cabeçalho, ações, busca inteira, as 3 abas (*Poemas*, *Autores*, *Salvos* com contadores) e cartões cabem na tela; deslizar a faixa temática até **Portugal**, tocar no filtro e confirmar que a página não se desloca lateralmente.
 - [ ] **Fluxo catálogo → leitor → Modo Livro → retorno:** abrir um poema, confirmar aparência preservada no leitor, ativar/sair do Modo Livro e voltar ao catálogo.
-- [ ] **Transição e atualização:** confirmar preservação de favoritos/grifos/anotações e atualização do rodapé para a nova versão.
+- [ ] **Transição e atualização:** confirmar preservação de favoritos/grifos/anotações e atualização do rodapé para `v0.5.1`.
 - [ ] **Caches de outros apps:** se houver outro PWA em `digitton.github.io`, confirmar que continua intacto e offline.
 - [ ] **Instalação PWA e ícone `maskable`:** conferir visualmente o ícone **"P"** em launcher com recorte circular/squircle/gota (sem corte do monograma e sem bordas brancas).
 - [ ] **Orientação horizontal:** girar o celular para paisagem e confirmar que o layout acompanha sem travar em retrato e sem barra de rolagem horizontal.
 - [ ] **Modo avião (offline completo):** fechar e reabrir o app pelo ícone; verificar leitura, fontes locais (`EB Garamond`, `Lora`, `Inter`) com acentos e geração/download de cartão PNG offline.
 - [ ] **Backup e restauração:** exportar backup `v3` no modal de dados e validar a prévia de restauração.
+- [ ] **Painel *Grifar versos* no verso 211 (`v0.5.1` / `1D`):** em *Epistola a Marilia*, abrir **Grifar versos**, selecionar o verso 211, confirmar prévia integral e botão **Grifar verso** visível sem rolagem, tocar para grifar, recarregar e conferir em **Salvos → Grifos**, e depois desfazer pelo painel.
+- [ ] **Navegação com TalkBack (Android físico):** percorrer versos continuamente (sem anunciar um botão por linha), testar glossário com palavra repetida (`cismar` em *Canção do Exílio* e `pélago` em *À morte de Leandro e Hero*), abas e retorno à lista.
+- [ ] **Fechamento da lista suspensa nativa `<select>` com `Escape`:** com a lista do seletor de versos aberta, pressionar `Escape` e confirmar que apenas a lista fecha, sem encerrar o painel prematuramente.
+- [ ] **Leitura e navegação em desktop com NVDA (ou leitor equivalente):** conferir leitura contínua, *skip links*, salto **Ir para anotações**, *focus trap* dos modais e anúncio do `#gloss-popover`.
+- [ ] **Três temas sob luz real:** conferir legibilidade e foco visual visível (`.trail-chip.active`, `.update-btn`, itens de lista e controles do leitor) em **Sépia**, **Claro** e **Escuro**.
