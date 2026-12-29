@@ -76,6 +76,10 @@ async function measureLayout(page) {
 }
 
 test.describe('Responsividade do catálogo móvel (1C-M / B045 parcial)', () => {
+  test.beforeEach(async ({ request }) => {
+    await request.post('http://localhost:4173/__test/reset');
+  });
+
   for (const vp of CATALOG_VIEWPORTS) {
     test(`@aceite-B045-mobile mantém catálogo contido na viewport em ${vp.name}`, async ({ browser }) => {
       const context = await browser.newContext({

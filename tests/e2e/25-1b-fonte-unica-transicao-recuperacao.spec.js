@@ -251,13 +251,13 @@ test.describe('25 — Subcampanha 1B.3: Fonte Única, Transições, Compatibilid
     await context.close();
   });
 
-  test('@aceite-1B3 @aceite-P04 recarga 100% offline com SW pasargada-app-0.5.0-1 carrega 330 poemas, 18 autores e fontes locais', async ({ browser, request }) => {
+  test('@aceite-1B3 @aceite-P04 recarga 100% offline com SW pasargada-app-0.5.1-2 carrega 330 poemas, 18 autores e fontes locais', async ({ browser, request }) => {
     const context = await browser.newContext({ locale: 'pt-BR' });
     const page = await context.newPage();
 
     await ensureControlledSW(page);
     const cachesBefore = await page.evaluate(() => caches.keys());
-    expect(cachesBefore).toContain('pasargada-app-0.5.0-1');
+    expect(cachesBefore).toContain('pasargada-app-0.5.1-2');
 
     await setServerState(request, { offline: true });
     await context.setOffline(true);

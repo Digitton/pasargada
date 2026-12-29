@@ -2,10 +2,10 @@
 
 Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal), publicada via **GitHub Pages** em `/pasargada/` e instalável como PWA 100% offline.
 
-- **Versão do aplicativo:** `0.5.0`
+- **Versão do aplicativo:** `0.5.1` *(candidata local da Subcampanha 1D em revisão; última publicada: `0.5.0`)*
 - **Esquema do catálogo:** `v2` (identidade explícita de obra e suporte a múltiplas edições)
 - **Esquema de backup:** `v3` (compatível na restauração com `v1`, `v2` e `v3`)
-- **Namespace / versão de cache do Service Worker:** `pasargada-app-0.5.0-1`
+- **Namespace / versão de cache do Service Worker:** `pasargada-app-0.5.1-2`
 - **Acervo atual:** `330` obras (`18` autores) em fonte única oficial `poemas.json` (sem `BUILTIN_POEMS` embutido)
 
 ## Conteúdo principal
@@ -29,6 +29,6 @@ Antologia digital de poesia clássica em língua portuguesa (Brasil e Portugal),
 ## Como publicar uma nova versão do aplicativo ou catálogo
 Para manter consistência atômica entre `index.html`, `poemas.json`, fontes e ícones:
 1. Atualize `APP_VERSION` em `index.html` (constante e `<meta name="pasargada-app-version">`) e em `sw.js` quando houver mudança de versão do aplicativo.
-2. Incremente `CACHE_VERSION` em `sw.js` (ex.: `0.5.0-1` → `0.5.0-2`) sempre que atualizar `index.html`, `poemas.json`, `manifest.json`, fontes ou ícones, e execute `npm run sync-release` em `tests/`.
+2. Incremente `CACHE_VERSION` em `sw.js` (ex.: `0.5.1-2` → `0.5.1-3`) sempre que atualizar `index.html`, `poemas.json`, `manifest.json`, fontes ou ícones, e execute `npm run sync-release` em `tests/`.
 3. Valide com `npm run check-release` (que compara os hashes com a última versão publicada com sucesso antes de permitir novo deploy).
 4. Os leitores receberão o aviso de nova versão disponível sem perder dados pessoais nem anotações não salvas.
