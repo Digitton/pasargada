@@ -38,7 +38,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
       await reg.update();
     });
 
-    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-1');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-2');
     await expect.poll(async () => page.evaluate(() => caches.keys())).not.toContain('pasargada-v4');
 
     const cachesAfter = await page.evaluate(() => caches.keys());
@@ -59,7 +59,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
 
     await ensureControlledSW(page);
 
-    // Simula falha HTTP 500 em uma fonte durante tentativa de atualização para 0.5.1-2
+    // Simula falha HTTP 500 em uma fonte durante tentativa de atualização para 0.5.1-3
     await setServerState(request, { variants: ['sw-bump', 'fail-font'] });
     const updateFailed = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -71,8 +71,8 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
       };
     });
 
-    expect(updateFailed.caches).toContain('pasargada-app-0.5.1-1');
-    expect(updateFailed.caches).not.toContain('pasargada-app-0.5.1-2');
+    expect(updateFailed.caches).toContain('pasargada-app-0.5.1-2');
+    expect(updateFailed.caches).not.toContain('pasargada-app-0.5.1-3');
     expect(updateFailed.hasWaiting).toBe(false);
 
     // App anterior continua funcionando 100% offline
@@ -90,7 +90,7 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
 
     await ensureControlledSW(page);
 
-    // 1. HTML versão 9.9.9 incompatível com SW 0.5.1-2 -> aborta install e mantém 0.5.1-1
+    // 1. HTML versão 9.9.9 incompatível com SW 0.5.1-3 -> aborta install e mantém 0.5.1-2
     await setServerState(request, { variants: ['sw-bump', 'html-version-mismatch'] });
     const mismatchRes = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -101,8 +101,8 @@ test.describe('20 — Subcampanha 1C: Atualização Segura, Consistência, Múlt
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(mismatchRes.caches).toContain('pasargada-app-0.5.1-1');
-    expect(mismatchRes.caches).not.toContain('pasargada-app-0.5.1-2');
+    expect(mismatchRes.caches).toContain('pasargada-app-0.5.1-2');
+    expect(mismatchRes.caches).not.toContain('pasargada-app-0.5.1-3');
     expect(mismatchRes.hasWaiting).toBe(false);
     await context.close();
 

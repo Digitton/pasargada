@@ -4,7 +4,7 @@
 > **Branch:** `onda-01d/acessibilidade-contraste`
 > **Base documental/local:** `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03` (`6f2c2ab`, `main` / `origin/main` após encerramento documental da `1B`)
 > **Versão atualmente publicada em produção (`origin/main`):** `v0.5.0` — merge `51f96fb026f8607ff8df5f1aad630bca7c93324b` (`51f96fb`), workflow [`51970862224`](https://github.com/Digitton/pasargada/actions/runs/51970862224), cache `pasargada-app-0.5.0-1`
-> **Candidata local:** `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-1'` (`pasargada-app-0.5.1-1`), mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3`
+> **Candidata local:** `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-2'` (`pasargada-app-0.5.1-2`), mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3` *(ver [AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md))*
 > **Integridade do catálogo (`poemas.json`):** `git diff main -- poemas.json` vazio (`0` bytes); SHA-256 `fdcd284e67c08b130b6ac15e8c522e108e77e38a13a2fb07691b22513f6a166b` (checkout Windows `CRLF`) / `ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b` (blob Git `LF` e `sw.js`) — `330` obras, `18` autores, `3` obras com múltiplas edições
 
 ---
@@ -83,8 +83,8 @@ As correções propostas na revisão do plano ([PLANO-1D.md](PLANO-1D.md)) foram
 | `07-acessibilidade.spec.js` | **8/8 aprovados** | Percurso teclado, *Epistola a Marilia* (211 linhas), *Canção do Exílio*, *À morte de Leandro e Hero* (7 ocorrências + `Escape` em camadas), contraste real `:focus-visible`, `axe-core` 3×5, transição `v0.5.0 → v0.5.1` offline |
 | `22-mobile-catalogo-responsividade.spec.js` | **10/10 aprovados** | 9 viewports (`320px` a `1280px`) + fluxos móveis a `360px` |
 | Suíte Playwright (pré-revisão, histórico preservado) | **92/92 aprovados (`2.0m` × 2)** | `0` falhas, `0` pulados antes das correções de foco |
-| Suíte Playwright final — **Rodada 1** | **94/94 aprovados (`2.3m`)** | `0` falhas, `0` pulados (`npm test`) |
-| Suíte Playwright final — **Rodada 2 consecutiva** | **94/94 aprovados (`2.3m`)** | `0` falhas, `0` pulados (`npm test`) |
+| Suíte Playwright (revisão complementar, histórico preservado) | **94/94 aprovados (`2.3m` × 2)** | `0` falhas, `0` pulados antes do ajuste do painel *Grifar versos* |
+| Suíte Playwright final (`0.5.1-2`, [AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md)) | **96/96 aprovados (`2.3m` + `2.1m`)** | `0` falhas, `0` pulados (inclui toque real no verso 211 em `360px`/`320px` e `1280px`) |
 | `git diff --check` | **Aprovado** | Sem erros de espaço em branco ou marcadores de conflito |
 
 ### 3.1 Esclarecimento corrigido dos itens `incomplete` do `axe-core`

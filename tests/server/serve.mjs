@@ -117,7 +117,7 @@ function applyVariants(relPath, buf) {
   if (relPath === 'sw.js' && (state.variants.has('sw-bump') || state.variants.has('sw-reuse-cache'))) {
     let txt = buf.toString('utf8');
     if (state.variants.has('sw-bump')) {
-      txt = txt.replace(/const\s+CACHE_VERSION\s*=\s*'([^']+)-1';/, "const CACHE_VERSION = '$1-2';");
+      txt = txt.replace(/const\s+CACHE_VERSION\s*=\s*'([^']+)-(\d+)';/, (_, base, rev) => `const CACHE_VERSION = '${base}-${Number(rev) + 1}';`);
     } else if (state.variants.has('sw-reuse-cache')) {
       txt = `// sim-reuse-cache\n${txt}`;
     }

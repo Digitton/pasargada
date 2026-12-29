@@ -507,7 +507,7 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
     ]);
     await waitForCatalog(page, '331');
     expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.1');
-    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-1');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-2');
 
     // Reabertura 100% offline com dados sintéticos intactos
     await setServerState(request, { offline: true });
@@ -701,5 +701,236 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
     }
 
     await context.close();
+  });
+
+  async function waitForScrollStable(page, timeoutMs = 3000) {
+    return page.evaluate(async (maxMs) => {
+      const start = performance.now();
+      let lastY = window.scrollY;
+      let stableFrames = 0;
+      while (performance.now() - start < maxMs) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const curY = window.scrollY;
+        if (Math.abs(curY - lastY) < 0.5) {
+          stableFrames += 1;
+          if (stableFrames >= 12) break;
+        } else {
+          stableFrames = 0;
+          lastY = curY;
+        }
+      }
+      return Math.round(window.scrollY);
+    }, timeoutMs);
+  }
+
+  async function measureHighlightPanelGeometry(page) {
+    return page.evaluate(() => {
+      const topbar = document.querySelector('.topbar')?.getBoundingClientRect();
+      const toolbar = document.querySelector('.reader-toolbar')?.getBoundingClientRect();
+      const panel = document.getElementById('verse-highlight-panel')?.getBoundingClientRect();
+      const sel = document.getElementById('verse-select')?.getBoundingClientRect();
+      const prev = document.getElementById('verse-highlight-preview')?.getBoundingClientRect();
+      const btn = document.getElementById('btn-toggle-verse-highlight')?.getBoundingClientRect();
+      const topbarBottom = topbar && topbar.height > 0 ? Math.max(0, topbar.bottom) : 0;
+      const toolbarBottom = toolbar && toolbar.height > 0 ? Math.max(0, toolbar.bottom) : 0;
+      const stickyBottom = Math.max(topbarBottom, toolbarBottom);
+      const cx = btn ? btn.left + btn.width / 2 : -1;
+      const cy = btn ? btn.top + btn.height / 2 : -1;
+      const hitEl = btn && btn.width > 0 && btn.height > 0 ? document.elementFromPoint(cx, cy) : null;
+      return {
+        scrollY: Math.round(window.scrollY),
+        innerHeight: window.innerHeight,
+        stickyBottom: Math.round(stickyBottom),
+        panelTop: panel ? panel.top : -99999,
+        panelBottom: panel ? panel.bottom : -99999,
+        selTop: sel ? sel.top : -99999,
+        selBottom: sel ? sel.bottom : -99999,
+        prevTop: prev ? prev.top : -99999,
+        prevBottom: prev ? prev.bottom : -99999,
+        prevText: document.getElementById('verse-highlight-preview')?.textContent || '',
+        btnTop: btn ? btn.top : -99999,
+        btnBottom: btn ? btn.bottom : -99999,
+        cx,
+        cy,
+        hitId: hitEl?.id || null,
+        activeId: document.activeElement?.id || null,
+        highlightsRaw: localStorage.getItem('pasargada_highlights_v2')
+      };
+    });
+  }
+
+  function assertPanelAccessible(g, label) {
+    expect(g.panelTop, `${label} panelTop >= stickyBottom`).toBeGreaterThanOrEqual(g.stickyBottom - 0.5);
+    expect(g.selTop, `${label} selTop >= stickyBottom`).toBeGreaterThanOrEqual(g.stickyBottom - 0.5);
+    expect(g.prevTop, `${label} prevTop >= stickyBottom`).toBeGreaterThanOrEqual(g.stickyBottom - 0.5);
+    expect(g.prevBottom, `${label} prevBottom <= innerHeight`).toBeLessThanOrEqual(g.innerHeight + 0.5);
+    expect(g.btnTop, `${label} btnTop >= stickyBottom`).toBeGreaterThanOrEqual(g.stickyBottom - 0.5);
+    expect(g.btnBottom, `${label} btnBottom <= innerHeight`).toBeLessThanOrEqual(g.innerHeight + 0.5);
+    expect(g.hitId, `${label} elementFromPoint hit`).toBe('btn-toggle-verse-highlight');
+  }
+
+  test('@aceite-P08 painel Grifar versos mantém posição, prévia e alvo de toque acessíveis no verso 211 em 360x800 e 320x640', async ({ browser }) => {
+    for (const vp of [{ width: 360, height: 800 }, { width: 320, height: 640 }]) {
+      for (const reduced of [true, false]) {
+        const ctx = await browser.newContext({ viewport: vp, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block' });
+        const page = await ctx.newPage();
+        await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+        await page.goto('./');
+        await waitForCatalog(page, '330');
+
+        await page.locator(`.poem-item[data-poem-id="${LONG_POEM_211}"]`).click();
+        await expect(page.locator('.verse-line')).toHaveCount(211);
+        await waitForScrollStable(page);
+
+        await page.locator('#btn-highlight-tool').click();
+        await waitForScrollStable(page);
+        const before = await measureHighlightPanelGeometry(page);
+        assertPanelAccessible(before, `${vp.width}x${vp.height} reduced=${reduced} BEFORE`);
+
+        // Seleciona verso 211 (índice 210) e mede ANTES de qualquer ação que possa reposicionar
+        await page.locator('#verse-select').selectOption('210');
+        await waitForScrollStable(page);
+        if (!reduced) await page.waitForTimeout(400);
+        const after = await measureHighlightPanelGeometry(page);
+
+        expect(after.scrollY, `${vp.width}x${vp.height} reduced=${reduced} scrollY inalterado`).toBe(before.scrollY);
+        expect(after.activeId, `${vp.width}x${vp.height} reduced=${reduced} foco permanece no select`).toBe('verse-select');
+        expect(after.prevText).toContain('Verso 211:');
+        expect(after.highlightsRaw, 'troca de opção não grava grifo').toBeNull();
+        expect(await page.locator('.verse-line[data-verse-idx="210"]').evaluate((el) => el.classList.contains('verse-preview-active'))).toBe(true);
+        assertPanelAccessible(after, `${vp.width}x${vp.height} reduced=${reduced} AFTER-v211`);
+
+        if (reduced) {
+          // Confirma por toque real na coordenada medida (sem locator.click)
+          await page.touchscreen.tap(after.cx, after.cy);
+          await expect(page.locator('#btn-toggle-verse-highlight')).toHaveAttribute('aria-pressed', 'true');
+          await expect(page.locator('.verse-line[data-verse-idx="210"]')).toHaveClass(/highlighted/);
+          const hl = await page.evaluate(() => JSON.parse(localStorage.getItem('pasargada_highlights_v2') || '{}'));
+          expect(hl[LONG_POEM_211]).toEqual([210]);
+
+          // Recarrega e confirma persistência em Salvos
+          await page.reload();
+          await waitForCatalog(page, '330');
+          await page.locator('.nav-tab[data-tab="favoritos"]').click();
+          await page.locator('[data-saved-sub="grifos"]').click();
+          await expect(page.locator('.quote-item')).toContainText('Epistola a Marilia');
+
+          // Reabre poema e testa reabertura do painel com verso 211 ainda selecionado
+          await page.locator('.quote-item').first().click();
+          await page.locator('#btn-highlight-tool').click();
+          await waitForScrollStable(page);
+          await page.locator('#verse-select').selectOption('210');
+          await page.locator('#btn-close-highlight-panel').click();
+          await page.locator('#btn-highlight-tool').click();
+          await waitForScrollStable(page);
+          const reopen = await measureHighlightPanelGeometry(page);
+          expect(reopen.prevText).toContain('Verso 211:');
+          assertPanelAccessible(reopen, `${vp.width}x${vp.height} REOPEN-v211`);
+
+          // Remove o grifo pelo painel
+          await page.touchscreen.tap(reopen.cx, reopen.cy);
+          await expect(page.locator('#btn-toggle-verse-highlight')).toHaveAttribute('aria-pressed', 'false');
+          const hlAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('pasargada_highlights_v2') || '{}'));
+          expect(hlAfter[LONG_POEM_211]).toBeUndefined();
+          await page.locator('#btn-close-highlight-panel').click();
+
+          // Abertura a partir do meio da obra (scrollY = 3000)
+          await page.evaluate(() => window.scrollTo(0, 3000));
+          await waitForScrollStable(page);
+          await page.locator('#btn-highlight-tool').click();
+          await waitForScrollStable(page);
+          const midOpen = await measureHighlightPanelGeometry(page);
+          assertPanelAccessible(midOpen, `${vp.width}x${vp.height} MID-OPEN`);
+          await page.locator('#btn-close-highlight-panel').click();
+
+          // Poema curto mantém foco e geometria intactos
+          await page.locator('#btn-mobile-back').click();
+          await page.locator('#tab-poemas').click();
+          await page.locator(`.poem-item[data-poem-id="${SHORT_GLOSS_POEM}"]`).click();
+          await page.locator('#btn-highlight-tool').click();
+          await waitForScrollStable(page);
+          await page.locator('#verse-select').selectOption('2');
+          await waitForScrollStable(page);
+          const shortGeo = await measureHighlightPanelGeometry(page);
+          expect(shortGeo.activeId).toBe('verse-select');
+          expect(shortGeo.prevText).toContain('Verso 3:');
+          assertPanelAccessible(shortGeo, `${vp.width}x${vp.height} SHORT-POEM`);
+        }
+
+        await ctx.close();
+      }
+    }
+  });
+
+  test('@aceite-P08 painel Grifar versos mantém posição em desktop 1280x800, confirma via Tab+Espaço/Enter e abre do meio da obra', async ({ browser }) => {
+    for (const reduced of [true, false]) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR', serviceWorkers: 'block' });
+      const page = await ctx.newPage();
+      await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+      await page.goto('./');
+      await waitForCatalog(page, '330');
+
+      await page.locator(`.poem-item[data-poem-id="${LONG_POEM_211}"]`).click();
+      await expect(page.locator('.verse-line')).toHaveCount(211);
+      await waitForScrollStable(page);
+
+      await page.locator('#btn-highlight-tool').click();
+      await waitForScrollStable(page);
+      const before = await measureHighlightPanelGeometry(page);
+      assertPanelAccessible(before, `1280x800 reduced=${reduced} BEFORE`);
+
+      // Seleciona verso 211 e valida antes de qualquer ação reposicionadora
+      await page.locator('#verse-select').selectOption('210');
+      await waitForScrollStable(page);
+      if (!reduced) await page.waitForTimeout(400);
+      const after = await measureHighlightPanelGeometry(page);
+
+      expect(after.scrollY, `1280x800 reduced=${reduced} scrollY inalterado`).toBe(before.scrollY);
+      expect(after.activeId, `1280x800 reduced=${reduced} foco permanece no select`).toBe('verse-select');
+      expect(after.prevText).toContain('Verso 211:');
+      expect(after.highlightsRaw).toBeNull();
+      assertPanelAccessible(after, `1280x800 reduced=${reduced} AFTER-v211`);
+
+      if (reduced) {
+        // Confirma via sequência nativa Tab + Space
+        await page.keyboard.press('Tab');
+        await expect(page.locator('#btn-toggle-verse-highlight')).toBeFocused();
+        await page.keyboard.press('Space');
+        await expect(page.locator('#btn-toggle-verse-highlight')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.verse-line[data-verse-idx="210"]')).toHaveClass(/highlighted/);
+
+        await page.reload();
+        await waitForCatalog(page, '330');
+        await page.locator('.nav-tab[data-tab="favoritos"]').click();
+        await page.locator('[data-saved-sub="grifos"]').click();
+        await expect(page.locator('.quote-item')).toContainText('Epistola a Marilia');
+        await page.locator('.quote-item').first().click();
+
+        // Abertura do painel a partir do meio da obra
+        await page.evaluate(() => window.scrollTo(0, 3000));
+        await waitForScrollStable(page);
+        await page.locator('#btn-highlight-tool').click();
+        await waitForScrollStable(page);
+        const midOpen = await measureHighlightPanelGeometry(page);
+        assertPanelAccessible(midOpen, '1280x800 MID-OPEN');
+
+        // Reabertura com verso 211 selecionado e remoção via Tab + Enter
+        await page.locator('#verse-select').selectOption('210');
+        await page.locator('#btn-close-highlight-panel').click();
+        await page.locator('#btn-highlight-tool').click();
+        await waitForScrollStable(page);
+        const reopen = await measureHighlightPanelGeometry(page);
+        expect(reopen.prevText).toContain('Verso 211:');
+        assertPanelAccessible(reopen, '1280x800 REOPEN-v211');
+        await page.keyboard.press('Tab');
+        await expect(page.locator('#btn-toggle-verse-highlight')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#btn-toggle-verse-highlight')).toHaveAttribute('aria-pressed', 'false');
+        const hlAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('pasargada_highlights_v2') || '{}'));
+        expect(hlAfter[LONG_POEM_211]).toBeUndefined();
+      }
+
+      await ctx.close();
+    }
   });
 });

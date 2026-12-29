@@ -355,8 +355,8 @@ test.describe('26 — Revisão de Fechamento da 1B: Backup v3, Reversão v0.4.1,
       await new Promise((r) => setTimeout(r, 800));
       return { caches: await caches.keys(), hasWaiting: Boolean(reg.waiting) };
     });
-    expect(swAttempt.caches).toContain('pasargada-app-0.5.1-1');
-    expect(swAttempt.caches).not.toContain('pasargada-app-0.5.1-2');
+    expect(swAttempt.caches).toContain('pasargada-app-0.5.1-2');
+    expect(swAttempt.caches).not.toContain('pasargada-app-0.5.1-3');
     expect(swAttempt.hasWaiting).toBe(false);
     await swCtx.close();
   });

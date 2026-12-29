@@ -6,7 +6,7 @@ import { resetServer, setServerState, waitForCatalog, ensureControlledSW } from 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '../output');
-const EXPECTED_CACHE = 'pasargada-app-0.5.1-1';
+const EXPECTED_CACHE = 'pasargada-app-0.5.1-2';
 
 const EXPECTED_CORE_PATHS = [
   '/pasargada/',
@@ -131,7 +131,7 @@ test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
       }
     });
 
-    // Disparar nova versão do SW (0.5.1-2): deve ficar aguardando confirmação no banner
+    // Disparar nova versão do SW (0.5.1-3): deve ficar aguardando confirmação no banner
     await setServerState(request, { variants: ['sw-bump'] });
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -148,12 +148,12 @@ test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
       page.locator('#btn-apply-update').click()
     ]);
     await waitForCatalog(page, '330');
-    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-2');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-3');
 
     const afterCaches = await page.evaluate(() => caches.keys());
     expect(afterCaches).toContain('outro-app-na-mesma-origem');
     expect(afterCaches).toContain('pasargada-outro-projeto');
-    expect(afterCaches).toContain('pasargada-app-0.5.1-2');
+    expect(afterCaches).toContain('pasargada-app-0.5.1-3');
     expect(afterCaches).not.toContain(EXPECTED_CACHE);
     for (const leg of ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4']) {
       expect(afterCaches).not.toContain(leg);

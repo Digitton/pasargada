@@ -971,6 +971,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      scroll-margin-top: 170px;
     }
 
     .highlight-panel-row {
@@ -1608,7 +1609,7 @@
     }
 
     @media (max-width: 880px) {
-      .highlight-panel { padding: 10px 14px 12px; }
+      .highlight-panel { padding: 10px 14px 12px; scroll-margin-top: 240px; }
       .topbar { padding: 10px 14px; }
       .brand-sub { display: none; }
       .btn-label-desktop { display: none; }
@@ -3555,7 +3556,41 @@
         }
       }
 
-      function syncHighlightPanel() {
+      function getReaderStickyOffset() {
+        const topbarEl = document.querySelector('.topbar');
+        const toolbarEl = document.querySelector('.reader-toolbar');
+        const topbarRect = topbarEl ? topbarEl.getBoundingClientRect() : null;
+        const toolbarRect = toolbarEl ? toolbarEl.getBoundingClientRect() : null;
+        const topbarBottom = topbarRect && topbarRect.height > 0 ? Math.max(0, topbarRect.bottom) : 0;
+        const toolbarBottom = toolbarRect && toolbarRect.height > 0 ? Math.max(0, toolbarRect.bottom) : 0;
+        return Math.ceil(Math.max(topbarBottom, toolbarBottom));
+      }
+
+      function focusWithoutScroll(el) {
+        if (!el || typeof el.focus !== 'function') return;
+        try {
+          el.focus({ preventScroll: true });
+        } catch {
+          el.focus();
+        }
+      }
+
+      function ensureHighlightPanelVisible() {
+        if (!els.verseHighlightPanel || els.verseHighlightPanel.classList.contains('is-hidden')) return;
+        const panelRect = els.verseHighlightPanel.getBoundingClientRect();
+        const stickyBottom = getReaderStickyOffset();
+        if (panelRect.top < stickyBottom || panelRect.bottom > window.innerHeight) {
+          const targetY = Math.max(0, window.scrollY + panelRect.top - stickyBottom);
+          window.scrollTo({ top: targetY, behavior: 'auto' });
+          const afterRect = els.verseHighlightPanel.getBoundingClientRect();
+          const afterSticky = getReaderStickyOffset();
+          if (afterRect.top < afterSticky) {
+            window.scrollTo({ top: Math.max(0, window.scrollY + afterRect.top - afterSticky), behavior: 'auto' });
+          }
+        }
+      }
+
+      function syncHighlightPanel(opts = {}) {
         if (!els.verseHighlightPanel || els.verseHighlightPanel.classList.contains('is-hidden')) return;
         const poem = getPoemById(state.selectedPoemId);
         if (!poem) return;
@@ -3565,11 +3600,14 @@
           selectedVersePanelIdx = 0;
         }
         const prevFocused = document.activeElement === els.verseSelect;
-        els.verseSelect.innerHTML = lines.map((line, i) => {
-          const mark = activeSet.has(i) ? ' [grifado]' : '';
-          const snippet = line.length > 72 ? `${line.slice(0, 72)}…` : line;
-          return `<option value="${i}">Verso ${i + 1}${mark} — ${escapeHtml(snippet)}</option>`;
-        }).join('');
+        const rebuildOptions = opts.rebuildOptions !== false || els.verseSelect.options.length !== lines.length;
+        if (rebuildOptions) {
+          els.verseSelect.innerHTML = lines.map((line, i) => {
+            const mark = activeSet.has(i) ? ' [grifado]' : '';
+            const snippet = line.length > 72 ? `${line.slice(0, 72)}…` : line;
+            return `<option value="${i}">Verso ${i + 1}${mark} — ${escapeHtml(snippet)}</option>`;
+          }).join('');
+        }
         els.verseSelect.value = String(selectedVersePanelIdx);
         const curText = lines[selectedVersePanelIdx] || '';
         const isHL = activeSet.has(selectedVersePanelIdx);
@@ -3583,7 +3621,7 @@
         if (targetVerseEl) {
           targetVerseEl.classList.add('verse-preview-active');
         }
-        if (prevFocused) els.verseSelect.focus();
+        if (prevFocused && rebuildOptions) focusWithoutScroll(els.verseSelect);
       }
 
       function openHighlightPanel() {
@@ -3597,10 +3635,9 @@
           const lines = getPoemLines(poem);
           if (selectedVersePanelIdx >= lines.length) selectedVersePanelIdx = 0;
         }
-        syncHighlightPanel();
-        const targetEl = els.poemSheet.querySelector(`.verse-line[data-verse-idx="${selectedVersePanelIdx}"]`);
-        if (targetEl) targetEl.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-        els.verseSelect.focus();
+        syncHighlightPanel({ rebuildOptions: true });
+        ensureHighlightPanelVisible();
+        focusWithoutScroll(els.verseSelect);
       }
 
       function closeHighlightPanel(restoreFocus = false) {
@@ -5233,9 +5270,7 @@
       if (els.verseSelect) {
         els.verseSelect.addEventListener('change', () => {
           selectedVersePanelIdx = Number(els.verseSelect.value) || 0;
-          syncHighlightPanel();
-          const targetEl = els.poemSheet.querySelector(`.verse-line[data-verse-idx="${selectedVersePanelIdx}"]`);
-          if (targetEl) targetEl.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          syncHighlightPanel({ rebuildOptions: false });
         });
       }
 
