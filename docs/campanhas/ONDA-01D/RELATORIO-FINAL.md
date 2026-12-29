@@ -114,7 +114,7 @@ Arquivos versionados em `docs/campanhas/ONDA-01D/evidencias/`:
 > [!IMPORTANT]
 > Todos os resultados desta entrega são **automatizados** (Chromium headless/Playwright, `axe-core` e auditoria estática). O aceite em Android físico registrado em `D024` cobriu exclusivamente a **responsividade da tela inicial/catálogo da `v0.4.1`** — **não** cobre a `v0.5.0` nem esta candidata `v0.5.1`.
 
-### Roteiro curto de validação manual pendente (após eventual aprovação/publicação)
+### Roteiro curto de validação manual pendente (pós-publicação da `v0.5.1` — ver [PUBLICACAO-E-OPERACAO.md](../../PUBLICACAO-E-OPERACAO.md) §7)
 
 **Desktop + NVDA (ou leitor equivalente) e Android físico + TalkBack:**
 1. **Leitura contínua:** abrir um poema curto e *Epistola a Marilia* (211 versos); conferir que o leitor percorre os versos continuamente sem anunciar um botão em cada linha e sem perder estrofes/pontuação.
