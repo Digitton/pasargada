@@ -60,13 +60,13 @@ As correções propostas na revisão do plano ([PLANO-1D.md](PLANO-1D.md)) foram
 
 ### 2.3 Versionamento, Service Worker e Testes
 
-- `sw.js`: atualizado para `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-1'` e `CORE_ASSET_HASHES` recalculados via `npm run sync-release` (`18` entradas).
-- `README.md`: atualizado para identificar a candidata local `0.5.1` (`pasargada-app-0.5.1-1`), mantendo `0.5.0` como última versão publicada.
-- `tests/server/serve.mjs`: adicionadas variantes `v050-index` e `v050-sw` (a partir de `51f96fb`) para testar a transição local `v0.5.0 → v0.5.1`.
-- `tests/e2e/07-acessibilidade.spec.js`: convertido integralmente de `@achado-P08` para 6 testes `@aceite-P08` / `@aceite-N13` / `@aceite-P06`.
+- `sw.js`: atualizado para `APP_VERSION = '0.5.1'`, `CACHE_VERSION = '0.5.1-2'` (revisado de `0.5.1-1` após o ajuste do painel **Grifar versos**) e `CORE_ASSET_HASHES` recalculados via `npm run sync-release` (`18` entradas).
+- `README.md`: atualizado para identificar a candidata local `0.5.1` (`pasargada-app-0.5.1-2`), mantendo `0.5.0` como última versão publicada antes do deploy.
+- `tests/server/serve.mjs`: adicionadas variantes `v050-index` e `v050-sw` (a partir de `51f96fb`) para testar a transição local `v0.5.0 → v0.5.1`, e generalizado `sw-bump` para incrementar qualquer revisão `-N` para `-(N+1)`.
+- `tests/e2e/07-acessibilidade.spec.js`: convertido integralmente de `@achado-P08` para **`10` testes** `@aceite-P08` / `@aceite-N13` / `@aceite-P06` (evolução histórica: `6` na implementação inicial → `8` na revisão complementar → `10` após o ajuste do painel **Grifar versos**).
 - `tests/e2e/02-catalogo.spec.js:77`: seletor ajustado para `a[href]:not([href^="#"])` no teste `@achado-P09`, pois `#link-jump-notes` é um link âncora interno (`#notes-section`) dentro de `#poem-sheet`.
 - `tests/e2e/22-mobile-catalogo-responsividade.spec.js`: adicionado `test.beforeEach` com `resetServer(request)` para evitar contaminação de estado offline entre specs.
-- Specs `06`, `11`, `19`, `20`, `21`, `23`, `25` e `26`: constantes esperadas atualizadas para `0.5.1` / `0.5.1-1` / `0.5.1-2`.
+- Specs `06`, `11`, `19`, `20`, `21`, `23`, `25` e `26`: constantes esperadas atualizadas para `0.5.1` / `0.5.1-2` / `0.5.1-3` (histórico anterior: `0.5.1-1` / `0.5.1-2`).
 
 ---
 
@@ -75,16 +75,16 @@ As correções propostas na revisão do plano ([PLANO-1D.md](PLANO-1D.md)) foram
 | Verificação | Resultado | Observações |
 |---|---|---|
 | `npm run audit` | **Aprovado (`exit 0`)** | `builtinPoems: 0`, `catalogPoems: 330`, `catalogAuthors: 18`, `missingFromCatalog: 0`, `unexpectedInCatalog: 0`, `dupCatalogIds: 0`, `multiEditionWorks: 3`, `camoesBothPresent: true`, `bioInconsistencies: 0`, `missingRequiredFields: 0`, `contrastFailures: 0` |
-| `node audit/release-integrity.mjs --baseline-sw https://digitton.github.io/pasargada/sw.js --require-published-baseline` | **Aprovado (`exit 0`)** | `v0.5.1` (`0.5.0-1 -> 0.5.1-1`), `2` alterações em `CORE_ASSETS`, `18` hashes SHA-256 válidos, `3` licenças OFL, `21` arquivos na allowlist |
+| `node audit/release-integrity.mjs --baseline-sw https://digitton.github.io/pasargada/sw.js --require-published-baseline` | **Aprovado (`exit 0`)** | `v0.5.1` (`0.5.0-1 -> 0.5.1-2`), `2` alterações em `CORE_ASSETS`, `18` hashes SHA-256 válidos, `3` licenças OFL, `21` arquivos na allowlist |
 | Empacotamento seletivo (`--stage`) | **Aprovado** | `22` arquivos (`21` da allowlist + `.nojekyll`), sem `tests/` nem `docs/` |
-| Integridade de `poemas.json` | **Aprovado** | `git diff main -- poemas.json` vazio (`0` bytes); SHA-256 `FDCD284E67C08B130B6AC15E8C522E108E77E38A13A2FB07691B22513F6A166B` |
+| Integridade de `poemas.json` | **Aprovado** | `git diff main -- poemas.json` vazio (`0` bytes); SHA-256 `fdcd284e67c08b130b6ac15e8c522e108e77e38a13a2fb07691b22513f6a166b` (CRLF) / `ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b` (Git LF e `sw.js`) |
 | `axe-core` antes (`tests/output/axe-baseline-050.json`) | Baseline registrada | `3` temas: `1` regra violada (`color-contrast`, `serious`), `17` ocorrências por tema + `1` inconclusivo |
 | `axe-core` depois (`tests/output/axe-1d-3-temas.json`) | **Aprovado (`15/15` varreduras)** | `3` temas × `5` estados (`catalogo-e-leitor-glossario`, `painel-grifar-versos`, `salvos`, `modal-dados`, `modal-compartilhar`): **`0` violações de `color-contrast`, `0` de `nested-interactive` e `0` outras violações** |
-| `07-acessibilidade.spec.js` | **8/8 aprovados** | Percurso teclado, *Epistola a Marilia* (211 linhas), *Canção do Exílio*, *À morte de Leandro e Hero* (7 ocorrências + `Escape` em camadas), contraste real `:focus-visible`, `axe-core` 3×5, transição `v0.5.0 → v0.5.1` offline |
+| `07-acessibilidade.spec.js` | **10/10 aprovados** *(histórico: `6/6` → `8/8` → `10/10`)* | Percurso teclado, *Epistola a Marilia* (211 linhas), *Canção do Exílio*, *À morte de Leandro e Hero* (7 ocorrências + `Escape` em camadas), contraste real `:focus-visible`, `axe-core` 3×5, transição `v0.5.0 → v0.5.1` offline, painel **Grifar versos** no verso 211 (**toque simulado no Playwright** `hasTouch: true` + `touchscreen.tap` em `320px`/`360px` e **teclado** `Tab`+`Space`/`Enter` em `1280px`) |
 | `22-mobile-catalogo-responsividade.spec.js` | **10/10 aprovados** | 9 viewports (`320px` a `1280px`) + fluxos móveis a `360px` |
 | Suíte Playwright (pré-revisão, histórico preservado) | **92/92 aprovados (`2.0m` × 2)** | `0` falhas, `0` pulados antes das correções de foco |
 | Suíte Playwright (revisão complementar, histórico preservado) | **94/94 aprovados (`2.3m` × 2)** | `0` falhas, `0` pulados antes do ajuste do painel *Grifar versos* |
-| Suíte Playwright final (`0.5.1-2`, [AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md)) | **96/96 aprovados (`2.3m` + `2.1m`)** | `0` falhas, `0` pulados (inclui toque real no verso 211 em `360px`/`320px` e `1280px`) |
+| Suíte Playwright final (`0.5.1-2`, [AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md)) | **96/96 aprovados (`2.3m` + `2.1m`)** | `0` falhas, `0` pulados (ensaios de `320px`/`360px` por toque simulado no Playwright e `1280px` por teclado; Android físico segue pendente) |
 | `git diff --check` | **Aprovado** | Sem erros de espaço em branco ou marcadores de conflito |
 
 ### 3.1 Esclarecimento corrigido dos itens `incomplete` do `axe-core`
@@ -105,6 +105,7 @@ Arquivos versionados em `docs/campanhas/ONDA-01D/evidencias/`:
 - `antes-mobile-leitor-360.png` / `depois-mobile-leitor-360.png`
 - `depois-mobile-painel-grifos-360.png`
 - Capturas de foco pós-correção ([REVISAO-1D.md](REVISAO-1D.md)): `foco-trail-active-sepia.png`, `foco-trail-active-claro.png`, `foco-trail-active-escuro.png`, `foco-update-btn-sepia.png`, `foco-update-btn-claro.png`, `foco-update-btn-escuro.png`, `foco-mobile-360-trail-active.png`
+- Capturas do painel **Grifar versos** no verso 211 antes da confirmação ([AJUSTE-PAINEL-GRIFOS.md](AJUSTE-PAINEL-GRIFOS.md)): `painel-grifos-v211-antes-confirmar-360x800.png`, `painel-grifos-v211-antes-confirmar-1280x800.png`
 
 ---
 
@@ -129,5 +130,4 @@ Arquivos versionados em `docs/campanhas/ONDA-01D/evidencias/`:
 - A validação real em dispositivos físicos (Android + TalkBack e desktop + NVDA) ainda não foi executada.
 - Os itens `incomplete` do `axe-core` sobre o gradiente de `.potd-*` e `.ornament-divider` foram mantidos sem alterar o visual do cartão editorial (escopo reservado à Onda 04 se desejado).
 - As demais frentes (`B020–B075`, incluindo `B047` seletor de edições, `B063` comparação e `B022` validador estrutural completo) permanecem fora do escopo desta subcampanha.
-- Decisão `D027` registrada em [DECISOES.md](../../DECISOES.md) como **em revisão / pendente de avaliação de Luis**.
-- **Nenhuma ação de merge, push, PR, publicação ou início da Onda 02 foi executada.** Aguarda-se revisão e autorização explícita de Luis.
+- Decisão `D027` registrada em [DECISOES.md](../../DECISOES.md) como **aprovada por Luis em 2026-12-29**, com integração e publicação da `v0.5.1` autorizadas mediante aprovação das verificações pré-publicação (publicação ainda a confirmar pós-deploy).

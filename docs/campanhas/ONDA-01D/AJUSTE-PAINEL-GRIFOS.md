@@ -60,7 +60,7 @@ Na candidata `eb81d87`, selecionar o verso `211` (índice `210`) de *Epistola a 
 | `npm run audit` | Aprovado (`exit 0`; `330` obras, `18` autores, `3` multi-edição, `contrastFailures: 0`) |
 | `release-integrity.mjs --baseline-sw https://digitton.github.io/pasargada/sw.js --require-published-baseline` | Aprovado (`0.5.0-1 -> 0.5.1-2`, `2` alterações em `CORE_ASSETS`, `18` SHA-256, `3` OFL, `21` na allowlist) |
 | Empacotamento seletivo (`--stage`) | `22` arquivos (`21` + `.nojekyll`), `0` proibidos |
-| `07-acessibilidade.spec.js` | `10/10` aprovados (`25.4s`) |
+| `07-acessibilidade.spec.js` | `10/10` aprovados (`25.4s`, ensaios de `320px`/`360px` por toque simulado no Playwright e `1280px` por teclado; Android físico pendente) |
 | Suíte Playwright completa (Rodada 1 — pós-ajuste final) | **`96/96` aprovados (`2.3m`)** — `0` falhas, `0` pulados |
 | Suíte Playwright completa (Rodada 2 consecutiva) | **`96/96` aprovados (`2.1m`)** — `0` falhas, `0` pulados |
 

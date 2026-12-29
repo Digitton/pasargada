@@ -210,9 +210,9 @@
   - **PWA offline (Playwright contra URL oficial):** SW `pasargada-app-0.5.0-1` ativo (`18` recursos em cache), reabertura `100%` offline com `330` poemas, `18` autores, fontes locais (`EB Garamond`, `Inter`, `Lora`), `0` requisições externas de fontes e `errors: []`.
 - **Pendências remanescentes:** validação física em Android da `v0.5.0` e demais itens do checklist físico não testados na `v0.4.1`; `1D` (`B016`) permanece apenas em nível documental ([PLANO-1D.md](campanhas/ONDA-01D/PLANO-1D.md)) até autorização específica.
 
-## D027 — Solução técnica local da Subcampanha `1D` (`B016` — `P08` e `N13`, candidata `v0.5.1`)
-- **Data:** 2026-12-28
-- **Status:** **Em revisão / pendente de avaliação de Luis** (decisões técnicas locais na branch `onda-01d/acessibilidade-contraste`; não mergeada nem publicada).
+## D027 — Solução técnica da Subcampanha `1D` (`B016` — `P08` e `N13`, versão `0.5.1`)
+- **Data:** 2026-12-28 (aprovada por Luis em 2026-12-29)
+- **Status:** **Aprovada por Luis em 2026-12-29** (autorizados fechamento da `1D`, integração em `main` e publicação da `v0.5.1`, condicionada às verificações pré-publicação).
 - **Contexto:** Durante a implementação local da Subcampanha `1D` autorizada em branch isolada, foram consolidadas três decisões técnicas para resolver `P08` e `N13` sem introduzir controles interativos aninhados nem inflar a navegação por teclado em poemas longos.
 - **Decisões técnicas propostas:**
   1. **Painel *Grifar versos* sem controles aninhados:** manter `.verse-line` como `<span>` neutro, copiável e legível continuamente, oferecendo o painel sob demanda `#verse-highlight-panel` (`#btn-highlight-tool`, `<select id="verse-select">`, prévia integral `#verse-highlight-preview`, botão `#btn-toggle-verse-highlight` com `aria-pressed` e `#btn-close-highlight-panel`). Garante paradas de `Tab` constantes mesmo em *Epistola a Marilia* (211 linhas não vazias) e reutiliza `toggleVerseHighlight(idx)`.

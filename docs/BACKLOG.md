@@ -17,7 +17,7 @@
 | B013 | Fonte única do catálogo, atualização de registros e reconciliação dos embutidos | 01 (1B) | P0 | Publicado na `v0.5.0` (`51f96fb`, workflow `51970862224`, `D026`) — avaliação documental favorável; validação física em Android pendente | P02, N03, N11 |
 | B014 | Fontes locais licenciadas e offline | 01 (1C) | P1 | Publicado na v0.4.0 (`7b403a0`) — avaliação documental favorável; sem auditoria independente do código pelo ChatGPT | P04 |
 | B015 | Service Worker, isolamento de cache e atualização consistente | 01 (1C / 1C-R) | P0 | Publicado na v0.4.1 (`5e1f798`, workflow `51871976477`) — incluindo guarda pré-escrita na Fase 2 (`cache.put()`) e comparação com última publicação | P06, N07, N09, N10, N02 (1B) |
-| B016 | Acessibilidade crítica (teclado/foco/contraste) e correções de navegação urgentes | 01 (1D) | P1 | Em revisão — candidata local `v0.5.1` na branch `onda-01d/acessibilidade-contraste` (aguardando revisão e autorização de Luis) | P08, N13 |
+| B016 | Acessibilidade crítica (teclado/foco/contraste) e correções de navegação urgentes | 01 (1D) | P1 | Autorizado para publicação — candidata `v0.5.1` (cache `0.5.1-2`, `D027` aprovada em 2026-12-29; aguardando integração e verificação do deploy) | P08, N13 |
 | B020 | Separar CSS e JS em módulos sem regressões | 02 | P1 | Planejado | — |
 | B021 | Testes automatizados e integração contínua adequada à base simples | 02 | P1 | Planejado | N06, N12 |
 | B022 | Esquema versionado, validador de catálogo e documentação técnica | 02 | P1 | Planejado — cobrir registros de edição única e múltipla (`D023`) | P12, N07 (parcial: versionamento alinhado na 1C), N11 |
