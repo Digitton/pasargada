@@ -18,6 +18,11 @@ const LICENSE_FILES = [
 
 const PUBLISH_ALLOWLIST = [
   'index.html',
+  'src/css/fonts.css',
+  'src/css/tokens.css',
+  'src/css/base.css',
+  'src/css/reader.css',
+  'src/css/components.css',
   'poemas.json',
   'manifest.json',
   'sw.js',

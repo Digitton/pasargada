@@ -7,6 +7,11 @@ const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pas
 const CORE_ASSETS = [
   './',
   './index.html',
+  './src/css/fonts.css',
+  './src/css/tokens.css',
+  './src/css/base.css',
+  './src/css/reader.css',
+  './src/css/components.css',
   './poemas.json',
   './manifest.json',
   './icons/icon-192.png',
@@ -34,8 +39,13 @@ function isTextAsset(assetPath) {
   return dot >= 0 && TEXT_ASSET_EXTS.has(clean.slice(dot));
 }
 const CORE_ASSET_HASHES = {
-  './': '6c32f07b30a2e3f3d1b7533908d5585cdaaac3733993266a0eff917197e89391',
-  './index.html': '6c32f07b30a2e3f3d1b7533908d5585cdaaac3733993266a0eff917197e89391',
+  './': 'c226fc2bed9f9be86be1edebe2a96d7fa60083526b8cb90a0ab12c9c52814a4d',
+  './index.html': 'c226fc2bed9f9be86be1edebe2a96d7fa60083526b8cb90a0ab12c9c52814a4d',
+  './src/css/fonts.css': '22dd71a7bcb7c55cbc8956736455120f8f12ce387a8f940b646d0dad5dd9727e',
+  './src/css/tokens.css': '1150671829dd3f8d23ba1dcc554fbd53693f641c74c66e8b96c522f87f6c76f8',
+  './src/css/base.css': '807ef72441b5ec1b13999adb3a9904bcdab894088574a36e068f5a88625beccc',
+  './src/css/reader.css': '77b5a62fc675e8217c87aa425afb25199b5b87e3555caac40f401a3cd8d1349c',
+  './src/css/components.css': 'cf825cc9d462898b665a26b5e8bfccab464c993498e69fff042ee7d4b06149cd',
   './poemas.json': 'ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',

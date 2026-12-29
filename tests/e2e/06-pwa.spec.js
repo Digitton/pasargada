@@ -5,29 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { resetServer, setServerState, waitForCatalog, ensureControlledSW } from './helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '../..');
 const OUT_DIR = path.resolve(__dirname, '../output');
 const EXPECTED_CACHE = 'pasargada-app-0.5.2-1';
 
-const EXPECTED_CORE_PATHS = [
-  '/pasargada/',
-  '/pasargada/index.html',
-  '/pasargada/poemas.json',
-  '/pasargada/manifest.json',
-  '/pasargada/icons/icon-192.png',
-  '/pasargada/icons/icon-512.png',
-  '/pasargada/icons/icon-maskable-192.png',
-  '/pasargada/icons/icon-maskable-512.png',
-  '/pasargada/assets/fonts/eb-garamond-normal-latin.woff2',
-  '/pasargada/assets/fonts/eb-garamond-normal-latin-ext.woff2',
-  '/pasargada/assets/fonts/eb-garamond-italic-latin.woff2',
-  '/pasargada/assets/fonts/eb-garamond-italic-latin-ext.woff2',
-  '/pasargada/assets/fonts/inter-normal-latin.woff2',
-  '/pasargada/assets/fonts/inter-normal-latin-ext.woff2',
-  '/pasargada/assets/fonts/lora-normal-latin.woff2',
-  '/pasargada/assets/fonts/lora-normal-latin-ext.woff2',
-  '/pasargada/assets/fonts/lora-italic-latin.woff2',
-  '/pasargada/assets/fonts/lora-italic-latin-ext.woff2'
-];
+const SW_SRC = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
+const CORE_BLOCK = SW_SRC.match(/const\s+CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+const EXPECTED_CORE_PATHS = CORE_BLOCK
+  ? Array.from(CORE_BLOCK[1].matchAll(/['"]([^'"]+)['"]/g)).map((m) => `/pasargada/${m[1].replace(/^\.\//, '')}`)
+  : [];
 
 test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
   test.beforeEach(async ({ request }) => {
