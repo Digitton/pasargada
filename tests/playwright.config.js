@@ -11,7 +11,7 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://localhost:4173/pasargada/',
-    channel: 'chrome',
+    channel: process.env.CI ? undefined : 'chrome',
     locale: 'pt-BR'
   },
   webServer: {

@@ -470,7 +470,7 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
     expect(output.nestedInteractiveViolations, `nested-interactive violations: ${JSON.stringify(output.nestedInteractiveViolations)}`).toHaveLength(0);
   });
 
-  test('@aceite-P06 @aceite-P08 atualização local da v0.5.0 para v0.5.1 preserva dados sintéticos e funciona offline', async ({ browser, request }) => {
+  test('@aceite-P06 @aceite-P08 atualização local da v0.5.0 para v0.5.2 preserva dados sintéticos e funciona offline', async ({ browser, request }) => {
     const ctx = await browser.newContext({ locale: 'pt-BR' });
     const page = await ctx.newPage();
 
@@ -494,8 +494,64 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
       }]));
     });
 
-    // Atualiza para candidata local v0.5.1
+    // Atualiza para candidata local v0.5.2
     await resetServer(request);
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg.update();
+    });
+    await expect(page.locator('#update-banner')).toHaveClass(/visible/);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'load' }),
+      page.locator('#btn-apply-update').click()
+    ]);
+    await waitForCatalog(page, '331');
+    expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.2');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.2-1');
+
+    // Reabertura 100% offline com dados sintéticos intactos
+    await setServerState(request, { offline: true });
+    await ctx.setOffline(true);
+    await page.reload();
+    await waitForCatalog(page, '331');
+    const st = await getAllStorage(page);
+    expect(JSON.parse(st.pasargada_favorites_v1)).toContain('luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver');
+    expect(JSON.parse(st.pasargada_notes_v1)['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']).toBe('Nota da v0.5.0');
+    expect(JSON.parse(st.pasargada_custom_poems_v1)[0].id).toBe('pessoal-teste-050-051');
+
+    await ctx.close();
+  });
+
+  test('@aceite-P06 @aceite-P08 atualização histórica real da v0.5.0 para v0.5.1 preserva dados sintéticos, cache alheio e funciona offline', async ({ browser, request }) => {
+    const ctx = await browser.newContext({ locale: 'pt-BR' });
+    const page = await ctx.newPage();
+
+    // Inicia na v0.5.0 publicada (51f96fb)
+    await setServerState(request, { variants: ['v050-index', 'v050-sw'] });
+    await page.goto('./');
+    await waitForCatalog(page, '330');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await waitForCatalog(page, '330');
+    expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.0');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.0-1');
+
+    await page.evaluate(async () => {
+      const foreign = await caches.open('outro-app-050-051');
+      await foreign.put('/outro-app/estado.txt', new Response('preservar-050-051'));
+      localStorage.setItem('pasargada_favorites_v1', JSON.stringify(['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']));
+      localStorage.setItem('pasargada_notes_v1', JSON.stringify({ 'luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver': 'Nota histórica v0.5.0' }));
+      localStorage.setItem('pasargada_highlights_v2', JSON.stringify({ 'luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver': [0] }));
+      localStorage.setItem('pasargada_custom_poems_v1', JSON.stringify([{
+        id: 'pessoal-hist-050-051',
+        autor: 'Autor Histórico',
+        titulo: 'Poema Histórico 050 para 051',
+        texto: 'Verso histórico preservado'
+      }]));
+    });
+
+    // Atualiza exatamente para a v0.5.1 histórica publicada (d9ed3db)
+    await setServerState(request, { variants: ['v051-index', 'v051-sw'] });
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       await reg.update();
@@ -508,16 +564,23 @@ test.describe('07 — Acessibilidade e Contraste (1D / B016 — P08 e N13)', () 
     await waitForCatalog(page, '331');
     expect(await page.locator('meta[name="pasargada-app-version"]').getAttribute('content')).toBe('0.5.1');
     await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-2');
+    const foreignText = await page.evaluate(async () => {
+      const c = await caches.open('outro-app-050-051');
+      const r = await c.match('/outro-app/estado.txt');
+      return r ? await r.text() : null;
+    });
+    expect(foreignText).toBe('preservar-050-051');
 
-    // Reabertura 100% offline com dados sintéticos intactos
+    // Reabertura 100% offline com dados sintéticos intactos na v0.5.1
     await setServerState(request, { offline: true });
     await ctx.setOffline(true);
     await page.reload();
     await waitForCatalog(page, '331');
     const st = await getAllStorage(page);
     expect(JSON.parse(st.pasargada_favorites_v1)).toContain('luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver');
-    expect(JSON.parse(st.pasargada_notes_v1)['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']).toBe('Nota da v0.5.0');
-    expect(JSON.parse(st.pasargada_custom_poems_v1)[0].id).toBe('pessoal-teste-050-051');
+    expect(JSON.parse(st.pasargada_notes_v1)['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']).toBe('Nota histórica v0.5.0');
+    expect(JSON.parse(st.pasargada_highlights_v2)['luis-de-camoes-amor-e-fogo-que-arde-sem-se-ver']).toContain(0);
+    expect(JSON.parse(st.pasargada_custom_poems_v1)[0].id).toBe('pessoal-hist-050-051');
 
     await ctx.close();
   });

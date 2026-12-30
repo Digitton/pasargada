@@ -1,12 +1,35 @@
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.5.2';
 const CATALOG_SCHEMA_VERSION = 2;
 const CACHE_NAMESPACE = 'pasargada-app-';
-const CACHE_VERSION = '0.5.1-2';
+const CACHE_VERSION = '0.5.2-1';
 const CACHE_NAME = `${CACHE_NAMESPACE}${CACHE_VERSION}`;
 const LEGACY_CACHE_NAMES = ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4'];
 const CORE_ASSETS = [
   './',
   './index.html',
+  './src/css/fonts.css',
+  './src/css/tokens.css',
+  './src/css/base.css',
+  './src/css/reader.css',
+  './src/css/components.css',
+  './src/js/config.js',
+  './src/js/utils.js',
+  './src/js/glossary.js',
+  './src/js/validators.js',
+  './src/js/state.js',
+  './src/js/storage.js',
+  './src/js/catalog.js',
+  './src/js/highlights.js',
+  './src/js/backup.js',
+  './src/js/dom.js',
+  './src/js/a11y.js',
+  './src/js/speech.js',
+  './src/js/share.js',
+  './src/js/reader.js',
+  './src/js/navigation.js',
+  './src/js/data-modal.js',
+  './src/js/pwa.js',
+  './src/js/main.js',
   './poemas.json',
   './manifest.json',
   './icons/icon-192.png',
@@ -25,10 +48,40 @@ const CORE_ASSETS = [
   './assets/fonts/lora-italic-latin-ext.woff2'
 ];
 
+const TEXT_ASSET_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json']);
 const TEXT_ASSETS = new Set(['./', './index.html', './poemas.json', './manifest.json']);
+function isTextAsset(assetPath) {
+  if (TEXT_ASSETS.has(assetPath)) return true;
+  const clean = assetPath.split('?')[0].split('#')[0].toLowerCase();
+  const dot = clean.lastIndexOf('.');
+  return dot >= 0 && TEXT_ASSET_EXTS.has(clean.slice(dot));
+}
 const CORE_ASSET_HASHES = {
-  './': '08b8095487619c296f2cc62a91d7c100d10ec4d7809e53acfe3cb1a78811289d',
-  './index.html': '08b8095487619c296f2cc62a91d7c100d10ec4d7809e53acfe3cb1a78811289d',
+  './': '348d75d48c1a3274a31049e99f488c7afcaec2bcfafe86a45f9d8e66ccc91652',
+  './index.html': '348d75d48c1a3274a31049e99f488c7afcaec2bcfafe86a45f9d8e66ccc91652',
+  './src/css/fonts.css': '22dd71a7bcb7c55cbc8956736455120f8f12ce387a8f940b646d0dad5dd9727e',
+  './src/css/tokens.css': '1150671829dd3f8d23ba1dcc554fbd53693f641c74c66e8b96c522f87f6c76f8',
+  './src/css/base.css': '807ef72441b5ec1b13999adb3a9904bcdab894088574a36e068f5a88625beccc',
+  './src/css/reader.css': '77b5a62fc675e8217c87aa425afb25199b5b87e3555caac40f401a3cd8d1349c',
+  './src/css/components.css': 'cf825cc9d462898b665a26b5e8bfccab464c993498e69fff042ee7d4b06149cd',
+  './src/js/config.js': '416445decfe38c656f8c76af173b50e3a60ddc4f6e9f266ccf3e2b0168e0dcf7',
+  './src/js/utils.js': 'ccda2e19aef75da94cc727236d2069d2d0363967f5420b06187bc24e5f3d5c5b',
+  './src/js/glossary.js': 'dc35cb2944a6dd4edc60aed5996575176206deb2b59936285e3b58d6cd0c9f45',
+  './src/js/validators.js': '8e4bb60f9364e21f5234674596e63bce582ed5255171e39caccae52dca666e95',
+  './src/js/state.js': '762b5f906b8e7db10aa0717c29585b778846225f83c0cb3e130cdd2281cadc75',
+  './src/js/storage.js': 'c3c3b1399539494968b4b6deb67779c23044edef7fbcf613b216db8ce09e3eb4',
+  './src/js/catalog.js': 'b9de0384897d06ae0c5778ad0371fd393ccd24368512d3bfc80b920a877c31c0',
+  './src/js/highlights.js': '540b953e7c5338e4b1bc1d0f7ae35767126f6f63b6b52401dc483314fbf18988',
+  './src/js/backup.js': '16d1cdd79ed518a4d3d1d4f71690361f0d8ee274d5b3ddfd64e02d0189f190b7',
+  './src/js/dom.js': 'a04f77827051a1e85fc9efa9591a0e5dc089b730963fdcc927dea5fa158d6af7',
+  './src/js/a11y.js': '87a83f0c49ddc46eb626263e9f41575790222447b4c45a97d7c25a80f1f8f86e',
+  './src/js/speech.js': 'd47ca15f4d6d05eb7db508bc332068115b0b27a2488dfbd2271ae74c6670bad2',
+  './src/js/share.js': '29ab560deeac861908a40362c38d89409499f564b1c962a9dd366788ffacf742',
+  './src/js/reader.js': '88ed54a6f392f97b12ef4e5496eabbafab4e9c86604ae82b51e5a3f81c89df39',
+  './src/js/navigation.js': '45c1c8e4c88a374e44599ed2163a47916f7ffdf91b6baeea260161142c986005',
+  './src/js/data-modal.js': '61c4953b44ecba4ff72bb822bab1cc29bb87582b4651372329ab9934c73c1c06',
+  './src/js/pwa.js': 'b988d02cc88dc1bdce27bf745c531f48476e3d0c5d4cb9815dbf1db9fc716dbf',
+  './src/js/main.js': 'acc1a18117e414ea93bd42301d4884088a672345e287155380aed2dac9709122',
   './poemas.json': 'ed5c50db01973c393170cb20e3dc9193c676f4c5f2ba5d37fd74503c62fe7a7b',
   './manifest.json': '921850f7938e20f21d9a91452e2c604759ab6705d8b80e66149168e58e555e95',
   './icons/icon-192.png': '4f30cd31729d237b09cab8d8b8bdacc6235b40972822717e1ab3c3b8367308bf',
@@ -107,7 +160,7 @@ async function computeSha256Hex(bytes) {
 
 async function computeBufferIntegrityHash(assetPath, rawBuffer) {
   if (!self.crypto || !self.crypto.subtle) return null;
-  const isText = TEXT_ASSETS.has(assetPath);
+  const isText = isTextAsset(assetPath);
   const hashBytes = isText
     ? new TextEncoder().encode(new TextDecoder('utf-8').decode(rawBuffer).replace(/\r\n/g, '\n'))
     : rawBuffer;
@@ -129,7 +182,7 @@ async function validateAndStageAsset(assetPath, assetUrl, response) {
     throw new Error(`Falha ao obter recurso essencial: ${assetPath}`);
   }
   const rawBuffer = await response.arrayBuffer();
-  const isText = TEXT_ASSETS.has(assetPath);
+  const isText = isTextAsset(assetPath);
 
   if (isText) {
     const textContent = new TextDecoder('utf-8').decode(rawBuffer);

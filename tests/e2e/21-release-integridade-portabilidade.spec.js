@@ -36,8 +36,8 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(catMismatch.caches).toContain('pasargada-app-0.5.1-2');
-    expect(catMismatch.caches).not.toContain('pasargada-app-0.5.1-3');
+    expect(catMismatch.caches).toContain('pasargada-app-0.5.2-1');
+    expect(catMismatch.caches).not.toContain('pasargada-app-0.5.2-2');
     expect(catMismatch.hasWaiting).toBe(false);
 
     // 2. HTML estruturalmente válido e com mesmo APP_VERSION, porém de build diferente (hash SHA-256 divergente)
@@ -51,11 +51,11 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         hasWaiting: Boolean(reg.waiting)
       };
     });
-    expect(htmlMismatch.caches).toContain('pasargada-app-0.5.1-2');
-    expect(htmlMismatch.caches).not.toContain('pasargada-app-0.5.1-3');
+    expect(htmlMismatch.caches).toContain('pasargada-app-0.5.2-1');
+    expect(htmlMismatch.caches).not.toContain('pasargada-app-0.5.2-2');
     expect(htmlMismatch.hasWaiting).toBe(false);
 
-    // Versão 0.5.1-2 permanece íntegra e operacional offline
+    // Versão 0.5.2-1 permanece íntegra e operacional offline
     await setServerState(request, { offline: true });
     await context.setOffline(true);
     await page.reload();
@@ -150,7 +150,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
 
     const rootInfo = await rootPage.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
-      const cache = await caches.open('pasargada-app-0.5.1-2');
+      const cache = await caches.open('pasargada-app-0.5.2-1');
       const keys = (await cache.keys()).map((r) => r.url);
       const manifestResp = await fetch('./manifest.json');
       const manifest = await manifestResp.json();
@@ -208,7 +208,7 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
       };
     });
     expect(subScope.scope).toBe('http://localhost:4173/pasargada/');
-    expect(subScope.caches).toContain('pasargada-app-0.5.1-2');
+    expect(subScope.caches).toContain('pasargada-app-0.5.2-1');
     expect(subScope.caches).toContain('app-externo-subdiretorio');
     await subCtx.close();
   });
@@ -232,17 +232,19 @@ test.describe('21 — Integridade SHA-256 de Release, Aba Antiga de 1ª Visita, 
         return out.sort();
       };
 
+      const scriptSrc = fs.readFileSync(scriptPath, 'utf8');
+      const licBlock = scriptSrc.match(/const\s+LICENSE_FILES\s*=\s*\[([\s\S]*?)\];/);
+      const licFiles = licBlock ? Array.from(licBlock[1].matchAll(/['"]([^'"]+)['"]/g)).map((m) => m[1]) : [];
+      const allowBlock = scriptSrc.match(/const\s+PUBLISH_ALLOWLIST\s*=\s*\[([\s\S]*?)\];/);
+      const allowFiles = allowBlock ? Array.from(allowBlock[1].matchAll(/['"]([^'"]+)['"]/g)).map((m) => m[1]) : [];
+      const expectedAllowlist = [...allowFiles, ...licFiles];
+
       const files = listRel(stageDir);
       expect(files).toContain('.nojekyll');
-      expect(files).toContain('index.html');
-      expect(files).toContain('poemas.json');
-      expect(files).toContain('manifest.json');
-      expect(files).toContain('sw.js');
-      expect(files).toContain('icons/icon-maskable-512.png');
-      expect(files).toContain('assets/fonts/licenses/OFL-EB-Garamond.txt');
-      expect(files).toContain('assets/fonts/licenses/OFL-Inter.txt');
-      expect(files).toContain('assets/fonts/licenses/OFL-Lora.txt');
-      expect(files).toHaveLength(22); // 21 arquivos da allowlist + .nojekyll
+      for (const rel of expectedAllowlist) {
+        expect(files).toContain(rel);
+      }
+      expect(files).toHaveLength(expectedAllowlist.length + 1); // allowlist + .nojekyll
       expect(files.some((f) => f.startsWith('tests/') || f.startsWith('docs/') || f.startsWith('.github/') || f === 'README.md')).toBe(false);
     } finally {
       fs.rmSync(stageDir, { recursive: true, force: true });

@@ -1,5 +1,7 @@
 # Pasárgada — Plano Atualizado da Subcampanha `1D` (`B016`)
 
+> *Registro histórico da etapa; estado vigente publicado em `D028` (`v0.5.1`, `0.5.1-2`).*
+
 > **Status:** **Implementação local e revisão complementar concluídas — candidata `v0.5.1` em revisão** na branch `onda-01d/acessibilidade-contraste` (base `6f2c2ab4c66e57a7b5c8050e5d028e132b1dcd03`; referência publicada `51f96fb026f8607ff8df5f1aad630bca7c93324b`, workflow `51970862224`, versão `0.5.0`, cache `0.5.0-1`). Ver resultados em [RELATORIO-FINAL.md](RELATORIO-FINAL.md) e [REVISAO-1D.md](REVISAO-1D.md).
 > **Candidata local prevista:** `v0.5.1` (`CACHE_VERSION = '0.5.1-1'`, mantendo `CATALOG_SCHEMA_VERSION = 2` e `BACKUP_SCHEMA_VERSION = 3`).
 > **Escopo:** **`B016`** — achados **`P08`** e **`N13`**.

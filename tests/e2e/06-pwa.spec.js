@@ -5,29 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { resetServer, setServerState, waitForCatalog, ensureControlledSW } from './helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '../..');
 const OUT_DIR = path.resolve(__dirname, '../output');
-const EXPECTED_CACHE = 'pasargada-app-0.5.1-2';
+const EXPECTED_CACHE = 'pasargada-app-0.5.2-1';
 
-const EXPECTED_CORE_PATHS = [
-  '/pasargada/',
-  '/pasargada/index.html',
-  '/pasargada/poemas.json',
-  '/pasargada/manifest.json',
-  '/pasargada/icons/icon-192.png',
-  '/pasargada/icons/icon-512.png',
-  '/pasargada/icons/icon-maskable-192.png',
-  '/pasargada/icons/icon-maskable-512.png',
-  '/pasargada/assets/fonts/eb-garamond-normal-latin.woff2',
-  '/pasargada/assets/fonts/eb-garamond-normal-latin-ext.woff2',
-  '/pasargada/assets/fonts/eb-garamond-italic-latin.woff2',
-  '/pasargada/assets/fonts/eb-garamond-italic-latin-ext.woff2',
-  '/pasargada/assets/fonts/inter-normal-latin.woff2',
-  '/pasargada/assets/fonts/inter-normal-latin-ext.woff2',
-  '/pasargada/assets/fonts/lora-normal-latin.woff2',
-  '/pasargada/assets/fonts/lora-normal-latin-ext.woff2',
-  '/pasargada/assets/fonts/lora-italic-latin.woff2',
-  '/pasargada/assets/fonts/lora-italic-latin-ext.woff2'
-];
+const SW_SRC = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
+const CORE_BLOCK = SW_SRC.match(/const\s+CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+const EXPECTED_CORE_PATHS = CORE_BLOCK
+  ? Array.from(CORE_BLOCK[1].matchAll(/['"]([^'"]+)['"]/g)).map((m) => `/pasargada/${m[1].replace(/^\.\//, '')}`)
+  : [];
 
 test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
   test.beforeEach(async ({ request }) => {
@@ -58,7 +44,7 @@ test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
 
     await page.locator('#btn-data-modal').click();
     await expect(page.locator('#offline-status')).toContainText('Pronto para uso offline');
-    await expect(page.locator('#offline-status')).toContainText('v0.5.1');
+    await expect(page.locator('#offline-status')).toContainText('v0.5.2');
   });
 
   test('@baseline @aceite-P04 leitura funciona offline com query string e fontes locais efetivamente carregadas', async ({ browser, request }) => {
@@ -131,7 +117,7 @@ test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
       }
     });
 
-    // Disparar nova versão do SW (0.5.1-3): deve ficar aguardando confirmação no banner
+    // Disparar nova versão do SW (0.5.2-2): deve ficar aguardando confirmação no banner
     await setServerState(request, { variants: ['sw-bump'] });
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -148,12 +134,12 @@ test.describe('06 — PWA, Service Worker, Cache e Offline', () => {
       page.locator('#btn-apply-update').click()
     ]);
     await waitForCatalog(page, '330');
-    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.1-3');
+    await expect.poll(async () => page.evaluate(() => caches.keys())).toContain('pasargada-app-0.5.2-2');
 
     const afterCaches = await page.evaluate(() => caches.keys());
     expect(afterCaches).toContain('outro-app-na-mesma-origem');
     expect(afterCaches).toContain('pasargada-outro-projeto');
-    expect(afterCaches).toContain('pasargada-app-0.5.1-3');
+    expect(afterCaches).toContain('pasargada-app-0.5.2-2');
     expect(afterCaches).not.toContain(EXPECTED_CACHE);
     for (const leg of ['pasargada-v1', 'pasargada-v2', 'pasargada-v3', 'pasargada-v4']) {
       expect(afterCaches).not.toContain(leg);

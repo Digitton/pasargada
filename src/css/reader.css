@@ -1,0 +1,465 @@
+/* Reader Pane */
+.reader-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background-color: var(--bg-page);
+}
+
+.reader-toolbar {
+  position: sticky;
+  top: 59px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 24px;
+  background-color: var(--bg-page);
+  border-bottom: 1px solid var(--border);
+}
+
+.reader-toolbar-left,
+.reader-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mobile-back-btn { display: none; }
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.seg-btn {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.seg-btn:hover { color: var(--text-primary); }
+
+.seg-btn.active {
+  background-color: var(--bg-elevated);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.font-indicator {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 5px;
+  min-width: 34px;
+  text-align: center;
+}
+
+.fav-btn.is-fav {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Editorial Article */
+.reader-scroll { flex: 1; padding: 36px 28px 72px; }
+.poem-sheet { max-width: 650px; margin: 0 auto; }
+
+.poem-kicker {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.poem-title {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--text-primary);
+}
+
+.poem-byline {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.author-link {
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom: 1px dotted var(--border-strong);
+  padding-bottom: 1px;
+}
+
+.author-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.reader-hint {
+  margin-top: 10px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.reader-jump-link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 4px;
+}
+
+.reader-jump-link:hover { text-decoration-thickness: 2px; }
+
+.ornament-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 26px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.ornament-divider::before,
+.ornament-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--border);
+}
+
+.poem-body {
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-size: var(--poem-font-size, 21px);
+  line-height: var(--poem-line-height, 1.72);
+  color: var(--text-primary);
+}
+
+.poem-stanza { margin-bottom: 1.3em; }
+.poem-stanza:last-child { margin-bottom: 0; }
+
+.verse-line {
+  display: block;
+  padding: 1px 6px;
+  margin: 0 -6px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.verse-line:hover {
+  background-color: rgba(139, 58, 43, 0.05);
+}
+
+.verse-line.highlighted {
+  background-color: var(--verse-mark);
+  box-shadow: inset 3px 0 0 var(--verse-mark-border);
+}
+
+.verse-line.verse-preview-active {
+  background-color: var(--accent-soft);
+  outline: 2px dashed var(--accent);
+  outline-offset: 1px;
+}
+
+/* Glossary Word (semantic button inside neutral verse text) */
+.gloss-word {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  vertical-align: baseline;
+  border-bottom: 1.5px dotted var(--accent);
+  cursor: help;
+  border-radius: 2px;
+  transition: background-color 0.14s ease;
+}
+
+.gloss-word:hover {
+  background-color: var(--accent-soft);
+}
+
+/* Accessible Highlight Panel (on-demand) */
+.highlight-panel {
+  padding: 10px 24px 12px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-margin-top: 170px;
+}
+
+.highlight-panel-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.highlight-panel-label {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.highlight-verse-select {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: 0;
+}
+
+.highlight-verse-preview {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+}
+
+/* Glossary Popover */
+.gloss-popover {
+  position: fixed;
+  z-index: 75;
+  max-width: 310px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  display: none;
+}
+
+.gloss-popover.open { display: block; }
+
+.gloss-pop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.gloss-pop-term {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: capitalize;
+}
+
+.gloss-pop-def {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.poem-source-note {
+  margin-top: 30px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.author-card {
+  margin-top: 24px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.author-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.author-card-name {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.author-card-dates {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.author-card-bio {
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--text-secondary);
+}
+
+.notes-card {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.notes-title {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notes-status {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.notes-status.is-error {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.notes-textarea {
+  width: 100%;
+  min-height: 86px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-page);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  resize: vertical;
+}
+
+.notes-textarea::placeholder { color: var(--text-muted); opacity: 1; }
+.notes-textarea:focus { border-color: var(--accent); }
+.notes-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.notes-recovery-banner {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-page);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.text-btn {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.text-btn:hover { background-color: var(--bg-hover); color: var(--accent); }
+
+.poem-pager {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pager-btn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  text-align: left;
+}
+
+.pager-btn.next { text-align: right; }
+.pager-btn:hover { background-color: var(--bg-hover); border-color: var(--border-strong); }
+
+.pager-label {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.pager-title {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1,5 +1,7 @@
 # Pasárgada — Ajuste Final no Painel *Grifar versos* (`1D` / candidata `v0.5.1`, cache `0.5.1-2`)
 
+> *Registro histórico da etapa; estado vigente publicado em `D028` (`v0.5.1`, `0.5.1-2`).*
+
 > **Status:** **Ajuste local concluído — aguardando decisão de Luis** (sem merge em `main`, sem `git push`, sem PR, sem publicação e sem início da Onda 02).
 > **Decisão `D027`:** mantida **em avaliação por Luis**.
 > **Branch:** `onda-01d/acessibilidade-contraste`

@@ -1,5 +1,7 @@
 # Pasárgada — Revisão Local Complementar da Candidata `v0.5.1` (`1D` / `B016` — `P08` e `N13`)
 
+> *Registro histórico da etapa; estado vigente publicado em `D028` (`v0.5.1`, `0.5.1-2`).*
+
 > **Status:** **Revisão complementar concluída localmente — aguardando avaliação e autorização de Luis** (sem merge em `main`, sem `git push`, sem PR, sem publicação e sem início da Onda 02).
 > **Decisão `D027`:** mantida como **em revisão / pendente de avaliação de Luis**.
 

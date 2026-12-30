@@ -7,8 +7,13 @@ import { resetServer, setServerState, waitForCatalog, ensureControlledSW } from 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
-const ACTIVE_CACHE = 'pasargada-app-0.5.1-2';
-const NEXT_CACHE = 'pasargada-app-0.5.1-3';
+const ACTIVE_CACHE = 'pasargada-app-0.5.2-1';
+const NEXT_CACHE = 'pasargada-app-0.5.2-2';
+const SW_SOURCE = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
+const CORE_ASSETS_MATCH = SW_SOURCE.match(/const\s+CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+const EXPECTED_CORE_ASSET_COUNT = CORE_ASSETS_MATCH
+  ? Array.from(CORE_ASSETS_MATCH[1].matchAll(/['"]([^'"]+)['"]/g)).length
+  : 0;
 
 async function captureCacheSnapshot(page, cacheName) {
   return page.evaluate(async (name) => {
@@ -51,7 +56,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
       return { keysCount: keys.length, caches: await caches.keys() };
     }, ACTIVE_CACHE);
 
-    expect(before.keysCount).toBe(18);
+    expect(before.keysCount).toBe(EXPECTED_CORE_ASSET_COUNT);
     expect(before.caches).toContain(ACTIVE_CACHE);
     expect(before.caches).toContain('outro-app-v1');
 
@@ -91,7 +96,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
 
     // O cache ativo NÃO pode ter sido apagado nem parcialmente sobrescrito com Build B
     expect(afterAttempt.activeExists).toBe(true);
-    expect(afterAttempt.activeCount).toBe(18);
+    expect(afterAttempt.activeCount).toBe(EXPECTED_CORE_ASSET_COUNT);
     expect(afterAttempt.hasBuildB).toBe(false);
     expect(afterAttempt.hasWaiting).toBe(false);
     expect(afterAttempt.foreignText).toBe('{"intacto":true}');
@@ -178,7 +183,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
 
       // 3. Baseline anterior (CACHE_VERSION = '0.4.0-1') com hash diferente -> DEVE PERMITIR
       const olderVersionDiffHashSw = originalSw
-        .replace(/const\s+CACHE_VERSION\s*=\s*'0\.5\.1-2';/, "const CACHE_VERSION = '0.4.0-1';")
+        .replace(/const\s+CACHE_VERSION\s*=\s*'0\.5\.2-1';/, "const CACHE_VERSION = '0.4.0-1';")
         .replace(
           /'\.\/index\.html':\s*'[0-9a-f]{64}'/i,
           "'./index.html': '1111111111111111111111111111111111111111111111111111111111111111'"
@@ -192,7 +197,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
         { cwd: REPO_ROOT, encoding: 'utf8' }
       );
       expect(resAllowed.status).toBe(0);
-      expect(resAllowed.stdout).toContain('0.4.0-1 -> 0.5.1-2');
+      expect(resAllowed.stdout).toContain('0.4.0-1 -> 0.5.2-1');
       expect(fs.readFileSync(swPath, 'utf8')).toBe(originalSw);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -213,7 +218,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
       }));
     });
     const beforeSnapshot = await captureCacheSnapshot(page, ACTIVE_CACHE);
-    expect(beforeSnapshot).toHaveLength(18);
+    expect(beforeSnapshot).toHaveLength(EXPECTED_CORE_ASSET_COUNT);
 
     // Simula: nova versão com conteúdo diferente (index-b + catalog-marker), hashes válidos (Fase 1 passa 100%),
     // reutilização indevida de CACHE_NAME e falha artificial na 3ª chamada de cache.put().
@@ -226,7 +231,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
       await new Promise((r) => setTimeout(r, 900));
       const foreign = await caches.open('outro-app-fase2');
       const foreignHit = await foreign.match('/outro-app/fase2.json');
-      const active = await caches.open('pasargada-app-0.5.1-2');
+      const active = await caches.open('pasargada-app-0.5.2-1');
       const idxResp = await active.match('./index.html', { ignoreSearch: true });
       const html = idxResp ? await idxResp.text() : '';
       return {
@@ -273,7 +278,7 @@ test.describe('23 — Proteção de Cache Ativo e Bloqueio de Reutilização de 
       }));
     });
     const beforeSnapshot = await captureCacheSnapshot(page, ACTIVE_CACHE);
-    expect(beforeSnapshot).toHaveLength(18);
+    expect(beforeSnapshot).toHaveLength(EXPECTED_CORE_ASSET_COUNT);
 
     // Mesmo CACHE_NAME, mesmos 18 recursos e hashes (apenas comentário diferente no SW para acionar install).
     // Também inclui fail-cache-put-mid para comprovar que nenhuma escrita desnecessária ocorre.
