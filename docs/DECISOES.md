@@ -240,8 +240,8 @@
 - **Pendências remanescentes:** validação física em Android (`TalkBack`), fechamento da lista nativa `<select>` com `Escape`, leitura em desktop com `NVDA` e revisão visual dos três temas sob luz ambiente (checklist atualizado em [PUBLICACAO-E-OPERACAO.md](PUBLICACAO-E-OPERACAO.md) §7). Onda 02 não iniciada.
 
 ## D029 — Modularização sem bundler, proteção de CI e validador de esquema v2 (Onda 02 / `B020–B022`)
-- **Data:** 2026-12-29
-- **Status:** **Em revisão — pendente de avaliação de Luis** (branch local `onda-02/modularizacao`; sem merge em `main`, sem `git push`, sem PR e sem publicação).
+- **Data:** 2026-12-29 (aprovada por Luis em 2026-12-30)
+- **Status:** **Aprovada por Luis em 2026-12-30** (autorizada execução condicionada de revisão, push da branch `onda-02/modularizacao`, PR único, merge preservando histórico e publicação da `v0.5.2` mediante aprovação de todas as verificações).
 - **Decisões técnicas adotadas localmente na candidata `v0.5.2`:**
   1. **Modularização nativa sem bundler (`B020`):** extração dos estilos para 5 arquivos em `src/css/` (ordem exata da cascata) e da lógica JavaScript para 18 módulos ES em `src/js/` com DAG acíclico (`0` ciclos) e caminhos relativos, preservando todas as 16 chaves de `localStorage`, o esquema de catálogo `v2`, o backup `v3`, as fontes locais e `poemas.json` intacto.
   2. **Blindagem de auditoria, release e CI (`B021`):** `catalog-audit.mjs` lê as fontes reais de CSS (`60/60` pares sem arredondar) e localiza `GLOSSARY_MAP`/`BUILTIN_POEMS` em `src/js/`; `release-integrity.mjs` verifica recursivamente o grafo runtime (HTML/CSS/ES modules/manifest) contra `CORE_ASSETS` e `PUBLISH_ALLOWLIST`, impedindo ciclos e ausências; adicionado `.github/workflows/ci.yml` separado de `deploy-pages.yml` (execução remota pendente de push/autorização).

@@ -11,10 +11,12 @@ O repositório mantém `tests/` e `docs/` versionados em `main` (conforme `D006`
   - Acionado em `push` para `main` e `workflow_dispatch`.
   - Ambiente único: `github-pages` (sem ambientes remotos separados de `DEV` e `PROD`).
   - Executa `node tests/audit/catalog-audit.mjs`.
+  - Executa `node tests/audit/validate-catalog.mjs` (`B022`).
   - Obtém o `sw.js` da **última publicação com sucesso** (nunca presume que `HEAD~1` foi publicado).
   - Executa `node tests/audit/release-integrity.mjs --stage _site --baseline-sw _published-sw.js --require-published-baseline`.
-  - Publica exclusivamente a pasta `_site` (21 arquivos + `.nojekyll`): `index.html`, `poemas.json`, `manifest.json`, `sw.js`, 4 ícones em `icons/`, 10 fontes `.woff2` em `assets/fonts/` e as **3 licenças `SIL OFL 1.1`** em `assets/fonts/licenses/`.
-  - **Excluídos do artefato publicado:** `tests/`, `docs/`, `.github/`, `.git/`, `README.md` e o arquivo temporário `_published-sw.js`.
+  - Publica exclusivamente a pasta `_site` (na candidata modular `v0.5.2`: `44` arquivos + `.nojekyll`, incluindo `5` CSS em `src/css/`, `18` módulos ES em `src/js/`, `index.html`, `poemas.json`, `manifest.json`, `sw.js`, `4` ícones em `icons/`, `10` fontes `.woff2` em `assets/fonts/` e as **3 licenças `SIL OFL 1.1`** em `assets/fonts/licenses/`; na `v0.5.1` publicada eram `21` arquivos + `.nojekyll`).
+  - **Excluídos do artefato publicado:** `tests/`, `docs/`, `.github/`, `.git/`, `README.md`, `tests/audit/bench-catalogo.mjs` e o arquivo temporário `_published-sw.js`.
+- **Workflow de CI de PR (sem deploy):** [.github/workflows/ci.yml](../.github/workflows/ci.yml) — executa `catalog-audit.mjs`, `validate-catalog.mjs`, `release-integrity.mjs --skip-published-check` e a suíte Playwright completa com `fetch-depth: 0` e dependências travadas (`npm ci`).
 - **Fonte do GitHub Pages:** *Settings → Pages → Build and deployment* → **Source: GitHub Actions** (já configurado e validado na publicação da `v0.4.0`).
 
 ## 2. Resolução do Erro `HTTP 403` no Push

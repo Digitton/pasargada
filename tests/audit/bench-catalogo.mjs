@@ -12,7 +12,10 @@ const OUT_MD = path.join(REPO_ROOT, 'docs/campanhas/ONDA-02/BENCHMARK-CATALOGO.m
 const require = createRequire(path.join(__dirname, '../package.json'));
 const { chromium } = require('playwright');
 
-const REAL_CATALOG_RAW = fs.readFileSync(path.join(REPO_ROOT, 'poemas.json'), 'utf8');
+const REAL_CATALOG_PATH = path.join(REPO_ROOT, 'poemas.json');
+const REAL_CATALOG_RAW = fs.readFileSync(REAL_CATALOG_PATH, 'utf8');
+const REAL_CATALOG_FILE_BYTES = fs.statSync(REAL_CATALOG_PATH).size;
+const REAL_CATALOG_LF_BYTES = Buffer.byteLength(REAL_CATALOG_RAW.replace(/\r\n/g, '\n'), 'utf8');
 const REAL_CATALOG = JSON.parse(REAL_CATALOG_RAW);
 
 function normalizeStr(str) {
@@ -214,19 +217,25 @@ const md = [
   `> **Ambiente:** Node.js \`${process.version}\`, Chromium via Playwright (\`channel: 'chrome'\`), plataforma \`${process.platform}/${process.arch}\`.`,
   '> **Nota:** Medições de referência para apoiar a decisão futura `B070`. Nenhuma otimização de produto, virtualização, IndexedDB ou SQLite foi implementada na Onda 02.',
   '',
+  '## Tamanhos do arquivo real `poemas.json` vs. JSON compacto',
+  `- **Arquivo real em disco (checkout atual):** \`${REAL_CATALOG_FILE_BYTES.toLocaleString('pt-BR')} B\` (\`${(REAL_CATALOG_FILE_BYTES / (1024 * 1024)).toFixed(2)} MiB\`)`,
+  `- **Arquivo real normalizado em LF (publicado no GitHub Pages):** \`${REAL_CATALOG_LF_BYTES.toLocaleString('pt-BR')} B\` (\`${(REAL_CATALOG_LF_BYTES / (1024 * 1024)).toFixed(2)} MiB\`)`,
+  `- **JSON serializado compacto sem espaços (\`JSON.stringify\`):** \`${results[0].nodeStats.bytes.toLocaleString('pt-BR')} B\` (\`${(results[0].nodeStats.bytes / (1024 * 1024)).toFixed(2)} MiB\`)`,
+  '',
   '## Metodologia',
   '- **Acervo real:** `poemas.json` (`330` obras, `18` autores).',
-  '- **Amostras sintéticas determinísticas:** geradas em diretório temporário fora do repositório a partir da repetição de registros reais com `id` e `titulo` únicos (`1.000`, `5.000`, `10.000` obras).',
+  '- **Amostras sintéticas determinísticas:** geradas em diretório temporário fora do repositório a partir da repetição de registros reais com `id` e `titulo` únicos (`1.000`, `5.000`, `10.000` obras), serializadas sem espaços.',
   '- **Consultas medidas:** `"Camões"`, `"palmeiras"`, `"saudade"` (média das 3 consultas).',
-  '- **Etapas separadas:**',
+  '- **Etapas separadas e escopo da medição:**',
   '  1. **Preparo (Node):** `JSON.parse` + criação de índices em memória (`authorMap` / `slugify`).',
   '  2. **Consulta (Node):** varredura linear equivalente a `getFilteredPoems` (sem pré-indexação de texto normalizado).',
-  '  3. **Carga + Renderização (Chromium):** tempo até `#count-poemas` refletir o total no DOM (inclui `fetch`, parse, `rebuildPoems` e `renderList`).',
-  '  4. **Busca + Renderização (Chromium):** média do disparo `input` até o DOM da lista ser atualizado.',
+  '  3. **Carga + Renderização (Chromium):** tempo até `#count-poemas` refletir o total no DOM (soma `fetch`, parse, `rebuildPoems` e montagem do DOM em `renderList`).',
+  '  4. **Busca + Renderização (Chromium):** média do disparo `input` até a atualização síncrona do DOM da lista (soma processamento JS + atualização do DOM).',
+  '- **O que não é medido aqui:** tempo de pintura/compositing, consumo de memória RAM/heap e desempenho em celular Android físico.',
   '',
   '## Resultados',
   '',
-  '| Amostra | Tamanho JSON | Parse (Node) | Preparo (Node) | Busca média (Node) | Boot + Render (Chromium) | Busca + Render (Chromium) | Nós `.poem-item` no DOM |',
+  '| Amostra | JSON compacto (`JSON.stringify`) | Parse (Node) | Preparo (Node) | Busca média (Node) | Boot + JS/DOM (Chromium) | Busca + JS/DOM (Chromium) | Nós `.poem-item` no DOM |',
   '|---|---:|---:|---:|---:|---:|---:|---:|'
 ];
 

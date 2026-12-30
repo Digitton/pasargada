@@ -232,4 +232,107 @@ test.describe('27 — Proteções da Onda 02 (B021): catalog-audit e release-int
       expect(res.stderr).toMatch(/Ciclo de importação.*cyc-a\.js.*cyc-b\.js/i);
     }
   });
+
+  test('@onda02-protecao varredura independente do _site comprova todas as dependências presentes e reprova omissão simultânea em CORE_ASSETS e allowlist', () => {
+    // 1. Gera _site temporário e percorre o grafo independentemente de CORE_ASSETS e PUBLISH_ALLOWLIST
+    const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pasargada-indep-site-'));
+    tempDirs.push(stageDir);
+    const stageRes = runNode(RELEASE_INTEGRITY, ['--stage', stageDir, '--skip-published-check']);
+    expect(stageRes.status, stageRes.stderr || stageRes.stdout).toBe(0);
+
+    const resolveDep = (fromRel, rawRef) => {
+      if (!rawRef) return null;
+      const ref = rawRef.trim();
+      if (!ref || /^(?:https?:|data:|blob:|mailto:|#|\/\/)/i.test(ref)) return null;
+      const clean = ref.split('?')[0].split('#')[0];
+      if (!clean) return null;
+      const dir = path.posix.dirname(fromRel.replace(/\\/g, '/'));
+      const res = path.posix.normalize(path.posix.join(dir === '.' ? '' : dir, clean));
+      return res.startsWith('..') ? null : res;
+    };
+
+    const html = fs.readFileSync(path.join(stageDir, 'index.html'), 'utf8');
+    const deps = new Set(['index.html']);
+    const cssQueue = [];
+    const jsQueue = [];
+    for (const m of html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)) {
+      const rel = resolveDep('index.html', m[1]);
+      if (!rel) continue;
+      deps.add(rel);
+      if (rel.endsWith('.css')) cssQueue.push(rel);
+    }
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+      const rel = resolveDep('index.html', m[1]);
+      if (!rel) continue;
+      deps.add(rel);
+      if (/\.(?:js|mjs)$/i.test(rel)) jsQueue.push(rel);
+    }
+    const manifest = JSON.parse(fs.readFileSync(path.join(stageDir, 'manifest.json'), 'utf8'));
+    for (const icon of (manifest.icons || [])) {
+      const rel = resolveDep('manifest.json', icon.src);
+      if (rel) deps.add(rel);
+    }
+    const visitedCss = new Set();
+    while (cssQueue.length > 0) {
+      const cssRel = cssQueue.shift();
+      if (visitedCss.has(cssRel)) continue;
+      visitedCss.add(cssRel);
+      const css = fs.readFileSync(path.join(stageDir, cssRel), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const um of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+        const rel = resolveDep(cssRel, um[1]);
+        if (rel) deps.add(rel);
+      }
+      for (const im of css.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/gi)) {
+        const rel = resolveDep(cssRel, im[1]);
+        if (rel) { deps.add(rel); cssQueue.push(rel); }
+      }
+    }
+    const visitedJs = new Set();
+    while (jsQueue.length > 0) {
+      const jsRel = jsQueue.shift();
+      if (visitedJs.has(jsRel)) continue;
+      visitedJs.add(jsRel);
+      const code = fs.readFileSync(path.join(stageDir, jsRel), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
+      for (const m of code.matchAll(/(?:^|[\n;])\s*(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g)) {
+        const rel = resolveDep(jsRel, m[1]);
+        if (rel) { deps.add(rel); if (/\.(?:js|mjs)$/i.test(rel)) jsQueue.push(rel); }
+      }
+      for (const fm of code.matchAll(/fetch\(\s*["'](\.\/[^"']+)["']\s*\)/g)) {
+        const rel = resolveDep(jsRel, fm[1]);
+        if (rel) deps.add(rel);
+      }
+    }
+
+    const missingInSite = [...deps].filter((d) => !fs.existsSync(path.join(stageDir, d)));
+    expect(missingInSite).toEqual([]);
+    expect([...deps]).toContain('poemas.json');
+    expect([...visitedCss]).toHaveLength(5);
+    expect([...visitedJs]).toHaveLength(18);
+    expect(fs.existsSync(path.join(stageDir, 'assets/fonts/licenses/OFL-EB-Garamond.txt'))).toBe(true);
+    expect(fs.existsSync(path.join(stageDir, 'assets/fonts/licenses/OFL-Inter.txt'))).toBe(true);
+    expect(fs.existsSync(path.join(stageDir, 'assets/fonts/licenses/OFL-Lora.txt'))).toBe(true);
+
+    const listAll = (d, b = d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(d, e.name);
+      return e.isDirectory() ? listAll(p, b) : [path.relative(b, p).replace(/\\/g, '/')];
+    });
+    const siteFiles = listAll(stageDir);
+    const leaked = siteFiles.filter((f) =>
+      f.startsWith('tests/') || f.startsWith('docs/') || f.startsWith('.github/') ||
+      f === 'README.md' || f.includes('bench-catalogo')
+    );
+    expect(leaked).toEqual([]);
+
+    // 2. Dependência importada pela interface (main.js) e omitida simultaneamente de CORE_ASSETS e PUBLISH_ALLOWLIST deve reprovar
+    const dir = newTemp('pasargada-rel-both-omit-');
+    fs.writeFileSync(path.join(dir, 'src/js/omitted-helper.js'), 'export const HELPER_FLAG = true;\n', 'utf8');
+    const mainPath = path.join(dir, 'src/js/main.js');
+    fs.writeFileSync(mainPath, `import { HELPER_FLAG } from './omitted-helper.js';\nvoid HELPER_FLAG;\n${fs.readFileSync(mainPath, 'utf8')}`, 'utf8');
+    const res = runNode(RELEASE_INTEGRITY, ['--root', dir, '--skip-published-check']);
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toMatch(/CORE_ASSETS.*omitted-helper\.js/i);
+    expect(res.stderr).toMatch(/PUBLISH_ALLOWLIST.*omitted-helper\.js/i);
+  });
 });
