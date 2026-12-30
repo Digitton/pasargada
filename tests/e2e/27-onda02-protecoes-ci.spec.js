@@ -300,7 +300,8 @@ test.describe('27 — Proteções da Onda 02 (B021): catalog-audit e release-int
         if (rel) { deps.add(rel); if (/\.(?:js|mjs)$/i.test(rel)) jsQueue.push(rel); }
       }
       for (const fm of code.matchAll(/fetch\(\s*["'](\.\/[^"']+)["']\s*\)/g)) {
-        const rel = resolveDep(jsRel, fm[1]);
+        // fetch('./...') no navegador resolve relativo ao documento (index.html), não ao módulo JS
+        const rel = resolveDep('index.html', fm[1]);
         if (rel) deps.add(rel);
       }
     }
